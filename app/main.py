@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from . import config, dang_ky, db as csdl, kiem_tra_docx, llm, rag, trung_lap
+from . import config, dang_ky, db as csdl, kiem_tra_docx, llm, rag, trung_lap, tu_dong
 
 app = FastAPI(title="CK02 · Hệ thống quản lý và hỗ trợ đồ án tốt nghiệp", version="0.1.0")
 app.add_middleware(
@@ -78,6 +78,21 @@ class YeuCauHoiQuyDinh(BaseModel):
     cau_hoi: str = Field(min_length=3, max_length=500)
 
 
+class YeuCauNhacMoc(BaseModel):
+    ngay_kiem_tra: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class YeuCauGiaHan(BaseModel):
+    ma_moc: str = Field(min_length=2, max_length=40)
+    ly_do: str = Field(min_length=5, max_length=500)
+    han_de_xuat: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class YeuCauDuyetGiaHan(BaseModel):
+    trang_thai: str = Field(pattern=r"^(da_duyet|tu_choi)$")
+    ghi_chu: str = Field(default="", max_length=500)
+
+
 @app.get("/api/suc-khoe")
 def suc_khoe():
     """Kiểm tra máy chủ sống và chế độ mô hình (ollama/offline)."""
@@ -120,3 +135,29 @@ async def api_kiem_tra_docx(tep: UploadFile = File(...), ma_sv: str = Depends(ng
 @app.post("/api/quy-dinh/hoi")
 def api_hoi_quy_dinh(body: YeuCauHoiQuyDinh, ma_sv: str = Depends(nguoi_dung)):
     return rag.hoi(body.cau_hoi)
+
+
+@app.post("/api/tu-dong/nhac-moc")
+def api_nhac_moc(body: YeuCauNhacMoc | None = None, _=Depends(quan_tri), db=Depends(lay_db)):
+    ngay = body.ngay_kiem_tra if body else None
+    return tu_dong.chay_nhac_moc(db, ngay)
+
+
+@app.get("/api/tu-dong/nop-tre")
+def api_nop_tre(_=Depends(quan_tri), db=Depends(lay_db)):
+    return {"nop_tre": tu_dong.danh_sach_nop_tre(db)}
+
+
+@app.post("/api/gia-han", status_code=201)
+def api_gui_gia_han(body: YeuCauGiaHan, ma_sv: str = Depends(nguoi_dung), db=Depends(lay_db)):
+    return tu_dong.gui_gia_han(db, ma_sv, body.ma_moc, body.ly_do, body.han_de_xuat)
+
+
+@app.get("/api/gia-han")
+def api_ds_gia_han(trang_thai: str | None = None, _=Depends(quan_tri), db=Depends(lay_db)):
+    return {"yeu_cau": tu_dong.danh_sach_gia_han(db, trang_thai)}
+
+
+@app.post("/api/gia-han/{id_don}/duyet")
+def api_duyet_gia_han(id_don: str, body: YeuCauDuyetGiaHan, _=Depends(quan_tri), db=Depends(lay_db)):
+    return tu_dong.duyet_gia_han(db, id_don, body.trang_thai, ghi_chu=body.ghi_chu)
