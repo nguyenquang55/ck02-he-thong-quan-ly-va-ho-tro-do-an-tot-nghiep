@@ -1,13 +1,13 @@
-# Hồ sơ quản trị AI (một trang)
+# Hồ sơ quản trị AI (một trang) — CK02
 
 | Mục | Nội dung |
 |---|---|
-| Hệ thống, mục đích, người dùng | |
-| Mức rủi ro (thấp/trung bình/cao) và lý do theo ảnh hưởng tới người | |
-| Quyết định AI KHÔNG được làm | |
-| Dữ liệu: trường nào, để làm gì, giữ bao lâu, ai xem | |
-| Người chịu trách nhiệm cuối cùng cho từng việc | |
-| Công bằng: đo gì, trên nhóm nào, kết quả | |
-| Quyền được biết, kênh khiếu nại | |
-| Kế hoạch sự cố: dấu hiệu → ai làm gì trong 1 giờ đầu → khôi phục | |
-| Căn cứ pháp lý áp dụng (ví dụ Nghị định 13/2023/NĐ-CP, Luật An ninh mạng 2018) | |
+| Hệ thống, mục đích, người dùng | Hệ thống quản lý và hỗ trợ đồ án tốt nghiệp CK02: hỗ trợ đăng ký đề tài chống trùng & đúng hạn mức GVHD, kiểm tra định dạng `.docx`, hỏi đáp quy chế (RAG), nhắc mốc tự động và thống kê. Người dùng: Sinh viên năm cuối, GVHD, Thư ký khoa, Chủ tịch hội đồng. |
+| Mức rủi ro và lý do theo ảnh hưởng tới người | **Mức rủi ro: CAO** — Vì quy trình đồ án tốt nghiệp gắn trực tiếp với điều kiện bảo vệ và kết quả tốt nghiệp của sinh viên; sai sót về hạn mức, cảnh báo trùng hay gia hạn ảnh hưởng trực tiếp tới quyền lợi học tập của người học và khối lượng công tác của giảng viên. |
+| Quyết định AI KHÔNG được làm | 1. **Không chấm điểm** đồ án tốt nghiệp.<br>2. **Không kết luận đạo văn** (điểm tương đồng chỉ để cảnh báo/gợi ý để người có thẩm quyền xem xét).<br>3. **Không tự duyệt đơn gia hạn**, không hủy đề tài hộ người dùng, không ghi dữ liệu thay sinh viên khi chưa bấm nút Xác nhận. |
+| Dữ liệu: trường nào, để làm gì, giữ bao lâu, ai xem | • `sinh_vien`, `giang_vien`, `de_tai` (tên, mã SV/GV, đề tài, hạn mức): phục vụ phân công & chống trùng.<br>• `nop_bai`, `yeu_cau_gia_han` (mốc, ngày nộp, lý do gia hạn): phục vụ nhắc mốc & xét duyệt ngoại lệ.<br>• `nhat_ky_quyet_dinh`, `nhat_ky_agent.jsonl`: lưu 2 năm học phục vụ hậu kiểm. Hiện bản phát triển dùng 100% dữ liệu `[MÔ PHỎNG]`; triển khai thật chỉ SV xem thông tin của mình, GVHD xem SV phụ trách, Thư ký khoa/Chủ tịch HĐ xem toàn đợt. |
+| Người chịu trách nhiệm cuối cùng cho từng việc | • Phê duyệt đề tài & xử lý trùng lặp: **GVHD & Hội đồng chuyên môn**.<br>• Duyệt ngoại lệ gia hạn & chốt danh sách mốc: **Thư ký khoa**.<br>• Quyết định điểm số & biên bản bảo vệ: **Chủ tịch hội đồng & Hội đồng chấm đồ án**.<br>• Vận hành mô hình & an toàn dữ liệu: **Kỹ sư phụ trách hệ thống / Quản trị CNTT Khoa**. |
+| Công bằng: đo gì, trên nhóm nào, kết quả | Đo tỷ lệ phát hiện trùng (`10/10` trên 5 ngành), độ chính xác kiểm `.docx` (`12/12` nhóm lỗi không phân biệt tác giả), và kiểm tra chất lượng gợi ý GVHD theo cả 5 chuyên ngành (`Khoa học máy tính`, `Trí tuệ nhân tạo`, `Kỹ thuật phần mềm`, `An toàn thông tin`, `Hệ thống thông tin`) đảm bảo không thiên lệch từ khóa giới tính hay quê quán. |
+| Quyền được biết, kênh khiếu nại | Giao diện web và API luôn hiển thị nhãn công khai *"AI chỉ hỗ trợ tra cứu, phát hiện tương đồng và gợi ý — không chấm điểm và không kết luận đạo văn"* kèm nguồn trích dẫn `[Điều n]`. Kênh khiếu nại: Văn phòng Khoa / Thư ký khoa (kèm nhật ký `nhat_ky_quyet_dinh` đối chiếu). |
+| Kế hoạch sự cố: dấu hiệu → 1 giờ đầu → khôi phục | • **Dấu hiệu:** Ollama ngừng phản hồi, tỷ lệ báo trùng bất thường, hoặc nghi ngờ lộ log.<br>• **Trong 1 giờ đầu:** Chuyển `LLM_MODE=offline` trong `.env` để giữ hệ thống vận hành an toàn; tạm dừng nhắc mốc tự động; kiểm tra `out/nhat_ky_agent.jsonl` và `nhat_ky_quyet_dinh`.<br>• **Khôi phục:** Khôi phục bản sao lưu SQLite WAL gần nhất, kiểm tra lại `pytest`, thông báo tới Thư ký khoa và SV bị ảnh hưởng. |
+| Căn cứ pháp lý áp dụng | **Nghị định 13/2023/NĐ-CP** (bảo vệ dữ liệu cá nhân: tối thiểu hóa trường dữ liệu, phân quyền xem, hạn lưu rõ ràng); **Luật An ninh mạng 2018**; **Nghị định 30/2020/NĐ-CP** (thể thức văn bản biên bản hội đồng). |
