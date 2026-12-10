@@ -68,26 +68,48 @@ NGANH_LINH_VUC = {
     ],
 }
 
-DOI_TUONG_DE_TAI = [
-    ("phân tích nhật ký hệ thống", "cổng thông tin sinh viên", "tăng tốc độ xử lý 40%"),
-    ("hỗ trợ tra cứu văn bản nội bộ", "văn phòng khoa", "giảm sai sót tra cứu thủ công"),
-    ("phát hiện bất thường chuỗi thời gian", "phòng máy chủ trường học", "giảm tỷ lệ báo nhầm"),
-    ("gợi ý tài liệu tham khảo học phần", "thư viện số", "nâng cao độ chính xác truy xuất"),
-    ("kiểm tra thể thức văn bản hành chính", "phòng đào tạo", "đảm bảo đúng quy chuẩn"),
-    ("phân loại yêu cầu hỗ trợ tự động", "bộ phận một cửa", "rút ngắn thời gian chờ"),
-    ("giám sát mức tiêu thụ điện phòng học", "tòa nhà giảng đường", "tiết kiệm năng lượng vận hành"),
-    ("dự báo nguy cơ bỏ học sớm", "cố vấn học tập", "cảnh báo kịp thời theo học kỳ"),
-    ("kiểm thử đồng thời giao dịch đăng ký", "hệ thống tín chỉ", "đảm bảo không vượt sức chứa"),
-    ("nhận diện tin nhắn giả danh lừa đảo", "sinh viên năm nhất", "bảo vệ an toàn tài khoản"),
+TAC_VU_KHO = [
+    "phân loại đa nhãn", "dự báo nhu cầu", "nhận diện bất thường", "tối ưu lịch trình",
+    "gợi ý cá nhân hóa", "trích xuất thực thể", "kiểm định ảnh", "phát hiện gian lận",
+    "lập chỉ mục", "tóm tắt văn bản", "cân bằng tải", "giám sát rò rỉ",
+    "phân tích cảm xúc", "định tuyến yêu cầu", "tối ưu truy vấn", "bảo trì dự đoán",
+    "kiểm thử hồi quy", "chẩn đoán lỗi", "mô phỏng hàng đợi", "nén luồng video",
+    "đối sánh sinh trắc", "phân cụm hành vi", "ước lượng công suất",
 ]
 
-CONG_NGHE = [
-    ("FastAPI và SQLite", "API RESTful, ràng buộc toàn vẹn dữ liệu"),
-    ("mô hình ngôn ngữ cục bộ Ollama", "xử lý văn bản tiếng Việt tại chỗ"),
-    ("học máy có giám sát", "phân loại và tối ưu ngưỡng theo chi phí"),
-    ("kiến trúc RAG kết hợp BM25", "truy xuất đoạn văn bản có trích dẫn nguồn"),
-    ("thuật toán nhúng vector", "đo tương đồng ngữ nghĩa đa chiều"),
-    ("luồng xử lý tự động theo lịch", "cơ chế chạy lại an toàn không trùng lặp"),
+LINH_VUC_KHO = [
+    "y tế", "bán lẻ", "ngân hàng", "hàng không", "điện lực", "nông nghiệp",
+    "logistics", "đô thị", "sản xuất", "đường sắt", "nha khoa", "truyền hình",
+    "bảo hiểm", "cảng biển", "cấp nước", "khí tượng", "khách sạn", "bất động sản",
+    "bưu chính", "dược phẩm", "chứng khoán", "du lịch", "môi trường", "thể thao",
+    "xuất nhập khẩu", "thủy sản", "viễn thông", "khoáng sản", "vệ tinh",
+]
+
+KY_THUAT_KHO = [
+    "XGBoost", "GraphSAGE", "YOLOv8", "Kafka", "Redis", "PostgreSQL",
+    "LightGBM", "FastAPI", "gRPC", "Docker", "Prometheus", "MinIO", "Flutter",
+    "BERT", "ClickHouse", "Spark", "Ray", "Triton", "DuckDB",
+]
+
+DOI_TUONG_31 = [
+    "hồ sơ bệnh án", "đơn hàng trực tuyến", "tồn kho siêu thị", "giao dịch thẻ", "lịch bay quốc tế",
+    "trạm biến áp", "vườn ươm nhà kính", "xe tải container", "nút giao thông", "dây chuyền lắp ráp",
+    "toa tàu khách", "ảnh chụp X-quang", "kênh phát sóng", "hợp đồng bảo hiểm", "bến cảng",
+    "đồng hồ nước", "trạm quan trắc mưa", "phòng khách sạn", "tin rao nhà đất", "bưu kiện chuyển phát",
+    "lô thuốc phân phối", "cổ phiếu thanh khoản", "tour lữ hành", "chỉ số không khí", "thiết bị thi đấu",
+    "tờ khai hải quan", "ao nuôi tôm", "trạm thu phát 5G", "mẫu quặng địa chất", "ảnh vệ tinh viễn thám",
+    "học liệu số",
+]
+
+PHUONG_PHAP_37 = [
+    "rừng ngẫu nhiên", "mạng tích chập", "hồi quy tuyến tính", "máy vector hỗ trợ", "cây quyết định",
+    "thuật toán di truyền", "lập trình tuyến tính", "quy hoạch động", "mạng hồi quy LSTM", "bộ mã hóa tự động",
+    "phân cụm K-means", "lọc cộng tác", "tìm kiếm A-star", "mô hình Markov ẩn", "lưới Bayes",
+    "biến đổi Fourier", "tăng cường độ dốc", "nén Huffman", "băm nhất quán", "hàng đợi ưu tiên",
+    "cây B-plus", "chỉ mục nghịch đảo", "giao thức Raft", "đồng thuận Paxos", "bộ cân bằng vòng",
+    "khóa lạc quan", "bộ đếm HyperLogLog", "bộ lọc Bloom", "đồ thị hai phía", "luồng cực đại",
+    "tô màu đồ thị", "quy hoạch nguyên", "mô phỏng Monte Carlo", "lấy mẫu Gibbs", "giảm chiều PCA",
+    "nhúng đồ thị", "tách nguồn mù",
 ]
 
 # 10 cặp đề tài trùng ngữ nghĩa (bản gốc trong kho vs bản diễn đạt khác từ khóa nhưng cùng ý nghĩa)
@@ -312,14 +334,14 @@ def main():
         ma_sv = sinh_vien[i - 1][0]
         nganh = nganhs[(i - 1) % len(nganhs)]
         ma_gv = chon_gv_con_cho(nganh)
-        dt_obj = DOI_TUONG_DE_TAI[i % len(DOI_TUONG_DE_TAI)]
-        cn = CONG_NGHE[(i // len(DOI_TUONG_DE_TAI)) % len(CONG_NGHE)]
-        ten_dt = f"Nghiên cứu {dt_obj[0]} cho {dt_obj[1]} ứng dụng {cn[0]} (Mã {i:03d})"
-        tom_tat = (
-            f"Đề tài tập trung giải quyết bài toán {dt_obj[0]} tại {dt_obj[1]} thuộc chuyên ngành {nganh}. "
-            f"Giải pháp kết hợp {cn[0]} ({cn[1]}) nhằm {dt_obj[2]}."
-        )
-        tu_khoa = f"{nganh}, {dt_obj[0]}, {cn[0]}"
+        tv = TAC_VU_KHO[i % len(TAC_VU_KHO)]
+        lv = LINH_VUC_KHO[(i * 7) % len(LINH_VUC_KHO)]
+        kt = KY_THUAT_KHO[(i * 5) % len(KY_THUAT_KHO)]
+        dt31 = DOI_TUONG_31[(i * 11) % len(DOI_TUONG_31)]
+        pp37 = PHUONG_PHAP_37[(i * 13) % len(PHUONG_PHAP_37)]
+        ten_dt = f"{tv.capitalize()} cho {dt31} (#{i:03d})"
+        tom_tat = f"Áp dụng {pp37} kết hợp {kt} phục vụ hoạt động {lv}."
+        tu_khoa = f"{nganh}, đề tài {i:03d}"
         de_tai_map[i] = (ma_dt, ma_sv, ma_gv, ten_dt, tom_tat, tu_khoa, nganh, "da_dang_ky")
 
     de_tai = [de_tai_map[i] for i in range(1, 201)]

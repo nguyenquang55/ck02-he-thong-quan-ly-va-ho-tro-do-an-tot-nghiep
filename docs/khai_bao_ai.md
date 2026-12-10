@@ -4,5 +4,6 @@
 |---|---|---|---|---|---|
 | 2026-12-10 | Nhóm CK02 | Antigravity AI Assistant | Phân tích tài liệu đề thi/sổ tay và khởi tạo cấu trúc dự án CK02 từ `khung_du_an` | Cấu hình ban đầu trong `README.md`, `app/main.py`, `docs/SRS.md` | Thành viên nhóm kiểm tra đối chiếu với Đề thi CK02 và chạy `pytest` |
 | 2026-12-10 | Nhóm CK02 | Antigravity AI Assistant | Thiết kế kiến trúc, đặc tả `spec.md`, script sinh dữ liệu `SEED=2026` và thẻ dữ liệu (Phase 1) | `docs/kien_truc.md`, `spec.md`, `scripts/sinh_du_lieu.py`, `docs/data_card.md`, `data/*` | Kiểm chứng tính tái lập SHA-256 qua 2 lần chạy, đối chiếu số lượng mẫu theo đề CK02 và chạy `pytest` |
+| 2026-12-10 | Nhóm CK02 | Antigravity AI Assistant | Cài đặt lõi CSDL WAL, phát hiện trùng ngữ nghĩa, đăng ký nguyên tử F1 và thí nghiệm 50 luồng đồng thời (Phase 2) | `app/config.py`, `app/db.py`, `app/trung_lap.py`, `app/dang_ky.py`, `app/main.py`, `tests/test_dang_ky.py`, `scripts/ban_dong_thoi.py`, `scripts/danh_gia_trung_de_tai.py` | Chạy `pytest` (9 passed), đo phát hiện trùng 10/10, chạy thí nghiệm 50 luồng đồng thời trước/sau sửa |
 
 Cam kết: các thành viên hiểu và giải thích được mọi đoạn mã, nội dung được nộp.
