@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from . import config, dang_ky, db as csdl, kiem_tra_docx, llm, trung_lap
+from . import config, dang_ky, db as csdl, kiem_tra_docx, llm, rag, trung_lap
 
 app = FastAPI(title="CK02 · Hệ thống quản lý và hỗ trợ đồ án tốt nghiệp", version="0.1.0")
 app.add_middleware(
@@ -74,6 +74,10 @@ class YeuCauDangKy(BaseModel):
     nganh: str = Field(min_length=2, max_length=120)
 
 
+class YeuCauHoiQuyDinh(BaseModel):
+    cau_hoi: str = Field(min_length=3, max_length=500)
+
+
 @app.get("/api/suc-khoe")
 def suc_khoe():
     """Kiểm tra máy chủ sống và chế độ mô hình (ollama/offline)."""
@@ -111,3 +115,8 @@ def api_huy_de_tai(ma_dt: str, ma_sv: str = Depends(nguoi_dung), db=Depends(lay_
 async def api_kiem_tra_docx(tep: UploadFile = File(...), ma_sv: str = Depends(nguoi_dung)):
     noi_dung = await tep.read()
     return kiem_tra_docx.kiem_tra_docx(noi_dung, tep.filename or "bao_cao.docx")
+
+
+@app.post("/api/quy-dinh/hoi")
+def api_hoi_quy_dinh(body: YeuCauHoiQuyDinh, ma_sv: str = Depends(nguoi_dung)):
+    return rag.hoi(body.cau_hoi)
