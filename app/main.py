@@ -4,10 +4,10 @@ Chạy: uvicorn app.main:app --reload    → http://localhost:8000/docs
 """
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
-from . import config, dang_ky, db as csdl, kiem_tra_docx, llm, phan_tich, rag, trung_lap, tu_dong
+from . import agent, bien_ban, config, dang_ky, db as csdl, goi_y_gvhd, kiem_tra_docx, llm, phan_tich, rag, trung_lap, tu_dong
 
 app = FastAPI(title="CK02 · Hệ thống quản lý và hỗ trợ đồ án tốt nghiệp", version="0.1.0")
 app.add_middleware(
@@ -91,6 +91,29 @@ class YeuCauGiaHan(BaseModel):
 class YeuCauDuyetGiaHan(BaseModel):
     trang_thai: str = Field(pattern=r"^(da_duyet|tu_choi)$")
     ghi_chu: str = Field(default="", max_length=500)
+
+
+class YeuCauTroChuyen(BaseModel):
+    tin_nhan: str = Field(min_length=2, max_length=800)
+
+
+class YeuCauXacNhanAgent(BaseModel):
+    id: str = Field(min_length=4, max_length=32)
+    dong_y: bool
+
+
+class YeuCauGoiYGV(BaseModel):
+    mo_ta: str = Field(min_length=5, max_length=1500)
+    nganh: str | None = None
+
+
+class YeuCauBienBan(BaseModel):
+    ma_dt: str = Field(min_length=3, max_length=20)
+    chu_tich: str = Field(min_length=2, max_length=120)
+    thu_ky: str = Field(min_length=2, max_length=120)
+    uy_vien: str = Field(min_length=2, max_length=120)
+    nhan_xet: str = Field(min_length=5, max_length=1000)
+    ket_luan: str = Field(min_length=3, max_length=500)
 
 
 @app.get("/api/suc-khoe")
@@ -185,3 +208,30 @@ def api_tien_do(_=Depends(quan_tri), db=Depends(lay_db)):
 def api_bieu_do(_=Depends(quan_tri), db=Depends(lay_db)):
     tep = phan_tich.ve_bieu_do(db)
     return FileResponse(tep, media_type="image/png", filename="bieu_do_tien_do.png")
+
+
+@app.post("/api/agent/tro-chuyen")
+def api_agent_tro_chuyen(body: YeuCauTroChuyen, ma_sv: str = Depends(nguoi_dung), db=Depends(lay_db)):
+    return agent.tro_chuyen(db, ma_sv, body.tin_nhan)
+
+
+@app.post("/api/agent/xac-nhan")
+def api_agent_xac_nhan(body: YeuCauXacNhanAgent, ma_sv: str = Depends(nguoi_dung), db=Depends(lay_db)):
+    return agent.xac_nhan(db, ma_sv, body.id, body.dong_y)
+
+
+@app.post("/api/mo-rong/goi-y-gvhd")
+def api_goi_y_gvhd(body: YeuCauGoiYGV, ma_sv: str = Depends(nguoi_dung), db=Depends(lay_db)):
+    return {"goi_y": goi_y_gvhd.goi_y(db, body.mo_ta, body.nganh)}
+
+
+@app.post("/api/mo-rong/bien-ban")
+def api_xuat_bien_ban(body: YeuCauBienBan, _=Depends(quan_tri), db=Depends(lay_db)):
+    du_lieu = bien_ban.tao_bien_ban_docx(
+        db, body.ma_dt, body.chu_tich, body.thu_ky, body.uy_vien, body.nhan_xet, body.ket_luan
+    )
+    return Response(
+        content=du_lieu,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": f'attachment; filename="bien_ban_{body.ma_dt}.docx"'},
+    )
