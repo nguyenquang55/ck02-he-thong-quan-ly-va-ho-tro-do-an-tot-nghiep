@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CK02 · Hệ thống Quản lý và Hỗ trợ Đồ án Tốt nghiệp</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>CK02 · Hệ thống Quản lý &amp; Hỗ trợ Đồ án Tốt nghiệp</h1>
+      <p class="subtitle">AI chỉ hỗ trợ tra cứu, phát hiện tương đồng và gợi ý — không chấm điểm và không kết luận đạo văn.</p>
+    </div>
+    <div class="auth-box">
+      <span id="llm-badge" class="badge">Đang kiểm tra LLM…</span>
+      <label>Mã SV: <input id="ma-sv" type="text" value="22020201" /></label>
+      <label>Admin Key: <input id="admin-key" type="password" placeholder="khoa-2026" /></label>
+      <a class="docs-link" href="/docs" target="_blank">/docs API</a>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Chức năng chính">
+    <button class="tab active" data-tab="tab-dang-ky">1. Đăng ký đề tài (F1)</button>
+    <button class="tab" data-tab="tab-docx">2. Kiểm tra .docx (F2)</button>
+    <button class="tab" data-tab="tab-rag">3. Hỏi đáp quy chế (F3)</button>
+    <button class="tab" data-tab="tab-agent">4. Trợ lý Agent (M8)</button>
+    <button class="tab" data-tab="tab-quan-tri">5. Thư ký Khoa &amp; Hội đồng (F4–F5)</button>
+  </nav>
+
+  <main class="container">
+    <!-- Tab 1: Đăng ký đề tài -->
+    <section id="tab-dang-ky" class="panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Đăng ký đề tài &amp; Kiểm tra trùng ngữ nghĩa</h2>
+          <label>Ngành học
+            <select id="dt-nganh">
+              <option>Khoa học máy tính</option>
+              <option>Trí tuệ nhân tạo</option>
+              <option>Kỹ thuật phần mềm</option>
+              <option>An toàn thông tin</option>
+              <option>Hệ thống thông tin</option>
+            </select>
+          </label>
+          <label>Tên đề tài <input id="dt-ten" type="text" placeholder="Ví dụ: Xây dựng hệ thống gợi ý tài liệu học phần" /></label>
+          <label>Tóm tắt đề tài <textarea id="dt-tom-tat" rows="3" placeholder="Mô tả mục tiêu, phương pháp và phạm vi (≥ 10 ký tự)…"></textarea></label>
+          <label>Từ khóa <input id="dt-tu-khoa" type="text" placeholder="RAG, học máy, FastAPI" /></label>
+          <label>Giảng viên hướng dẫn <select id="dt-gv"></select></label>
+          <div class="actions">
+            <button id="btn-kiem-trung" class="btn secondary">Kiểm tra trùng ngữ nghĩa</button>
+            <button id="btn-goi-y-gv" class="btn secondary">Gợi ý GVHD có giải thích</button>
+            <button id="btn-dang-ky" class="btn primary">Đăng ký đề tài</button>
+          </div>
+          <div id="kq-dang-ky" class="result"></div>
+        </div>
+        <div class="card">
+          <h2>Danh sách GVHD &amp; Chỉ tiêu còn lại</h2>
+          <button id="btn-tai-gv" class="btn small">Làm mới danh sách</button>
+          <div id="ds-gv" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Kiểm tra định dạng .docx -->
+    <section id="tab-docx" class="panel">
+      <div class="card">
+        <h2>Kiểm tra định dạng báo cáo (.docx) — Chỉ báo lỗi, không sửa thay</h2>
+        <p class="hint">Kiểm tra lề trang (Điều 5), phông Times New Roman 13 pt (Điều 6), 5 mục bắt buộc &amp; trích dẫn [n] (Điều 7).</p>
+        <div class="row">
+          <input id="file-docx" type="file" accept=".docx" />
+          <button id="btn-kiem-docx" class="btn primary">Kiểm tra tệp báo cáo</button>
+        </div>
+        <div id="kq-docx" class="result"></div>
+      </div>
+    </section>
+
+    <!-- Tab 3: RAG Quy chế -->
+    <section id="tab-rag" class="panel">
+      <div class="card">
+        <h2>Hỏi đáp Quy chế Đồ án Tốt nghiệp (RAG có trích dẫn)</h2>
+        <div class="row">
+          <input id="rag-cau-hoi" type="text" placeholder="Ví dụ: Báo cáo cần căn lề trái bao nhiêu cm?" />
+          <button id="btn-rag-hoi" class="btn primary">Hỏi quy chế</button>
+        </div>
+        <div id="kq-rag" class="result"></div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Agent M8 -->
+    <section id="tab-agent" class="panel">
+      <div class="card">
+        <h2>Trợ lý Agent hỗ trợ đồ án (Cổng xác nhận thao tác ghi)</h2>
+        <p class="hint">Mọi thao tác ghi (đăng ký đề tài, xin gia hạn) chỉ thực thi sau khi bạn bấm xác nhận.</p>
+        <div class="row">
+          <input id="agent-msg" type="text" placeholder="Ví dụ: Xem giúp giảng viên ngành Trí tuệ nhân tạo còn chỗ" />
+          <button id="btn-agent-gui" class="btn primary">Gửi trợ lý</button>
+        </div>
+        <div id="kq-agent" class="result"></div>
+        <div id="cong-xac-nhan" class="confirm-box hidden">
+          <p id="text-xac-nhan"></p>
+          <div class="actions">
+            <button id="btn-agent-dong-y" class="btn primary">Xác nhận thực hiện</button>
+            <button id="btn-agent-tu-choi" class="btn danger">Từ chối</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 5: Quản trị Khoa -->
+    <section id="tab-quan-tri" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Nhắc mốc Idempotent &amp; Hàng đợi gia hạn (F4)</h2>
+          <div class="row">
+            <input id="ngay-nhac" type="date" value="2026-12-10" />
+            <button id="btn-nhac-moc" class="btn primary">Chạy nhắc mốc</button>
+            <button id="btn-tai-gia-han" class="btn secondary">Tải hàng đợi gia hạn</button>
+          </div>
+          <div id="kq-nhac-moc" class="result"></div>
+          <div id="ds-gia-han" class="table-wrap"></div>
+          <hr />
+          <h3>Sinh viên gửi đơn gia hạn</h3>
+          <div class="row">
+            <select id="gh-moc">
+              <option value="M1_DE_CUONG">M1_DE_CUONG</option>
+              <option value="M2_TIEN_DO_GIUA_KY">M2_TIEN_DO_GIUA_KY</option>
+              <option value="M3_BAN_THAO_BAO_CAO" selected>M3_BAN_THAO_BAO_CAO</option>
+              <option value="M4_NOP_BAO_CAO_CUOI">M4_NOP_BAO_CAO_CUOI</option>
+            </select>
+            <input id="gh-han" type="date" value="2026-12-12" />
+          </div>
+          <input id="gh-ly-do" type="text" placeholder="Lý do xin gia hạn (≥ 5 ký tự)…" />
+          <button id="btn-gui-gia-han" class="btn secondary">Gửi đơn gia hạn</button>
+          <div id="kq-gui-gia-han" class="result"></div>
+        </div>
+
+        <div class="card">
+          <h2>Thống kê, 4 Kiểm tra Hồ sơ &amp; Biên bản NĐ 30 (F5)</h2>
+          <div class="actions">
+            <button id="btn-tai-thong-ke" class="btn primary">Tải chỉ số &amp; hồ sơ</button>
+            <button id="btn-xem-bieu-do" class="btn secondary">Xem biểu đồ tiến độ</button>
+          </div>
+          <div id="kq-thong-ke" class="result"></div>
+          <img id="img-bieu-do" class="chart hidden" alt="Biểu đồ tỷ lệ nộp M2 đúng hạn theo ngành" />
+          <hr />
+          <h3>Xuất Biên bản Hội đồng (Nghị định 30/2020/NĐ-CP)</h3>
+          <div class="row">
+            <input id="bb-ma-dt" type="text" value="DT0001" placeholder="Mã đề tài" />
+            <input id="bb-chu-tich" type="text" value="PGS.TS. Trần Văn An" placeholder="Chủ tịch HĐ" />
+          </div>
+          <div class="row">
+            <input id="bb-thu-ky" type="text" value="TS. Nguyễn Thị Bình" placeholder="Thư ký" />
+            <input id="bb-uy-vien" type="text" value="TS. Lê Quang Cường" placeholder="Ủy viên" />
+          </div>
+          <input id="bb-nhan-xet" type="text" value="Sản phẩm đạt yêu cầu kỹ thuật và chuẩn quản trị AI." />
+          <input id="bb-ket-luan" type="text" value="Đề nghị Hội đồng thông qua." />
+          <button id="btn-xuat-bb" class="btn primary">Tải Biên bản (.docx)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

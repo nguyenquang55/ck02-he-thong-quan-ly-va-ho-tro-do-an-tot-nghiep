@@ -2,14 +2,27 @@
 
 Chạy: uvicorn app.main:app --reload    → http://localhost:8000/docs
 """
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import agent, bien_ban, config, dang_ky, db as csdl, goi_y_gvhd, kiem_tra_docx, llm, phan_tich, rag, trung_lap, tu_dong
 
-app = FastAPI(title="CK02 · Hệ thống quản lý và hỗ trợ đồ án tốt nghiệp", version="0.1.0")
+
+@asynccontextmanager
+async def khoi_dong(_app):
+    db = csdl.ket_noi()
+    if db.execute("SELECT COUNT(*) FROM sinh_vien").fetchone()[0] == 0:
+        csdl.nap_du_lieu(db)
+    db.close()
+    yield
+
+
+app = FastAPI(lifespan=khoi_dong, title="CK02 · Hệ thống quản lý và hỗ trợ đồ án tốt nghiệp", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.ALLOWED_ORIGINS,  # không dùng "*"
@@ -235,3 +248,7 @@ def api_xuat_bien_ban(body: YeuCauBienBan, _=Depends(quan_tri), db=Depends(lay_d
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         headers={"Content-Disposition": f'attachment; filename="bien_ban_{body.ma_dt}.docx"'},
     )
+
+
+if (config.GOC / "web").exists():
+    app.mount("/", StaticFiles(directory=config.GOC / "web", html=True), name="web")
