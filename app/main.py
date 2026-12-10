@@ -2,12 +2,12 @@
 
 Chạy: uvicorn app.main:app --reload    → http://localhost:8000/docs
 """
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from . import config, dang_ky, db as csdl, llm, trung_lap
+from . import config, dang_ky, db as csdl, kiem_tra_docx, llm, trung_lap
 
 app = FastAPI(title="CK02 · Hệ thống quản lý và hỗ trợ đồ án tốt nghiệp", version="0.1.0")
 app.add_middleware(
@@ -105,3 +105,9 @@ def api_dang_ky(body: YeuCauDangKy, ma_sv: str = Depends(nguoi_dung), db=Depends
 @app.delete("/api/de-tai/{ma_dt}")
 def api_huy_de_tai(ma_dt: str, ma_sv: str = Depends(nguoi_dung), db=Depends(lay_db)):
     return dang_ky.huy_de_tai(db, ma_sv, ma_dt)
+
+
+@app.post("/api/bao-cao/kiem-tra")
+async def api_kiem_tra_docx(tep: UploadFile = File(...), ma_sv: str = Depends(nguoi_dung)):
+    noi_dung = await tep.read()
+    return kiem_tra_docx.kiem_tra_docx(noi_dung, tep.filename or "bao_cao.docx")
