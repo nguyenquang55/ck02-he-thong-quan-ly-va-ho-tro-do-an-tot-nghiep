@@ -4,10 +4,10 @@ Chạy: uvicorn app.main:app --reload    → http://localhost:8000/docs
 """
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from . import config, dang_ky, db as csdl, kiem_tra_docx, llm, rag, trung_lap, tu_dong
+from . import config, dang_ky, db as csdl, kiem_tra_docx, llm, phan_tich, rag, trung_lap, tu_dong
 
 app = FastAPI(title="CK02 · Hệ thống quản lý và hỗ trợ đồ án tốt nghiệp", version="0.1.0")
 app.add_middleware(
@@ -161,3 +161,27 @@ def api_ds_gia_han(trang_thai: str | None = None, _=Depends(quan_tri), db=Depend
 @app.post("/api/gia-han/{id_don}/duyet")
 def api_duyet_gia_han(id_don: str, body: YeuCauDuyetGiaHan, _=Depends(quan_tri), db=Depends(lay_db)):
     return tu_dong.duyet_gia_han(db, id_don, body.trang_thai, ghi_chu=body.ghi_chu)
+
+
+@app.get("/api/thong-ke/ho-so")
+def api_ho_so_du_lieu(_=Depends(quan_tri), db=Depends(lay_db)):
+    return phan_tich.ho_so(db)
+
+
+@app.get("/api/thong-ke/chi-so")
+def api_chi_so(_=Depends(quan_tri), db=Depends(lay_db)):
+    return phan_tich.chi_so(db)
+
+
+@app.get("/api/thong-ke/tien-do")
+def api_tien_do(_=Depends(quan_tri), db=Depends(lay_db)):
+    return {
+        "theo_nganh": phan_tich.theo_nganh(db),
+        "theo_giang_vien": phan_tich.theo_giang_vien(db),
+    }
+
+
+@app.get("/api/thong-ke/bieu-do")
+def api_bieu_do(_=Depends(quan_tri), db=Depends(lay_db)):
+    tep = phan_tich.ve_bieu_do(db)
+    return FileResponse(tep, media_type="image/png", filename="bieu_do_tien_do.png")
