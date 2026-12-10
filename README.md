@@ -15,7 +15,7 @@
 ```
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python scripts/sinh_du_lieu_mau.py
+python scripts/sinh_du_lieu.py
 python -m pytest -q
 uvicorn app.main:app --reload                         # http://localhost:8000/docs
 ```

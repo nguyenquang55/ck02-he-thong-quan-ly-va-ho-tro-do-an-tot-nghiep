@@ -1,0 +1,72 @@
+[
+  {
+    "tep": "BC01.docx",
+    "hop_le": true,
+    "loi_cai_san": []
+  },
+  {
+    "tep": "BC02.docx",
+    "hop_le": true,
+    "loi_cai_san": []
+  },
+  {
+    "tep": "BC03.docx",
+    "hop_le": false,
+    "loi_cai_san": [
+      "le_trang"
+    ]
+  },
+  {
+    "tep": "BC04.docx",
+    "hop_le": false,
+    "loi_cai_san": [
+      "le_trang"
+    ]
+  },
+  {
+    "tep": "BC05.docx",
+    "hop_le": false,
+    "loi_cai_san": [
+      "phong_chu"
+    ]
+  },
+  {
+    "tep": "BC06.docx",
+    "hop_le": false,
+    "loi_cai_san": [
+      "co_chu"
+    ]
+  },
+  {
+    "tep": "BC07.docx",
+    "hop_le": false,
+    "loi_cai_san": [
+      "thieu_muc"
+    ]
+  },
+  {
+    "tep": "BC08.docx",
+    "hop_le": false,
+    "loi_cai_san": [
+      "thieu_muc"
+    ]
+  },
+  {
+    "tep": "BC09.docx",
+    "hop_le": false,
+    "loi_cai_san": [
+      "trich_dan"
+    ]
+  },
+  {
+    "tep": "BC10.docx",
+    "hop_le": false,
+    "loi_cai_san": [
+      "le_trang",
+      "phong_chu",
+      "co_chu",
+      "thieu_muc",
+      "trich_dan"
+    ]
+  }
+]

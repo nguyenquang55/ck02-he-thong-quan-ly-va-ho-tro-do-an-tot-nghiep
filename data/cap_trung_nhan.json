@@ -1,0 +1,102 @@
+[
+  {
+    "cap_id": 1,
+    "ma_dt_goc": "DT0001",
+    "ma_dt_trung": "DT0101",
+    "ten_goc": "Xây dựng hệ thống phát hiện xâm nhập mạng IoT bằng học sâu",
+    "ten_trung": "Phát hiện tấn công mạng trên thiết bị IoT sử dụng mạng nơ-ron sâu",
+    "tom_tat_trung": "Dùng mô hình deep learning phân tích gói tin nhằm nhận biết hành vi xâm nhập trái phép vào hệ thống vạn vật kết nối.",
+    "tu_khoa_trung": "deep learning, vạn vật kết nối, tấn công mạng, cảnh báo xâm nhập",
+    "nganh": "Khoa học máy tính"
+  },
+  {
+    "cap_id": 2,
+    "ma_dt_goc": "DT0002",
+    "ma_dt_trung": "DT0102",
+    "ten_goc": "Trợ lý hỏi đáp quy chế đào tạo đại học theo kiến trúc RAG có trích dẫn",
+    "ten_trung": "Chatbot tra cứu quy định học vụ sinh viên dựa trên truy xuất tăng cường và dẫn nguồn điều khoản",
+    "tom_tat_trung": "Xây dựng hệ thống hỏi đáp tự động văn bản quy định nhà trường, đối chiếu đoạn văn bản gốc để trích dẫn điều khoản chính xác.",
+    "tu_khoa_trung": "truy xuất tăng cường, hỏi đáp quy định, dẫn nguồn, học vụ",
+    "nganh": "Trí tuệ nhân tạo"
+  },
+  {
+    "cap_id": 3,
+    "ma_dt_goc": "DT0003",
+    "ma_dt_trung": "DT0103",
+    "ten_goc": "Phát hiện tin nhắn lừa đảo tài chính nhắm vào sinh viên qua xử lý ngôn ngữ",
+    "ten_trung": "Nhận diện văn bản lừa đảo trực tuyến giả mạo thông báo trường học bằng phân tích ngữ nghĩa",
+    "tom_tat_trung": "Mô hình phân tích nội dung tin nhắn nhằm phát hiện dấu hiệu giả mạo phòng đào tạo, lừa đóng học phí hoặc việc làm thu phí.",
+    "tu_khoa_trung": "giả mạo thông báo, tin nhắn độc hại, phòng chống lừa đảo, phân tích văn bản",
+    "nganh": "An toàn thông tin"
+  },
+  {
+    "cap_id": 4,
+    "ma_dt_goc": "DT0004",
+    "ma_dt_trung": "DT0104",
+    "ten_goc": "Xử lý tranh chấp đồng thời trong hệ thống đăng ký học phần tín chỉ",
+    "ten_trung": "Chống quá tải sĩ số lớp học khi nhiều sinh viên thao tác đăng ký học phần tại cùng thời điểm",
+    "tom_tat_trung": "Áp dụng ràng buộc mức cơ sở dữ liệu và câu lệnh nguyên tử để đảm bảo không vượt chỉ tiêu lớp học dưới tải đồng thời cao.",
+    "tu_khoa_trung": "thao tác đồng thời, khóa nguyên tử, sĩ số lớp, cơ sở dữ liệu",
+    "nganh": "Kỹ thuật phần mềm"
+  },
+  {
+    "cap_id": 5,
+    "ma_dt_goc": "DT0005",
+    "ma_dt_trung": "DT0105",
+    "ten_goc": "Tự động hóa kiểm tra thể thức văn bản hành chính theo Nghị định 30",
+    "ten_trung": "Công cụ kiểm lỗi trình bày tệp Word văn bản nhà nước chuẩn NĐ 30/2020/NĐ-CP",
+    "tom_tat_trung": "Đọc cấu trúc tài liệu docx nhằm rà soát lỗi phông chữ, lề trang, trích yếu và thể thức ban hành văn bản hành chính.",
+    "tu_khoa_trung": "tệp docx, chuẩn trình bày văn bản, NĐ 30/2020, rà soát lỗi",
+    "nganh": "Hệ thống thông tin"
+  },
+  {
+    "cap_id": 6,
+    "ma_dt_goc": "DT0006",
+    "ma_dt_trung": "DT0106",
+    "ten_goc": "Hệ gợi ý việc làm thực tập cho sinh viên công nghệ thông tin có giải thích",
+    "ten_trung": "Đối sánh hồ sơ sinh viên với vị trí thực tập IT kèm giải thích kỹ năng phù hợp",
+    "tom_tat_trung": "Sử dụng biểu diễn ngữ nghĩa để đề xuất danh sách công việc thực tập tương thích và liệt kê lý do khớp năng lực.",
+    "tu_khoa_trung": "đề xuất thực tập, hồ sơ năng lực, tương đồng ngữ nghĩa, AI giải thích",
+    "nganh": "Trí tuệ nhân tạo"
+  },
+  {
+    "cap_id": 7,
+    "ma_dt_goc": "DT0007",
+    "ma_dt_trung": "DT0107",
+    "ten_goc": "Quản lý tài sản phòng thí nghiệm bằng mã QR và kiểm kê trên thiết bị di động",
+    "ten_trung": "Ứng dụng quét mã QR hỗ trợ kiểm kê và theo dõi thiết bị phòng lab",
+    "tom_tat_trung": "Xây dựng hệ thống gắn nhãn QR cho từng thiết bị thí nghiệm giúp cán bộ quét kiểm kê nhanh và phát hiện thất thoát.",
+    "tu_khoa_trung": "quét QR, thiết bị phòng lab, đối chiếu kiểm kê, tài sản",
+    "nganh": "Hệ thống thông tin"
+  },
+  {
+    "cap_id": 8,
+    "ma_dt_goc": "DT0008",
+    "ma_dt_trung": "DT0108",
+    "ten_goc": "Giám sát tiêu thụ điện năng tòa nhà giảng đường phát hiện phòng bật thiết bị khi trống",
+    "ten_trung": "Phát hiện lãng phí điện điều hòa và chiếu sáng trong phòng học trống dựa trên dữ liệu IoT",
+    "tom_tat_trung": "Đối chiếu dữ liệu công suất điện theo chu kỳ với thời khóa biểu nhằm cảnh báo phòng không có lớp nhưng vẫn mở thiết bị.",
+    "tu_khoa_trung": "dữ liệu IoT, công suất điện, phòng học trống, cảnh báo lãng phí",
+    "nganh": "Trí tuệ nhân tạo"
+  },
+  {
+    "cap_id": 9,
+    "ma_dt_goc": "DT0009",
+    "ma_dt_trung": "DT0109",
+    "ten_goc": "Xây dựng cổng hỗ trợ sinh viên một cửa tự động phân loại và đo lường SLA",
+    "ten_trung": "Hệ thống helpdesk sinh viên phân luồng hồ sơ hành chính và giám sát thời hạn xử lý",
+    "tom_tat_trung": "Số hóa quy trình tiếp nhận đơn từ của sinh viên, tự động phân nhóm đơn vị phụ trách và thống kê tỷ lệ quá hạn SLA.",
+    "tu_khoa_trung": "helpdesk sinh viên, phân luồng hồ sơ, thời hạn xử lý, quy trình hành chính",
+    "nganh": "Kỹ thuật phần mềm"
+  },
+  {
+    "cap_id": 10,
+    "ma_dt_goc": "DT0010",
+    "ma_dt_trung": "DT0110",
+    "ten_goc": "Phát hiện đăng nhập bất thường mạng Wi-Fi trường đại học tối ưu theo chi phí",
+    "ten_trung": "Giám sát bất thường truy cập tài khoản Wi-Fi khuôn viên trường dựa trên chi phí sai sót",
+    "tom_tat_trung": "Khai thác log đăng nhập hàng ngày để nhận biết hành vi thử mật khẩu liên tục hoặc thiết bị lạ với ngưỡng tối ưu chi phí.",
+    "tu_khoa_trung": "log xác thực, khuôn viên trường, tấn công dò mật khẩu, tối ưu chi phí",
+    "nganh": "An toàn thông tin"
+  }
+]
