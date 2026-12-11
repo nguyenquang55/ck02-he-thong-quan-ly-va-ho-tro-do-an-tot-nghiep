@@ -3,8 +3,28 @@ import os
 from pathlib import Path
 
 GOC = Path(__file__).resolve().parent.parent
-DATA = Path(os.getenv("DATA_DIR", GOC / "data"))
-OUT = Path(os.getenv("OUT_DIR", GOC / "out"))
+
+
+def _nap_env() -> None:
+    """Nạp biến môi trường từ tệp .env nếu có mà không ghi đè biến đã đặt sẵn."""
+    env_path = GOC / ".env"
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, val)
+
+
+_nap_env()
+
+DATA = Path(os.getenv("DATA_DIR", str(GOC / "data")))
+OUT = Path(os.getenv("OUT_DIR", str(GOC / "out")))
 OUT.mkdir(parents=True, exist_ok=True)
 DB_PATH = os.getenv("DB_PATH", str(OUT / "app.db"))
 
@@ -13,4 +33,27 @@ OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 MO_HINH_SINH = os.getenv("MO_HINH_SINH", "qwen2.5:3b")
 MO_HINH_NHUNG = os.getenv("MO_HINH_NHUNG", "bge-m3")
 ADMIN_KEY = os.getenv("ADMIN_KEY", "")
-ALLOWED_ORIGINS = [o for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o]
+ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
+
+# Ngưỡng nghiệp vụ mặc định (F01 & F03)
+NGUONG_CANH_BAO_TRUNG = float(os.getenv("NGUONG_CANH_BAO_TRUNG", "0.55"))
+NGUONG_CHAN_TRUNG = float(os.getenv("NGUONG_CHAN_TRUNG", "0.72"))
+NGUONG_RAG_LIEN_QUAN = float(os.getenv("NGUONG_RAG_LIEN_QUAN", "0.22"))
+
+
+def lay_data_dir() -> Path:
+    return Path(os.getenv("DATA_DIR", str(DATA)))
+
+
+def lay_out_dir() -> Path:
+    out_dir = Path(os.getenv("OUT_DIR", str(OUT)))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    return out_dir
+
+
+def lay_db_path() -> str:
+    return os.getenv("DB_PATH", DB_PATH)
+
+
+def lay_admin_key() -> str:
+    return os.getenv("ADMIN_KEY", ADMIN_KEY)

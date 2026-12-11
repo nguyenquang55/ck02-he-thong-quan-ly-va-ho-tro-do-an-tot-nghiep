@@ -2,12 +2,12 @@
 
 | Mục | Nội dung |
 |---|---|
-| Hệ thống, mục đích, người dùng | |
-| Mức rủi ro (thấp/trung bình/cao) và lý do theo ảnh hưởng tới người | |
-| Quyết định AI KHÔNG được làm | |
-| Dữ liệu: trường nào, để làm gì, giữ bao lâu, ai xem | |
-| Người chịu trách nhiệm cuối cùng cho từng việc | |
-| Công bằng: đo gì, trên nhóm nào, kết quả | |
-| Quyền được biết, kênh khiếu nại | |
-| Kế hoạch sự cố: dấu hiệu → ai làm gì trong 1 giờ đầu → khôi phục | |
-| Căn cứ pháp lý áp dụng (ví dụ Nghị định 13/2023/NĐ-CP, Luật An ninh mạng 2018) | |
+| Hệ thống, mục đích, người dùng | **CK02 · Hệ thống quản lý và hỗ trợ đồ án tốt nghiệp** — Hỗ trợ đăng ký đề tài chống trùng, giữ hạn mức GVHD, kiểm định định dạng `.docx`, tra cứu quy định có trích dẫn, nhắc mốc tiến độ và trợ lý thao tác có cổng xác nhận. Người dùng: Sinh viên năm cuối, GVHD, Thư ký khoa, Chủ tịch hội đồng. |
+| Mức rủi ro và lý do theo ảnh hưởng tới người | **RỦI RO CAO** — Hệ thống tác động trực tiếp đến quyền đăng ký đề tài, phân công giảng viên và tiến độ điều kiện tốt nghiệp của sinh viên. Mọi lỗi từ chối nhầm hoặc ghi sai dữ liệu đều gây ảnh hưởng học vụ trực tiếp. |
+| Quyết định AI KHÔNG được làm | 1) Chấm điểm đồ án hoặc xếp loại tốt nghiệp.<br>2) Kết luận sinh viên đạo văn (chỉ cung cấp điểm tương đồng tham khảo).<br>3) Tự động phê duyệt đơn xin gia hạn hoặc bỏ qua hạn mức GVHD.<br>4) Tự ý chỉnh sửa tệp `.docx` của sinh viên hoặc tự ý ghi bảng nghiệp vụ mà chưa qua cổng xác nhận trong mã. |
+| Dữ liệu: trường nào, để làm gì, giữ bao lâu, ai xem | • Trường lưu trữ: mã/tên đề tài, tóm tắt, mã SV/GVHD giả lập, trạng thái nộp mốc, đơn gia hạn, nhật ký kiểm toán.<br>• Mục đích: kiểm tra trùng lặp, kiểm soát hạn mức, nhắc mốc và giải trình quyết định.<br>• Thời hạn lưu: 05 năm cho nhật ký quyết định (`[Điều 10]`).<br>• Quyền xem: Sinh viên xem dữ liệu của mình; GVHD xem SV phụ trách; Thư ký khoa & Chủ tịch HĐ xem toàn Khoa. |
+| Người chịu trách nhiệm cuối cùng cho từng việc | • Duyệt đề tài vùng cảnh báo trùng & phân công GVHD: GVHD / Thư ký khoa.<br>• Duyệt ngoại lệ gia hạn: Thư ký khoa / Chủ tịch hội đồng.<br>• Chấm điểm & đánh giá chất lượng học thuật: Hội đồng bảo vệ.<br>• Vận hành & giám sát nhật ký AI: Quản trị hệ thống / Trưởng ban quản lý đồ án. |
+| Công bằng: đo gì, trên nhóm nào, kết quả | Đo tỷ lệ cảnh báo sai F01 và tỷ lệ hoàn thành mốc F05 theo 5 ngành (`CNTT`, `KHMT`, `HTTT`, `KTPM`, `ATTT`) và 25 GVHD (`ThS`, `TS`, `PGS.TS`). Kết quả chạy kiểm thử không có phân biệt theo ngành/tên SV; bộ phát hiện trùng chỉ dùng nội dung kỹ thuật của đề tài (`ten_de_tai`, `tom_tat`, `tu_khoa`), loại trừ tên sinh viên/giảng viên khỏi vector so sánh. |
+| Quyền được biết, kênh khiếu nại | Mọi cảnh báo trùng hoặc từ chối đơn gia hạn đều trả về lý do, điểm tương đồng / điều khoản quy định cụ thể (`[Điều 10, Khoản 1]`). Sinh viên gửi khiếu nại trực tiếp tới văn phòng Thư ký khoa (`vanphongkhoa@mophong.edu.vn`), thời hạn phản hồi ≤ 48 giờ làm việc. |
+| Kế hoạch sự cố: dấu hiệu → 1 giờ đầu → khôi phục | • **Dấu hiệu:** Vượt hạn mức GVHD, lỗi ghi hàng loạt, Ollama trả lời sai quy định hoặc lộ tiêm chỉ thị.<br>• **1 giờ đầu:** (1) Đặt `LLM_MODE=offline` và khóa tạm endpoint ghi AI bằng `ADMIN_KEY`; (2) Trích xuất bảng `nhat_ky_he_thong` và `de_xuat_ghi_ai` khoanh vùng các bản ghi ảnh hưởng.<br>• **Khôi phục:** Phục hồi bản sao lưu SQLite gần nhất, đối chiếu lại `so_sv_hien_tai` bằng truy vấn tổng hợp, chạy `pytest -q` và thông báo cho các SV bị ảnh hưởng. |
+| Căn cứ pháp lý áp dụng | • Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân (tối thiểu hóa trường thông tin, không dùng dữ liệu cá nhân thật trong phát triển/thử nghiệm).<br>• Luật An ninh mạng 2018 và Quy chế đào tạo đại học của cơ sở giáo dục. |

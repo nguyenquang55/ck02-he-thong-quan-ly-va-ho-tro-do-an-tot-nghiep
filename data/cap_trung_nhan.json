@@ -1,0 +1,147 @@
+{
+  "mo_ta": "Bộ 10 cặp đề tài trùng ngữ nghĩa và 10 cặp gần giống nhưng khác bài toán (hard negative).",
+  "cap_trung": [
+    {
+      "id": "TRUNG_01",
+      "ma_goc": "DT0001",
+      "ten_truy_van": "Phát hiện và trích xuất biển kiểm soát xe hai bánh thời gian thực bằng học sâu CNN",
+      "tom_tat_truy_van": "Nghiên cứu mạng tích chập sâu kết hợp nhận dạng ký tự quang học nhằm đọc tự động biển số xe gắn máy tại cổng vào nhà xe.",
+      "la_trung": true
+    },
+    {
+      "id": "TRUNG_02",
+      "ma_goc": "DT0002",
+      "ten_truy_van": "Phát triển bộ máy đề xuất mặt hàng bán hàng trực tuyến sử dụng thuật toán lọc cộng tác",
+      "tom_tat_truy_van": "Áp dụng phân tích hành vi người mua và lịch sử đơn hàng để khuyến nghị sản phẩm tự động cho nền tảng mua sắm online.",
+      "la_trung": true
+    },
+    {
+      "id": "TRUNG_03",
+      "ma_goc": "DT0003",
+      "ten_truy_van": "Xây dựng chatbot hỗ trợ giải đáp quy định học vụ bằng mô hình ngôn ngữ lớn và truy hồi tăng cường",
+      "tom_tat_truy_van": "Ứng dụng kỹ thuật truy hồi văn bản quy chế kết hợp LLM giúp người học hỏi đáp thủ tục đào tạo kèm dẫn chứng điều khoản.",
+      "la_trung": true
+    },
+    {
+      "id": "TRUNG_04",
+      "ma_goc": "DT0004",
+      "ten_truy_van": "Nhận diện xâm nhập trái phép và lưu lượng bất thường trong mạng LAN bằng Random Forest",
+      "tom_tat_truy_van": "Huấn luyện bộ phân loại học máy rừng ngẫu nhiên trên đặc trưng gói tin để phát hiện tấn công mạng nội bộ và từ chối dịch vụ.",
+      "la_trung": true
+    },
+    {
+      "id": "TRUNG_05",
+      "ma_goc": "DT0005",
+      "ten_truy_van": "Hệ thống theo dõi nguồn gốc thực phẩm nông nghiệp sạch dựa trên công nghệ Blockchain",
+      "tom_tat_truy_van": "Triển khai hợp đồng thông minh và mã QR lưu vết quy trình sản xuất, bảo quản và phân phối nông sản lên sổ cái phân tán.",
+      "la_trung": true
+    },
+    {
+      "id": "TRUNG_06",
+      "ma_goc": "DT0006",
+      "ten_truy_van": "Phát triển phần mềm quản trị bệnh nhân, sổ khám bệnh số hóa và hẹn lịch bác sĩ trực tuyến",
+      "tom_tat_truy_van": "Thiết kế ứng dụng web quản lý thông tin người bệnh, hồ sơ y tế điện tử, đơn thuốc và đăng ký lịch khám cho cơ sở y tế.",
+      "la_trung": true
+    },
+    {
+      "id": "TRUNG_07",
+      "ma_goc": "DT0007",
+      "ten_truy_van": "Nhận dạng sắc thái ý kiến người dùng tiếng Việt qua bình luận trực tuyến dùng PhoBERT",
+      "tom_tat_truy_van": "Tinh chỉnh mô hình ngôn ngữ Transformer tiếng Việt nhằm phân loại phản hồi khen chê của khách hàng trên các diễn đàn xã hội.",
+      "la_trung": true
+    },
+    {
+      "id": "TRUNG_08",
+      "ma_goc": "DT0008",
+      "ten_truy_van": "Ứng dụng mạng cảm biến vạn vật theo dõi vi khí hậu nhà màng và điều khiển tưới thông minh",
+      "tom_tat_truy_van": "Thu thập thông số nhiệt độ, độ ẩm không khí qua thiết bị nhúng kết nối MQTT để cảnh báo và bật hệ thống phun sương tự động.",
+      "la_trung": true
+    },
+    {
+      "id": "TRUNG_09",
+      "ma_goc": "DT0009",
+      "ten_truy_van": "Xây dựng bộ lọc nhận biết email giả mạo tấn công phishing dựa trên phân tích văn bản NLP",
+      "tom_tat_truy_van": "Áp dụng xử lý ngôn ngữ tự nhiên kiểm tra nội dung thư điện tử và đường dẫn độc hại nhằm cảnh báo người dùng trước thư lừa đảo.",
+      "la_trung": true
+    },
+    {
+      "id": "TRUNG_10",
+      "ma_goc": "DT0010",
+      "ten_truy_van": "Ứng dụng smartphone tự động ghi nhận chuyên cần lớp học thông qua xác thực gương mặt",
+      "tom_tat_truy_van": "Phát triển phần mềm di động chụp ảnh kiểm tra người học có đối chiếu đặc trưng khuôn mặt chống gian lận cho giảng viên.",
+      "la_trung": true
+    }
+  ],
+  "cap_khong_trung": [
+    {
+      "id": "KHONG_TRUNG_01",
+      "ma_goc": "DT0001",
+      "ten_truy_van": "Dự báo lưu lượng xe qua nút giao thông giờ cao điểm bằng chuỗi thời gian LSTM",
+      "tom_tat_truy_van": "Sử dụng cảm biến vòng từ và mô hình chuỗi thời gian để ước lượng mật độ phương tiện theo khung giờ phục vụ điều phối đèn tín hiệu.",
+      "la_trung": false
+    },
+    {
+      "id": "KHONG_TRUNG_02",
+      "ma_goc": "DT0002",
+      "ten_truy_van": "Xây dựng cổng thanh toán QR và đối soát giao dịch ví điện tử cho cửa hàng bán lẻ",
+      "tom_tat_truy_van": "Thiết kế API webhook xác nhận thanh toán tức thời, sinh hóa đơn điện tử và đối chiếu sổ phụ ngân hàng cuối ngày.",
+      "la_trung": false
+    },
+    {
+      "id": "KHONG_TRUNG_03",
+      "ma_goc": "DT0003",
+      "ten_truy_van": "Hệ thống lập thời khóa biểu tự động cho phòng đào tạo bằng thuật toán di truyền",
+      "tom_tat_truy_van": "Tối ưu hóa xếp phòng học, lịch giảng viên và hạn chế trùng tiết cho học kỳ mới bằng thuật toán tiến hóa đa mục tiêu.",
+      "la_trung": false
+    },
+    {
+      "id": "KHONG_TRUNG_04",
+      "ma_goc": "DT0004",
+      "ten_truy_van": "Quản lý cấu hình tường lửa và phân quyền VPN nội bộ cho doanh nghiệp vừa và nhỏ",
+      "tom_tat_truy_van": "Xây dựng giao diện quản trị chứng chỉ WireGuard, kiểm soát truy cập theo vai trò và thu hồi khóa thiết bị nhân viên.",
+      "la_trung": false
+    },
+    {
+      "id": "KHONG_TRUNG_05",
+      "ma_goc": "DT0005",
+      "ten_truy_van": "Tối ưu tuyến đường giao hàng lạnh thực phẩm tươi sống bằng bài toán định tuyến VRP",
+      "tom_tat_truy_van": "Tính toán lộ trình xe tải bảo quản lạnh giảm quãng đường di chuyển và chi phí nhiên liệu giữa các kho phân phối.",
+      "la_trung": false
+    },
+    {
+      "id": "KHONG_TRUNG_06",
+      "ma_goc": "DT0006",
+      "ten_truy_van": "Phân đoạn ảnh chụp X-quang phổi hỗ trợ bác sĩ khoanh vùng tổn thương bằng U-Net",
+      "tom_tat_truy_van": "Huấn luyện kiến trúc U-Net phân tách vùng mờ trên ảnh y khoa DICOM giúp hỗ trợ chẩn đoán hình ảnh tại khoa hô hấp.",
+      "la_trung": false
+    },
+    {
+      "id": "KHONG_TRUNG_07",
+      "ma_goc": "DT0007",
+      "ten_truy_van": "Xây dựng hệ thống tóm tắt văn bản tin tức tiếng Việt đa tài liệu theo phương pháp trích rút",
+      "tom_tat_truy_van": "Xếp hạng câu quan trọng từ nhiều bài báo cùng sự kiện bằng đồ thị TextRank để tạo bản tin ngắn gọn hàng ngày.",
+      "la_trung": false
+    },
+    {
+      "id": "KHONG_TRUNG_08",
+      "ma_goc": "DT0008",
+      "ten_truy_van": "Nhận diện sâu bệnh trên lá cây lúa qua ảnh chụp ngoài đồng ruộng bằng MobileNet",
+      "tom_tat_truy_van": "Triển khai mô hình thị giác máy tính nhẹ trên điện thoại nông dân để phân loại 4 bệnh phổ biến trên lá lúa.",
+      "la_trung": false
+    },
+    {
+      "id": "KHONG_TRUNG_09",
+      "ma_goc": "DT0009",
+      "ten_truy_van": "Kiểm thử tự động lỗ hổng XSS và SQL Injection trên ứng dụng web doanh nghiệp",
+      "tom_tat_truy_van": "Xây dựng công cụ thu thập biểu mẫu HTML và gửi payload kiểm tra an toàn đầu vào theo danh mục OWASP Top 10.",
+      "la_trung": false
+    },
+    {
+      "id": "KHONG_TRUNG_10",
+      "ma_goc": "DT0010",
+      "ten_truy_van": "Hệ thống chấm trắc nghiệm giấy OMR tốc độ cao từ ảnh chụp phiếu tô đáp án",
+      "tom_tat_truy_van": "Xử lý biến dạng phối cảnh bằng OpenCV để đọc ô tô chì trên phiếu thi trắc nghiệm 50 câu và xuất bảng điểm Excel.",
+      "la_trung": false
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "tong_tep": 10,
+  "tong_loi_cai_san": 17,
+  "danh_sach": [
+    {
+      "ten_tep": "BC01.docx",
+      "mo_ta": "Báo cáo đạt chuẩn 100%",
+      "dat_chuan": true,
+      "loai_loi_cai_san": []
+    },
+    {
+      "ten_tep": "BC02.docx",
+      "mo_ta": "Báo cáo đạt chuẩn 100% với 3 trích dẫn khớp",
+      "dat_chuan": true,
+      "loai_loi_cai_san": []
+    },
+    {
+      "ten_tep": "BC03.docx",
+      "mo_ta": "Sai lề trái (2.0cm) và sai phông chữ (Arial)",
+      "dat_chuan": false,
+      "loai_loi_cai_san": [
+        "le_trang",
+        "phong_chu"
+      ]
+    },
+    {
+      "ten_tep": "BC04.docx",
+      "mo_ta": "Sai cỡ chữ (11pt) và sai giãn dòng (1.0)",
+      "dat_chuan": false,
+      "loai_loi_cai_san": [
+        "co_chu",
+        "gian_dong"
+      ]
+    },
+    {
+      "ten_tep": "BC05.docx",
+      "mo_ta": "Thiếu mục bắt buộc (Lời cam đoan, Tóm tắt) và thiếu nguồn trích dẫn [3]",
+      "dat_chuan": false,
+      "loai_loi_cai_san": [
+        "thieu_muc",
+        "trich_dan_thieu_nguon"
+      ]
+    },
+    {
+      "ten_tep": "BC06.docx",
+      "mo_ta": "Sai lề phải/trên và thiếu mục Tài liệu tham khảo",
+      "dat_chuan": false,
+      "loai_loi_cai_san": [
+        "le_trang",
+        "thieu_muc"
+      ]
+    },
+    {
+      "ten_tep": "BC07.docx",
+      "mo_ta": "Toàn bài dùng Calibri 12pt và giãn dòng 2.0",
+      "dat_chuan": false,
+      "loai_loi_cai_san": [
+        "phong_chu",
+        "co_chu",
+        "gian_dong"
+      ]
+    },
+    {
+      "ten_tep": "BC08.docx",
+      "mo_ta": "Có mục Tài liệu tham khảo nhưng thân bài không có trích dẫn [k]",
+      "dat_chuan": false,
+      "loai_loi_cai_san": [
+        "khong_co_trich_dan"
+      ]
+    },
+    {
+      "ten_tep": "BC09.docx",
+      "mo_ta": "Thiếu Mục lục, Kết luận và sai cỡ chữ đoạn nội dung 14pt",
+      "dat_chuan": false,
+      "loai_loi_cai_san": [
+        "thieu_muc",
+        "co_chu"
+      ]
+    },
+    {
+      "ten_tep": "BC10.docx",
+      "mo_ta": "Sai lề dưới 1.5cm, sai phông Tahoma và trích dẫn [5] không có nguồn",
+      "dat_chuan": false,
+      "loai_loi_cai_san": [
+        "le_trang",
+        "phong_chu",
+        "trich_dan_thieu_nguon"
+      ]
+    }
+  ]
+}

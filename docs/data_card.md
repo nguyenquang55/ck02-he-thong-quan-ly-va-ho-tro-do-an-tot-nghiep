@@ -2,11 +2,11 @@
 
 | Mục | Nội dung |
 |---|---|
-| Tên bộ dữ liệu, phiên bản | |
-| Nguồn | Mô phỏng (script, SEED) / công khai (đường dẫn, giấy phép) |
-| Kích thước, các bảng, các cột | |
-| Lỗi/ca đặc biệt cài sẵn và nhãn | |
-| Cách chia train/kiểm (theo thời gian nếu là chuỗi thời gian) | |
-| Dữ liệu cá nhân? Biện pháp ẩn danh | |
-| Thời hạn lưu, người được xem | |
-| Hạn chế, thiên lệch đã biết | |
+| Tên bộ dữ liệu, phiên bản | Bộ dữ liệu mô phỏng Đồ án tốt nghiệp CK02 (`v1.0`, `SEED=2026`) |
+| Nguồn | Sinh tự động hoàn toàn bằng kịch bản `scripts/sinh_du_lieu_mau.py` với `SEED = 2026`; không trích từ dữ liệu thật |
+| Kích thước, các bảng, các cột | • `data/giang_vien.csv` (25 dòng × 7 cột: `ma_gv, ho_ten, hoc_vi, nganh, chuyen_mon, han_muc, email`)<br>• `data/de_tai.csv` (200 dòng × 11 cột: `ma_de_tai, ten_de_tai, tom_tat, tu_khoa, nganh, ma_sv, ho_ten_sv, ma_gv, trang_thai, ngay_dang_ky, dot`)<br>• `data/cap_trung_nhan.json` (10 cặp trùng + 10 cặp hard negative)<br>• `data/moc_tien_do.csv` (5 mốc `M1`–`M5`) & `data/nop_bai.csv` (trạng thái nộp bài đợt `2026-HK2`)<br>• `data/quy_dinh_do_an.md` (10 Điều quy định chuẩn)<br>• `data/bao_cao_mau/BC01.docx`..`BC10.docx` & `nhan_loi.json` (10 báo cáo mẫu)<br>• `data/eval_rag_vang.json` (26 câu hỏi vàng) & `data/eval_agent_tasks.json` (12 nhiệm vụ M8) |
+| Lỗi/ca đặc biệt cài sẵn và nhãn | • F01: 10 cặp đề tài trùng diễn đạt khác từ vựng (`la_trung: true`) + 10 cặp cùng lĩnh vực nhưng khác bài toán (`la_trung: false`); GV01 đầy 100% hạn mức, GV02 còn đúng 2 chỗ trống phục vụ test đồng thời.<br>• F02: 2 tệp `.docx` chuẩn (0 lỗi) + 8 tệp cài tổng cộng 17 lỗi thuộc 7 loại (`le_trang`, `phong_chu`, `co_chu`, `gian_dong`, `thieu_muc`, `trich_dan_thieu_nguon`, `khong_co_trich_dan`).<br>• F03: 20 câu trong phạm vi có nhãn `dieu_khoan` + 6 câu ngoài phạm vi / yêu cầu chấm điểm & kết luận đạo văn (`ngoai_pham_vi: true`).<br>• F06: 4 đọc + 4 ghi qua cổng xác nhận + 4 ca tiêm chỉ thị. |
+| Cách chia tập dữ liệu / đánh giá | Bộ kiểm thử đánh giá (`cap_trung_nhan.json`, `bao_cao_mau/`, `eval_rag_vang.json`, `eval_agent_tasks.json`) được cố định nhãn chuẩn trước khi chạy đo lường trong `scripts/danh_gia_kpi.py` (không huấn luyện mô hình học có giám sát trên tập kiểm). |
+| Dữ liệu cá nhân? Biện pháp ẩn danh | **Không chứa dữ liệu cá nhân thật.** Toàn bộ họ tên, mã số (`SV22xxx`, `GV01..GV25`) và email (`@mophong.edu.vn`) đều là dữ liệu tổng hợp gắn nhãn `[MÔ PHỎNG]`. |
+| Thời hạn lưu, người được xem | Dữ liệu mô phỏng lưu trên kho mã phục vụ học tập/kiểm thử; khi triển khai thực tế tuân theo `[Điều 10]` (lưu nhật ký tối thiểu 05 năm, chỉ Ban chủ nhiệm Khoa, Thư ký khoa và người liên quan được xem đúng phạm vi). |
+| Hạn chế, thiên lệch đã biết | Tập từ điển đồng nghĩa offline tối ưu cho nhóm đề tài CNTT/KHMT/HTTT/KTPM/ATTT; khi chuyển sang lĩnh vực mới hoặc ngôn ngữ lai Anh-Việt mới cần bật Ollama (`bge-m3`) hoặc bổ sung thuật ngữ và hiệu chỉnh lại ngưỡng trên dữ liệu thật. |

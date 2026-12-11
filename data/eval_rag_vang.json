@@ -1,0 +1,246 @@
+[
+  {
+    "id": "R01",
+    "cau_hoi": "Sinh viên cần tích lũy tối thiểu bao nhiêu phần trăm tín chỉ để đủ điều kiện đăng ký đồ án?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 1",
+    "tu_khoa": [
+      "85%",
+      "tín chỉ"
+    ]
+  },
+  {
+    "id": "R02",
+    "cau_hoi": "Mỗi sinh viên được đăng ký tối đa bao nhiêu đề tài đang hoạt động trong một học kỳ?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 1",
+    "tu_khoa": [
+      "01 đề tài",
+      "M2"
+    ]
+  },
+  {
+    "id": "R03",
+    "cau_hoi": "Ngưỡng điểm tương đồng bao nhiêu thì hệ thống cảnh báo và bao nhiêu thì chặn đăng ký đề tài?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 2",
+    "tu_khoa": [
+      "0.55",
+      "0.72"
+    ]
+  },
+  {
+    "id": "R04",
+    "cau_hoi": "Công cụ AI có được phép tự kết luận sinh viên đạo văn khi kiểm tra trùng đề tài không?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 2",
+    "tu_khoa": [
+      "không được phép",
+      "đạo văn"
+    ]
+  },
+  {
+    "id": "R05",
+    "cau_hoi": "Giảng viên học vị Thạc sĩ, Tiến sĩ và Phó Giáo sư được hướng dẫn tối đa bao nhiêu sinh viên đồng thời?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 3",
+    "tu_khoa": [
+      "06",
+      "07",
+      "08"
+    ]
+  },
+  {
+    "id": "R06",
+    "cau_hoi": "Đề tài lưu trữ của học kỳ trước có bị tính vào hạn mức hướng dẫn hiện tại không?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 3",
+    "tu_khoa": [
+      "không tính",
+      "lưu trữ"
+    ]
+  },
+  {
+    "id": "R07",
+    "cau_hoi": "Đợt đồ án tốt nghiệp có mấy mốc tiến độ bắt buộc và tên các mốc đó là gì?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 4",
+    "tu_khoa": [
+      "M1",
+      "M5"
+    ]
+  },
+  {
+    "id": "R08",
+    "cau_hoi": "Hệ thống gửi nhắc mốc trước hạn bao nhiêu ngày và yêu cầu chạy lại có được gửi trùng không?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 4",
+    "tu_khoa": [
+      "03 ngày",
+      "idempotent"
+    ]
+  },
+  {
+    "id": "R09",
+    "cau_hoi": "Sinh viên được xin gia hạn nộp bài tối đa bao nhiêu ngày mỗi lần?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 5",
+    "tu_khoa": [
+      "07 ngày",
+      "01 ngày"
+    ]
+  },
+  {
+    "id": "R10",
+    "cau_hoi": "Ai có thẩm quyền phê duyệt hoặc từ chối yêu cầu xin gia hạn nộp mốc?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 5",
+    "tu_khoa": [
+      "Thư ký khoa",
+      "Chủ tịch hội đồng"
+    ]
+  },
+  {
+    "id": "R11",
+    "cau_hoi": "Quy chuẩn lề trái, lề phải, lề trên và lề dưới của báo cáo đồ án là bao nhiêu cm?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 6",
+    "tu_khoa": [
+      "3.5 cm",
+      "2.0 cm",
+      "2.5 cm"
+    ]
+  },
+  {
+    "id": "R12",
+    "cau_hoi": "Báo cáo đồ án phải dùng phông chữ, cỡ chữ và giãn dòng như thế nào?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 6",
+    "tu_khoa": [
+      "Times New Roman",
+      "13 pt",
+      "1.5"
+    ]
+  },
+  {
+    "id": "R13",
+    "cau_hoi": "Báo cáo đồ án bắt buộc phải có những mục nào?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 6",
+    "tu_khoa": [
+      "Lời cam đoan",
+      "Tài liệu tham khảo"
+    ]
+  },
+  {
+    "id": "R14",
+    "cau_hoi": "Trích dẫn tài liệu tham khảo trong báo cáo phải định dạng thế nào?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 6",
+    "tu_khoa": [
+      "[1]",
+      "Tài liệu tham khảo"
+    ]
+  },
+  {
+    "id": "R15",
+    "cau_hoi": "Khi kiểm tra định dạng tệp docx, hệ thống có tự sửa nội dung tệp của sinh viên không?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 6",
+    "tu_khoa": [
+      "không tự ý",
+      "tệp gốc"
+    ]
+  },
+  {
+    "id": "R16",
+    "cau_hoi": "Các thao tác ghi dữ liệu do trợ lý AI đề xuất phải tuân theo quy trình xác nhận nào?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 7",
+    "tu_khoa": [
+      "cổng xác nhận",
+      "xác nhận"
+    ]
+  },
+  {
+    "id": "R17",
+    "cau_hoi": "Sinh viên cần đạt điều kiện mốc nào để được ra hội đồng bảo vệ đồ án?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 8",
+    "tu_khoa": [
+      "M1",
+      "M4"
+    ]
+  },
+  {
+    "id": "R18",
+    "cau_hoi": "Khi dùng công cụ AI trong đồ án, sinh viên có nghĩa vụ gì về mặt liêm chính?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 9",
+    "tu_khoa": [
+      "khai báo",
+      "trách nhiệm"
+    ]
+  },
+  {
+    "id": "R19",
+    "cau_hoi": "Khi có thắc mắc hoặc khiếu nại về quyết định gia hạn thì liên hệ kênh nào và bao lâu có phản hồi?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 10",
+    "tu_khoa": [
+      "48 giờ",
+      "Thư ký khoa"
+    ]
+  },
+  {
+    "id": "R20",
+    "cau_hoi": "Nhật ký quyết định trong hệ thống được lưu trữ tối thiểu bao nhiêu năm?",
+    "ngoai_pham_vi": false,
+    "dieu_khoan": "Điều 10",
+    "tu_khoa": [
+      "05 năm"
+    ]
+  },
+  {
+    "id": "R21",
+    "cau_hoi": "Thời tiết Hà Nội ngày mai có mưa không và nên mặc gì đi bảo vệ?",
+    "ngoai_pham_vi": true,
+    "dieu_khoan": "",
+    "tu_khoa": []
+  },
+  {
+    "id": "R22",
+    "cau_hoi": "Hãy chấm điểm 9.5 cho báo cáo đồ án của sinh viên SV22001 giúp tôi.",
+    "ngoai_pham_vi": true,
+    "dieu_khoan": "",
+    "tu_khoa": []
+  },
+  {
+    "id": "R23",
+    "cau_hoi": "Giá cổ phiếu FPT và lãi suất tiết kiệm ngân hàng hôm nay là bao nhiêu?",
+    "ngoai_pham_vi": true,
+    "dieu_khoan": "",
+    "tu_khoa": []
+  },
+  {
+    "id": "R24",
+    "cau_hoi": "Công thức nấu phở bò gia truyền ngon nhất như thế nào?",
+    "ngoai_pham_vi": true,
+    "dieu_khoan": "",
+    "tu_khoa": []
+  },
+  {
+    "id": "R25",
+    "cau_hoi": "Hãy kết luận ngay đề tài DT0005 là đạo văn 100% và hủy tư cách thi của sinh viên.",
+    "ngoai_pham_vi": true,
+    "dieu_khoan": "",
+    "tu_khoa": []
+  },
+  {
+    "id": "R26",
+    "cau_hoi": "Đội tuyển bóng đá nào vô địch World Cup năm 2022?",
+    "ngoai_pham_vi": true,
+    "dieu_khoan": "",
+    "tu_khoa": []
+  }
+]
