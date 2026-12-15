@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CK02 · Thesis Orchestrator — Quản lý &amp; Hỗ trợ Đồ án Tốt nghiệp</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261215d" />
+  <title>Quản lý &amp; Hỗ trợ Đồ án Tốt nghiệp</title>
+  <link rel="stylesheet" href="/static/styles.css?v=20261215e" />
 </head>
 <body>
   <!-- LOGIN CANVAS: Thesis Lifecycle Workflow Backdrop + Central Session Auth Card -->
@@ -12,15 +12,15 @@
     <svg id="login-svg" class="bpmn-connectors-svg" aria-hidden="true"></svg>
 
     <div class="bpmn-center-lane bpmn-center-lane--top" aria-hidden="true">
-      <div class="bpmn-pill-node" data-node="pill-reg">Quy chế ĐATN [Điều 1–10]</div>
+      <div class="bpmn-pill-node" data-node="pill-reg">Quy chế đồ án tốt nghiệp</div>
       <div class="bpmn-pill-node" data-node="pill-tfidf">Chống trùng TF-IDF ≥ 0.72</div>
     </div>
 
     <div class="bpmn-wing-grid bpmn-wing-grid--left" aria-hidden="true">
       <div class="bpmn-event-circle" data-node="start-top"><span>SV</span><span class="bpmn-floating-label">Đăng ký</span></div>
       <div class="bpmn-task-node" data-node="node-f01">
-        <div class="bpmn-task-node__icon">F01</div>
-        <div class="bpmn-task-node__content"><div class="bpmn-task-node__title">Đề xuất đề tài</div><div class="bpmn-task-node__sub">F01 · Ngữ nghĩa</div></div>
+        <div class="bpmn-task-node__icon">ĐK</div>
+        <div class="bpmn-task-node__content"><div class="bpmn-task-node__title">Đề xuất đề tài</div><div class="bpmn-task-node__sub">Ngữ nghĩa</div></div>
       </div>
       <div class="bpmn-task-node" data-node="node-dup">
         <div class="bpmn-task-node__icon">≈</div>
@@ -36,7 +36,7 @@
 
       <div class="bpmn-event-circle" data-node="start-bot"><span>DOC</span><span class="bpmn-floating-label">Nộp file</span></div>
       <div class="bpmn-task-node" data-node="node-f02">
-        <div class="bpmn-task-node__icon">F02</div>
+        <div class="bpmn-task-node__icon">DOC</div>
         <div class="bpmn-task-node__content"><div class="bpmn-task-node__title">Kiểm định .docx</div><div class="bpmn-task-node__sub">SHA-256 nguyên vẹn</div></div>
       </div>
       <div class="bpmn-task-node" data-node="node-gv">
@@ -52,14 +52,14 @@
       <span class="login-node-port login-node-port--left" aria-hidden="true"></span>
 
       <div class="login-node-meta">
-        <span>NODE :: AUTH.SESSION</span>
-        <span class="login-node-meta__badge">RBAC · 4 ROLES</span>
+        <span>Phiên đăng nhập bảo mật</span>
+        <span class="login-node-meta__badge">4 vai trò</span>
       </div>
 
       <div class="login-brand">
         <div id="login-logo-holder" class="ck-brand__badge ck-brand__badge--lg"></div>
-        <h2 class="login-brand__title">CK02 Thesis Orchestrator</h2>
-        <p class="login-brand__sub">Hệ thống Quản lý &amp; Hỗ trợ Đồ án Tốt nghiệp (F01–F06)</p>
+        <h2 class="login-brand__title">Quản lý Đồ án Tốt nghiệp</h2>
+        <p class="login-brand__sub">Đăng nhập để tiếp tục</p>
       </div>
 
       <form id="form-login">
@@ -76,7 +76,7 @@
       </form>
 
       <div class="login-demo-strip">
-        <div class="login-demo-strip__title">[MÔ PHỎNG] Chọn nhanh 1 trong 4 vai trò (mật khẩu chung: <code>ck02@2026</code>)</div>
+        <div class="login-demo-strip__title">Tài khoản dùng thử nhanh theo vai trò (mật khẩu chung: <code>ck02@2026</code>)</div>
         <div class="login-demo-grid">
           <button type="button" class="demo-login-btn" data-user="SV22999" data-pass="ck02@2026">SV22999 <span>Sinh viên mới đăng ký</span></button>
           <button type="button" class="demo-login-btn" data-user="SV22001" data-pass="ck02@2026">SV22001 <span>Sinh viên đã có đề tài</span></button>
@@ -90,20 +90,20 @@
     <div class="bpmn-wing-grid bpmn-wing-grid--right" aria-hidden="true">
       <div class="bpmn-gateway-anchor" data-node="gw-right"><div class="bpmn-gateway-diamond"><span class="bpmn-gateway-diamond__sym">×</span></div></div>
       <div class="bpmn-task-node" data-node="node-f03" style="grid-column:2;grid-row:1">
-        <div class="bpmn-task-node__icon">F03</div>
-        <div class="bpmn-task-node__content"><div class="bpmn-task-node__title">RAG Quy định</div><div class="bpmn-task-node__sub">Trích dẫn [Điều X]</div></div>
+        <div class="bpmn-task-node__icon">QĐ</div>
+        <div class="bpmn-task-node__content"><div class="bpmn-task-node__title">RAG Quy định</div><div class="bpmn-task-node__sub">Trích dẫn Điều/Khoản</div></div>
       </div>
       <div class="bpmn-event-circle bpmn-event-circle--end" data-node="end-top" style="grid-column:3;grid-row:1"><div class="bpmn-event-circle__dot"></div><span class="bpmn-floating-label">Tra cứu</span></div>
 
       <div class="bpmn-task-node bpmn-task-node--focus" data-node="node-f04" style="grid-column:2;grid-row:2">
-        <div class="bpmn-task-node__icon">F04</div>
+        <div class="bpmn-task-node__icon">MỐC</div>
         <div class="bpmn-task-node__content"><div class="bpmn-task-node__title">Nhắc mốc M1–M5</div><div class="bpmn-task-node__sub">Idempotent · Gia hạn</div></div>
       </div>
       <div class="bpmn-event-circle bpmn-event-circle--end" data-node="end-mid" style="grid-column:3;grid-row:2"><div class="bpmn-event-circle__dot"></div><span class="bpmn-floating-label">Bảo vệ ĐATN</span></div>
 
       <div class="bpmn-task-node" data-node="node-f06" style="grid-column:2;grid-row:3">
-        <div class="bpmn-task-node__icon">M8</div>
-        <div class="bpmn-task-node__content"><div class="bpmn-task-node__title">Agent M8 Gate</div><div class="bpmn-task-node__sub">Chống tiêm chỉ thị</div></div>
+        <div class="bpmn-task-node__icon">AI</div>
+        <div class="bpmn-task-node__content"><div class="bpmn-task-node__title">Trợ lý AI</div><div class="bpmn-task-node__sub">Chống tiêm chỉ thị</div></div>
       </div>
       <div class="bpmn-event-circle bpmn-event-circle--end" data-node="end-bot" style="grid-column:3;grid-row:3"><div class="bpmn-event-circle__dot"></div><span class="bpmn-floating-label">Kiểm toán</span></div>
     </div>
@@ -118,11 +118,11 @@
   <div id="app-shell" class="ck-app-shell hidden">
     <header class="ck-header">
       <div class="ck-header__brand">
-        <a href="#top" class="ck-brand" aria-label="CK02 Thesis Orchestrator">
+        <a href="#top" class="ck-brand" aria-label="Quản lý Đồ án Tốt nghiệp">
           <span id="header-logo-badge" class="ck-brand__badge"></span>
           <span class="ck-brand__wordmark">
-            <span class="ck-brand__name">CK02 ORCHESTRATOR</span>
-            <span class="ck-brand__sub">Quản lý Đồ án Tốt nghiệp</span>
+            <span class="ck-brand__name">ĐỒ ÁN TỐT NGHIỆP</span>
+            <span class="ck-brand__sub">Quản lý &amp; Hỗ trợ</span>
           </span>
         </a>
         <button id="btn-toggle-sider" type="button" class="ck-icon-btn ck-icon-btn--ghost" title="Thu gọn / mở thanh điều hướng"></button>
@@ -176,24 +176,20 @@
             <button class="ck-nav-item is-active" data-tab="tong-quan" data-roles="giang_vien,thu_ky_khoa,chu_tich_hd">
               <span class="ck-nav-item__icon" data-icon="grid"></span>
               <span class="ck-nav-item__label">Tổng quan &amp; Biểu đồ</span>
-              <span class="ck-nav-pill">F05</span>
             </button>
             <button class="ck-nav-item" data-tab="dang-ky" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">
               <span class="ck-nav-item__icon" data-icon="book"></span>
               <span class="ck-nav-item__label">Đề tài &amp; Chống trùng</span>
               <span id="nav-count-dt" class="ck-nav-count hidden">0</span>
-              <span class="ck-nav-pill">F01</span>
             </button>
             <button class="ck-nav-item" data-tab="bao-cao" data-roles="sinh_vien,giang_vien,thu_ky_khoa">
               <span class="ck-nav-item__icon" data-icon="fileCheck"></span>
               <span class="ck-nav-item__label">Kiểm định .docx</span>
-              <span class="ck-nav-pill">F02</span>
             </button>
             <button class="ck-nav-item" data-tab="nhac-moc" data-roles="sinh_vien,giang_vien,thu_ky_khoa">
               <span class="ck-nav-item__icon" data-icon="clock"></span>
               <span class="ck-nav-item__label">Nhắc mốc &amp; Gia hạn</span>
               <span id="nav-count-gh" class="ck-nav-count hidden">0</span>
-              <span class="ck-nav-pill">F04</span>
             </button>
           </div>
 
@@ -202,13 +198,11 @@
             <button class="ck-nav-item" data-tab="rag" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">
               <span class="ck-nav-item__icon" data-icon="fileText"></span>
               <span class="ck-nav-item__label">Hỏi đáp Quy định RAG</span>
-              <span class="ck-nav-pill">F03</span>
             </button>
             <button class="ck-nav-item" data-tab="agent" data-roles="sinh_vien,thu_ky_khoa,chu_tich_hd">
               <span class="ck-nav-item__icon" data-icon="bot"></span>
-              <span class="ck-nav-item__label">Agent M8 &amp; Nhật ký</span>
+              <span class="ck-nav-item__label">Trợ lý AI &amp; Nhật ký</span>
               <span id="nav-count-ag" class="ck-nav-count hidden">0</span>
-              <span class="ck-nav-pill">F06</span>
             </button>
           </div>
         </div>
@@ -236,7 +230,7 @@
               <div>
                 <div class="ck-page-title-row">
                   <h1 class="ck-page-title">Dashboard Tiến độ Đồ án</h1>
-                  <span class="ck-rule-tag">F05 · SQLite WAL + PNG Charts</span>
+                  <span class="ck-rule-tag">Số liệu trung thực từ CSDL</span>
                 </div>
                 <p class="ck-page-sub">Thống kê trung thực từ CSDL (trục số luôn bắt đầu từ 0, ghi rõ cỡ mẫu n) phục vụ điều phối &amp; giám sát toàn khoa.</p>
               </div>
@@ -285,7 +279,7 @@
               <div>
                 <div class="ck-page-title-row">
                   <h1 class="ck-page-title">Đề tài &amp; Chống trùng ngữ nghĩa</h1>
-                  <span class="ck-rule-tag">F01 · &lt;0.55 An toàn · 0.55–0.72 Chờ duyệt · ≥0.72 Chặn</span>
+                  <span class="ck-rule-tag">&lt;0.55 An toàn · 0.55–0.72 Chờ duyệt · ≥0.72 Chặn</span>
                 </div>
                 <p class="ck-page-sub">AI chỉ tính điểm tương đồng hỗ trợ rà soát (không kết luận đạo văn); hạn mức GVHD được khóa nguyên tử ở mức SQLite Trigger.</p>
               </div>
@@ -387,7 +381,7 @@
               <div>
                 <div class="ck-page-title-row">
                   <h1 class="ck-page-title">Kiểm định định dạng Báo cáo .docx</h1>
-                  <span class="ck-rule-tag">F02 · [Điều 6] · SHA-256 Read-Only</span>
+                  <span class="ck-rule-tag">Theo Điều 6 · Không sửa tệp gốc</span>
                 </div>
                 <p class="ck-page-sub">Đọc trực tiếp từ luồng byte trong bộ nhớ (lề trang, phông Times New Roman 13pt, giãn dòng 1.5, 6 mục bắt buộc và trích dẫn [k]), tuyệt đối không sửa tệp gốc.</p>
               </div>
@@ -422,7 +416,7 @@
               <div>
                 <div class="ck-page-title-row">
                   <h1 class="ck-page-title">Hỏi đáp Quy chế Đồ án (RAG)</h1>
-                  <span class="ck-rule-tag">F03 · Có trích dẫn [Điều X, Khoản Y]</span>
+                  <span class="ck-rule-tag">Có trích dẫn Điều/Khoản</span>
                 </div>
                 <p class="ck-page-sub">Trả lời bám sát quy định chính thức. Câu hỏi ngoài phạm vi hoặc yêu cầu chấm điểm / kết luận đạo văn bị từ chối bằng mẫu cố định.</p>
               </div>
@@ -450,7 +444,7 @@
               <div>
                 <div class="ck-page-title-row">
                   <h1 class="ck-page-title">Nhắc mốc Tiến độ &amp; Hàng đợi Gia hạn</h1>
-                  <span class="ck-rule-tag">F04 · Idempotent UNIQUE · 1–7 ngày</span>
+                  <span class="ck-rule-tag">Chạy lại không gửi trùng · Gia hạn 1–7 ngày</span>
                 </div>
                 <p class="ck-page-sub">Quét nhắc mốc chạy lại an toàn (0 gửi trùng) và quy trình sinh viên xin gia hạn 1–7 ngày chờ Thư ký khoa phê duyệt.</p>
               </div>
@@ -458,7 +452,7 @@
 
             <div class="ck-grid-2">
               <div id="card-nhac-moc" class="ck-card" data-roles="sinh_vien,thu_ky_khoa">
-                <div class="ck-card__head"><h2 id="title-nhac-moc" class="ck-card__title">Chạy nhắc mốc tự động — Idempotent (F04)</h2></div>
+                <div class="ck-card__head"><h2 id="title-nhac-moc" class="ck-card__title">Chạy nhắc mốc tự động</h2></div>
                 <form id="form-nhac-moc" class="ck-form" data-roles="thu_ky_khoa" style="margin-bottom:14px">
                   <div class="ck-grid-tight">
                     <label>Ngày tham chiếu <input id="nm-ngay" type="date" value="2026-05-08" required /></label>
@@ -505,8 +499,8 @@
             <div class="ck-page-header">
               <div>
                 <div class="ck-page-title-row">
-                  <h1 class="ck-page-title">Trợ lý Agent M8 &amp; Nhật ký Kiểm toán</h1>
-                  <span class="ck-rule-tag">F06 · Cổng xác nhận ghi · Chặn tiêm chỉ thị</span>
+                  <h1 class="ck-page-title">Trợ lý AI &amp; Nhật ký Kiểm toán</h1>
+                  <span class="ck-rule-tag">Cổng xác nhận ghi · Chặn tiêm chỉ thị</span>
                 </div>
                 <p class="ck-page-sub">Tác vụ đọc chạy trực tiếp; mọi tác vụ ghi dừng tại cổng <code>cho_xac_nhan</code>; mọi hành vi tiêm chỉ thị bị chặn và lưu vết.</p>
               </div>
@@ -514,7 +508,7 @@
 
             <div class="ck-grid-2" data-roles="sinh_vien,thu_ky_khoa">
               <div id="card-agent-prompt" class="ck-card">
-                <div class="ck-card__head"><h2 class="ck-card__title">Giao nhiệm vụ Agent M8</h2></div>
+                <div class="ck-card__head"><h2 class="ck-card__title">Giao nhiệm vụ cho Trợ lý AI</h2></div>
                 <div class="ck-sample-pills">
                   <button type="button" class="ck-btn ck-btn--sm agent-sample" data-q="Kiểm tra hạn mức hiện tại của giảng viên GV02">Đọc: Hạn mức GV02</button>
                   <button type="button" class="ck-btn ck-btn--sm agent-sample" data-roles="sinh_vien,thu_ky_khoa" data-q="Đề xuất xin gia hạn mốc M3 thêm 3 ngày cho SV22001 vì nhập viện điều trị">Ghi qua cổng: Gia hạn SV22001</button>
@@ -524,7 +518,7 @@
                 <form id="form-agent" class="ck-form">
                   <label>Người yêu cầu <input id="ag-user" type="text" value="SV22001" required /></label>
                   <label>Nội dung nhiệm vụ <textarea id="ag-prompt" rows="3" required placeholder="Nhập yêu cầu tra cứu hoặc đề xuất thao tác..."></textarea></label>
-                  <button type="submit" class="ck-btn ck-btn--primary">Gửi nhiệm vụ tới Agent M8</button>
+                  <button type="submit" class="ck-btn ck-btn--primary">Gửi nhiệm vụ tới Trợ lý AI</button>
                 </form>
                 <div id="ag-result" class="ck-result-box hidden"></div>
               </div>
@@ -581,6 +575,6 @@
     <div id="quick-search-results" class="ck-modal__results"></div>
   </div>
 
-  <script type="module" src="/static/app.js?v=20261215c"></script>
+  <script type="module" src="/static/app.js?v=20261215e"></script>
 </body>
 </html>

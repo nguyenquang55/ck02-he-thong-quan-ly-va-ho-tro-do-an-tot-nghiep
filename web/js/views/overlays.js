@@ -43,7 +43,7 @@ function renderNotifDrawer() {
       items.push({
         tab: "agent",
         code: a.ma_xac_nhan,
-        title: `Cổng Agent M8: ${a.hanh_dong}`,
+        title: `Cổng Trợ lý AI: ${a.hanh_dong}`,
         meta: a.mo_ta,
         tag: a.trang_thai,
       });

@@ -28,7 +28,7 @@ const ROLE_TAB_TITLES = {
   thu_ky_khoa: {
     "dang-ky": "Đề tài & Chống trùng",
     "nhac-moc": "Nhắc mốc & Duyệt Gia hạn",
-    agent: "Agent M8 & Nhật ký",
+    agent: "Trợ lý AI & Nhật ký",
   },
 };
 
@@ -38,7 +38,7 @@ const ROLE_BANNERS = {
   giang_vien: (u) =>
     `<b>Không gian Giảng viên hướng dẫn (${esc(u.ma_lien_ket)}):</b> Xem tiến độ, duyệt đề tài <code>cho_duyet</code> thuộc phụ trách và theo dõi đơn gia hạn của sinh viên mình hướng dẫn.`,
   thu_ky_khoa: () =>
-    `<b>Không gian Thư ký khoa (Quản trị):</b> Toàn quyền điều phối 6 phân hệ — chạy nhắc mốc, duyệt đề tài/gia hạn, xác nhận cổng Agent M8 và xem Nhật ký kiểm toán.`,
+    `<b>Không gian Thư ký khoa (Quản trị):</b> Toàn quyền điều phối 6 phân hệ — chạy nhắc mốc, duyệt đề tài/gia hạn, xác nhận cổng Trợ lý AI và xem Nhật ký kiểm toán.`,
   chu_tich_hd: () =>
     `<b>Không gian Chủ tịch Hội đồng (Chỉ đọc):</b> Giám sát 4 phân hệ — Dashboard KPI, danh sách đề tài toàn khoa, hỏi đáp quy định và Nhật ký kiểm toán.`,
 };
@@ -82,7 +82,7 @@ export function apDungPhanQuyen(user) {
   });
 
   $("#title-nhac-moc").textContent =
-    user.vai_tro === "sinh_vien" ? "Lịch sử nhắc mốc của bạn (F04)" : "Chạy nhắc mốc tự động — Idempotent (F04)";
+    user.vai_tro === "sinh_vien" ? "Lịch sử nhắc mốc của bạn" : "Chạy nhắc mốc tự động";
   $("#title-gia-han").textContent =
     user.vai_tro === "thu_ky_khoa"
       ? "Hàng đợi Duyệt gia hạn (Master-Detail)"
