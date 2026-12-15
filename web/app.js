@@ -10,14 +10,29 @@ const ROLE_LABELS = {
   chu_tich_hd: "Chủ tịch HĐ",
 };
 
+const TAB_CRUMBS = {
+  "tong-quan": "Tổng quan & Biểu đồ (F05)",
+  "dang-ky": "Đề tài & Chống trùng (F01)",
+  "bao-cao": "Kiểm tra .docx (F02)",
+  rag: "Hỏi đáp Quy định RAG (F03)",
+  "nhac-moc": "Nhắc mốc & Gia hạn (F04)",
+  agent: "Agent M8 & Nhật ký (F06)",
+};
+
 function chonTab(tabName) {
   $$(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === tabName));
   $$(".panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tabName}`));
+  const activeBtn = $(`.tab[data-tab="${tabName}"]`);
+  const textEl = activeBtn?.querySelector(".ro-nav-link__text");
+  if ($("#crumb-current")) {
+    $("#crumb-current").textContent = textEl?.textContent || TAB_CRUMBS[tabName] || tabName;
+  }
 }
 
 function hienThiManHinhDangNhap(thongBao = "") {
   currentUser = null;
   $("#auth-view").classList.remove("hidden");
+  $("#app-shell")?.classList.add("hidden");
   $("#main-nav").classList.add("hidden");
   $("#main-app").classList.add("hidden");
   $("#user-bar").classList.add("hidden");
@@ -27,6 +42,7 @@ function hienThiManHinhDangNhap(thongBao = "") {
   } else {
     $("#login-error").classList.add("hidden");
   }
+  requestAnimationFrame(veDuongNoiBpmn);
 }
 
 const ROLE_BANNERS = {
@@ -64,6 +80,7 @@ const ROLE_TAB_TITLES = {
 function apDungPhanQuyen(user) {
   currentUser = user;
   $("#auth-view").classList.add("hidden");
+  $("#app-shell")?.classList.remove("hidden");
   $("#main-nav").classList.remove("hidden");
   $("#main-app").classList.remove("hidden");
   $("#user-bar").classList.remove("hidden");
@@ -71,6 +88,13 @@ function apDungPhanQuyen(user) {
   const label = ROLE_LABELS[user.vai_tro] || user.vai_tro;
   const lk = user.ma_lien_ket ? ` · ${user.ma_lien_ket}` : "";
   $("#user-badge").textContent = `${user.ho_ten} (${label}${lk})`;
+  if ($("#user-role-sub")) {
+    $("#user-role-sub").textContent = `${(user.ma_lien_ket || user.ten_dang_nhap).toUpperCase()} · ${user.vai_tro.toUpperCase()}`;
+  }
+  if ($("#user-avatar-initials")) {
+    const src = (user.ma_lien_ket || user.ten_dang_nhap || "U").trim();
+    $("#user-avatar-initials").textContent = src.slice(0, 2).toUpperCase();
+  }
 
   const banner = $("#role-banner");
   banner.className = `role-banner role-${user.vai_tro}`;
@@ -78,8 +102,9 @@ function apDungPhanQuyen(user) {
 
   const tabTitles = ROLE_TAB_TITLES[user.vai_tro] || {};
   $$(".tab").forEach((t) => {
-    if (!t.dataset.defaultLabel) t.dataset.defaultLabel = t.textContent;
-    t.textContent = tabTitles[t.dataset.tab] || t.dataset.defaultLabel;
+    const span = t.querySelector(".ro-nav-link__text") || t;
+    if (!t.dataset.defaultLabel) t.dataset.defaultLabel = span.textContent;
+    span.textContent = tabTitles[t.dataset.tab] || t.dataset.defaultLabel;
   });
 
   $("#title-nhac-moc").textContent =
@@ -216,15 +241,106 @@ $("#btn-logout").addEventListener("click", async () => {
 // --- Trạng thái máy chủ ---
 async function taiSucKhoe() {
   const pill = $("#status-llm");
+  const dot = $("#health-dot");
+  const authPill = $("#auth-server-pill");
   try {
     const data = await apiFetch("/api/suc-khoe");
-    pill.textContent = `Máy chủ: OK · LLM: ${data.llm}`;
-    pill.className = "pill pill-ok";
+    pill.textContent = `OK · ${data.llm}`;
+    pill.className = "ro-health-pill ro-health-pill--up";
+    if (dot) dot.className = "ro-live-dot ro-live-dot--up";
+    if (authPill) authPill.textContent = `SESSION · LLM: ${data.llm.toUpperCase()}`;
   } catch {
-    pill.textContent = "Mất kết nối API";
-    pill.className = "pill pill-err";
+    pill.textContent = "OFFLINE";
+    pill.className = "ro-health-pill ro-health-pill--down";
+    if (dot) dot.className = "ro-live-dot ro-live-dot--down";
+    if (authPill) authPill.textContent = "API OFFLINE";
   }
 }
+
+// --- Vẽ đường nối BPMN trên màn hình Login (học từ LoginPage.tsx) ---
+const LOGIN_BPMN_LINKS = [
+  ["start-top", "right", "task-dup", "left", false],
+  ["task-dup", "right", "task-quota", "left", false],
+  ["start-mid", "right", "task-auth", "left", true],
+  ["task-auth", "right", "gw-left", "left", true],
+  ["start-bot", "right", "task-docx", "left", false],
+  ["task-docx", "right", "task-rag", "left", false],
+  ["task-quota", "bottom", "gw-left", "top", false],
+  ["task-rag", "top", "gw-left", "bottom", false],
+  ["gw-left", "right", "login-card", "left", true],
+  ["login-card", "right", "gw-right", "left", true],
+  ["pill-rbac", "right", "pill-audit", "left", false],
+  ["pill-audit", "right", "pill-sla", "left", false],
+  ["pill-audit", "bottom", "login-card", "top", false],
+  ["pill-gate", "right", "pill-health", "left", false],
+  ["pill-health", "right", "pill-kpi", "left", false],
+  ["pill-health", "top", "login-card", "bottom", false],
+  ["gw-right", "top", "task-gv", "bottom", false],
+  ["gw-right", "right", "task-rbac", "left", true],
+  ["gw-right", "bottom", "task-agent", "top", false],
+  ["task-gv", "right", "task-f04", "left", false],
+  ["task-f04", "right", "end-top", "left", false],
+  ["task-rbac", "right", "end-mid", "left", true],
+  ["task-agent", "right", "task-stat", "left", false],
+  ["task-stat", "right", "end-bot", "left", false],
+];
+
+function _anchorPt(rect, box, side) {
+  const x = rect.left - box.left;
+  const y = rect.top - box.top;
+  if (side === "top") return { x: Math.round(x + rect.width / 2), y: Math.round(y) };
+  if (side === "bottom") return { x: Math.round(x + rect.width / 2), y: Math.round(y + rect.height) };
+  if (side === "left") return { x: Math.round(x), y: Math.round(y + rect.height / 2) };
+  return { x: Math.round(x + rect.width), y: Math.round(y + rect.height / 2) };
+}
+
+function veDuongNoiBpmn() {
+  const canvas = $("#auth-view");
+  const svg = $("#login-bpmn-svg");
+  const g = $("#login-bpmn-paths");
+  if (!canvas || !svg || !g || canvas.classList.contains("hidden") || window.innerWidth <= 1320) {
+    if (g) g.innerHTML = "";
+    return;
+  }
+  const box = canvas.getBoundingClientRect();
+  svg.setAttribute("viewBox", `0 0 ${Math.round(box.width)} ${Math.round(box.height)}`);
+  const out = [];
+  for (const [fromId, fs, toId, ts, emph] of LOGIN_BPMN_LINKS) {
+    const a = canvas.querySelector(`[data-node="${fromId}"]`);
+    const b = canvas.querySelector(`[data-node="${toId}"]`);
+    if (!a || !b) continue;
+    const p1 = _anchorPt(a.getBoundingClientRect(), box, fs);
+    const p2 = _anchorPt(b.getBoundingClientRect(), box, ts);
+    let d;
+    if (Math.abs(p1.y - p2.y) <= 2 && (fs === "left" || fs === "right")) {
+      d = `M ${p1.x} ${p1.y} L ${p2.x} ${p1.y}`;
+    } else if (Math.abs(p1.x - p2.x) <= 2 && (fs === "top" || fs === "bottom")) {
+      d = `M ${p1.x} ${p1.y} L ${p1.x} ${p2.y}`;
+    } else if ((fs === "top" || fs === "bottom") && (ts === "left" || ts === "right")) {
+      d = `M ${p1.x} ${p1.y} L ${p1.x} ${p2.y} L ${p2.x} ${p2.y}`;
+    } else if ((fs === "left" || fs === "right") && (ts === "top" || ts === "bottom")) {
+      d = `M ${p1.x} ${p1.y} L ${p2.x} ${p1.y} L ${p2.x} ${p2.y}`;
+    } else {
+      const mx = Math.round((p1.x + p2.x) / 2);
+      d = `M ${p1.x} ${p1.y} L ${mx} ${p1.y} L ${mx} ${p2.y} L ${p2.x} ${p2.y}`;
+    }
+    const stroke = emph ? "#82141a" : "#cbd5e1";
+    const cls = emph ? ' class="bpmn-connector--emphasis"' : "";
+    const marker = emph ? "url(#arrow-crimson)" : "url(#arrow-muted)";
+    out.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${emph ? 1.8 : 1.3}" marker-end="${marker}"${cls}/>`);
+  }
+  g.innerHTML = out.join("");
+}
+
+window.addEventListener("resize", () => requestAnimationFrame(veDuongNoiBpmn));
+$("#btn-toggle-sider")?.addEventListener("click", () => {
+  $("#app-shell")?.classList.toggle("is-collapsed");
+});
+$("#brand-home-link")?.addEventListener("click", (ev) => {
+  ev.preventDefault();
+  if (!currentUser) return;
+  chonTab(currentUser.vai_tro === "sinh_vien" || currentUser.vai_tro === "giang_vien" ? "dang-ky" : "tong-quan");
+});
 
 // --- Tab 1: Thống kê & Biểu đồ (F05) ---
 let currentChart = "giang_vien";
@@ -604,6 +720,7 @@ async function taiDuLieuSauDangNhap() {
 }
 
 (async () => {
+  requestAnimationFrame(veDuongNoiBpmn);
   await taiSucKhoe();
   try {
     const me = await apiFetch("/api/auth/me");
