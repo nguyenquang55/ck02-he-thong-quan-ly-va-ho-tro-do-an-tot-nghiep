@@ -62,6 +62,17 @@ def test_f05_bieu_do_png_va_giao_dien_web():
     assert r_home.status_code == 200
     assert "auth-view" in r_home.text
     assert client.get("/static/styles.css").status_code == 200
+    for asset in (
+        "/static/styles/tokens.css",
+        "/static/styles/shell.css",
+        "/static/styles/components.css",
+        "/static/styles/login.css",
+        "/static/js/api.js",
+        "/static/js/rbac.js",
+        "/static/js/loginCanvas.js",
+        "/static/js/views/topics.js",
+    ):
+        assert client.get(asset).status_code == 200
     r_js = client.get("/static/app.js")
     assert r_js.status_code == 200
     assert "/api/auth/login" in r_js.text

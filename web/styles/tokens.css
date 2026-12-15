@@ -1,0 +1,56 @@
+/* ==========================================================================
+   CK02 Thesis Orchestrator — Design Tokens (Academic Heritage Crimson + Slate)
+   ========================================================================== */
+:root {
+  --ck-primary: #82141a;
+  --ck-primary-deep: #5f000a;
+  --ck-primary-hover: #9c1d24;
+  --ck-primary-active: #6b0e13;
+  --ck-primary-bg: #fff1f0;
+  --ck-primary-border: #ffccc7;
+
+  --ck-surface-page: #f5f6f8;
+  --ck-surface-panel: #ffffff;
+  --ck-surface-low: #f1f4fa;
+  --ck-surface-subtle: #f8fafc;
+  --ck-border-subtle: #e8eaef;
+  --ck-border-strong: #d0d7de;
+
+  --ck-text: #181c21;
+  --ck-text-strong: #1f2328;
+  --ck-text-secondary: #4a5568;
+  --ck-text-muted: #64748b;
+
+  --ck-status-info: #1677ff;
+  --ck-status-info-bg: #e6f4ff;
+  --ck-status-info-border: #bae0ff;
+  --ck-status-ok: #389e0d;
+  --ck-status-ok-bg: #f6ffed;
+  --ck-status-ok-border: #b7eb8f;
+  --ck-status-warn: #d48806;
+  --ck-status-warn-bg: #fffbe6;
+  --ck-status-warn-border: #ffe58f;
+  --ck-status-err: #cf1322;
+  --ck-status-err-bg: #fff1f0;
+  --ck-status-err-border: #ffa39e;
+
+  --ck-radius-sm: 6px;
+  --ck-radius-md: 8px;
+  --ck-radius-lg: 12px;
+  --ck-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  --ck-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; min-height: 100%; }
+body {
+  background: var(--ck-surface-page);
+  color: var(--ck-text);
+  font-family: var(--ck-font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+code, pre, .mono { font-family: var(--ck-font-mono); }
+.hidden { display: none !important; }
+input[readonly] { background: #f1f5f9; color: var(--ck-text-muted); cursor: not-allowed; }

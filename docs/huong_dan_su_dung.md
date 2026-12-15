@@ -8,7 +8,8 @@ Khởi chạy máy chủ bằng lệnh `uvicorn app.main:app --reload` và mở 
   - **Giảng viên hướng dẫn** (`GV01`–`GV25`, VD `GV03`): xem danh sách đề tài/đơn gia hạn thuộc sinh viên mình phụ trách và duyệt đề tài `cho_duyet` của mình.
   - **Thư ký khoa** (`thuky`): quản trị toàn bộ đề tài, chạy nhắc mốc, duyệt hàng đợi gia hạn, xác nhận cổng Agent M8 và xem nhật ký kiểm toán.
   - **Chủ tịch hội đồng** (`chutich`): xem thống kê tiến độ, biểu đồ, danh sách đề tài và nhật ký kiểm toán (chế độ chỉ đọc).
-- Để kết thúc phiên làm việc, bấm nút **Đăng xuất** ở góc trên bên phải thanh tiêu đề; phiên trong CSDL bị thu hồi ngay lập tức.
+- Để kết thúc phiên làm việc, bấm nút tên tài khoản ở góc trên bên phải thanh tiêu đề → chọn **Đăng xuất phiên**; phiên trong CSDL bị thu hồi ngay lập tức.
+- **Điều hướng Enterprise:** Thanh bên trái (2 nhóm *Vận hành Đồ án* và *Trợ lý AI & Giám sát*) tự động thu gọn được bằng nút cạnh logo và hiển thị đúng phân hệ theo vai trò. Dùng **`Ctrl+K`** để tìm nhanh mã đề tài (`DT...`), sinh viên (`SV...`) hoặc giảng viên (`GV...`), và bấm biểu tượng **Chuông** để mở danh sách việc cần xử lý.
 
 ---
 
