@@ -29,6 +29,38 @@ function hienThiManHinhDangNhap(thongBao = "") {
   }
 }
 
+const ROLE_BANNERS = {
+  sinh_vien: (u) =>
+    `<b>Không gian Sinh viên (${esc(u.ma_lien_ket)}):</b> Bạn có <b>5 mục</b> — Đăng ký đề tài cho chính bạn (ẩn danh SV khác), Kiểm tra .docx, Hỏi đáp RAG, Xin gia hạn và Trợ lý Agent cá nhân. Chức năng thống kê toàn khoa và phê duyệt đã được ẩn.`,
+  giang_vien: (u) =>
+    `<b>Không gian Giảng viên hướng dẫn (${esc(u.ma_lien_ket)}):</b> Chỉ hiển thị đề tài &amp; đơn gia hạn của sinh viên bạn hướng dẫn kèm nút <b>Duyệt / Từ chối</b> đề tài <code>cho_duyet</code>. Đã ẩn form đăng ký đề tài, chạy nhắc mốc và Nhật ký toàn khoa.`,
+  thu_ky_khoa: () =>
+    `<b>Không gian Thư ký khoa (Quản trị toàn khoa):</b> Mở đầy đủ cả <b>6 phân hệ</b> — Toàn quyền chạy nhắc mốc tự động, duyệt gia hạn, duyệt đề tài, xác nhận cổng Agent M8 và xem Nhật ký kiểm toán.`,
+  chu_tich_hd: () =>
+    `<b>Không gian Chủ tịch Hội đồng (Chỉ đọc giám sát):</b> Chỉ hiển thị <b>4 mục</b> — Tổng quan &amp; Biểu đồ, Danh sách đề tài toàn khoa, Hỏi đáp quy định và Nhật ký kiểm toán hệ thống.`,
+};
+
+const ROLE_TAB_TITLES = {
+  sinh_vien: {
+    "dang-ky": "2. Đăng ký đề tài (F01)",
+    "nhac-moc": "5. Xin gia hạn & Lịch nhắc (F04)",
+    agent: "6. Trợ lý Agent của tôi (F06)",
+  },
+  giang_vien: {
+    "dang-ky": "2. Đề tài phụ trách & Duyệt (F01)",
+    "nhac-moc": "5. Gia hạn SV phụ trách (F04)",
+  },
+  chu_tich_hd: {
+    "dang-ky": "2. Danh sách Đề tài (Chỉ đọc)",
+    agent: "6. Nhật ký kiểm toán (F06)",
+  },
+  thu_ky_khoa: {
+    "dang-ky": "2. Quản lý Đề tài & Chống trùng (F01)",
+    "nhac-moc": "5. Điều phối Nhắc mốc & Duyệt Gia hạn (F04)",
+    agent: "6. Trợ lý Agent M8 & Nhật ký (F06)",
+  },
+};
+
 function apDungPhanQuyen(user) {
   currentUser = user;
   $("#auth-view").classList.add("hidden");
@@ -39,6 +71,25 @@ function apDungPhanQuyen(user) {
   const label = ROLE_LABELS[user.vai_tro] || user.vai_tro;
   const lk = user.ma_lien_ket ? ` · ${user.ma_lien_ket}` : "";
   $("#user-badge").textContent = `${user.ho_ten} (${label}${lk})`;
+
+  const banner = $("#role-banner");
+  banner.className = `role-banner role-${user.vai_tro}`;
+  banner.innerHTML = (ROLE_BANNERS[user.vai_tro] || (() => esc(label)))(user);
+
+  const tabTitles = ROLE_TAB_TITLES[user.vai_tro] || {};
+  $$(".tab").forEach((t) => {
+    if (!t.dataset.defaultLabel) t.dataset.defaultLabel = t.textContent;
+    t.textContent = tabTitles[t.dataset.tab] || t.dataset.defaultLabel;
+  });
+
+  $("#title-nhac-moc").textContent =
+    user.vai_tro === "sinh_vien" ? "Lịch sử nhắc mốc của bạn (F04)" : "Chạy nhắc mốc tự động — Idempotent (F04)";
+  $("#title-gia-han").textContent =
+    user.vai_tro === "thu_ky_khoa"
+      ? "Xin gia hạn & Hàng đợi Thư ký khoa duyệt"
+      : user.vai_tro === "giang_vien"
+        ? "Đơn gia hạn của sinh viên phụ trách"
+        : "Xin gia hạn & Theo dõi trạng thái đơn";
 
   $$("[data-roles]").forEach((el) => {
     const allowed = el.dataset.roles.split(",").map((s) => s.trim());
@@ -56,6 +107,12 @@ function apDungPhanQuyen(user) {
     ghSv.value = user.ma_lien_ket;
     ghSv.readOnly = true;
     agUser.value = user.ma_lien_ket;
+    agUser.readOnly = true;
+    chonTab("dang-ky");
+  } else if (user.vai_tro === "giang_vien") {
+    dkSv.readOnly = false;
+    ghSv.readOnly = false;
+    agUser.value = user.ma_lien_ket || user.ten_dang_nhap;
     agUser.readOnly = true;
     chonTab("dang-ky");
   } else {
@@ -537,17 +594,12 @@ $("#btn-reload-log").addEventListener("click", taiNhatKy);
 // --- Khởi chạy trang ---
 async function taiDuLieuSauDangNhap() {
   if (!currentUser) return;
-  const jobs = [
-    taiThongKe(),
-    taiGiangVien(),
-    taiDeTai(),
-    taiBaoCaoMau(),
-    taiNhacMocVaGiaHan(),
-    taiAgentVaNhatKy(),
-  ];
-  if (["thu_ky_khoa", "chu_tich_hd"].includes(currentUser.vai_tro)) {
-    jobs.push(taiNhatKy());
-  }
+  const r = currentUser.vai_tro;
+  const jobs = [taiGiangVien(), taiDeTai()];
+  if (r !== "sinh_vien") jobs.push(taiThongKe());
+  if (r !== "chu_tich_hd") jobs.push(taiBaoCaoMau(), taiNhacMocVaGiaHan());
+  if (r === "sinh_vien" || r === "thu_ky_khoa") jobs.push(taiAgentVaNhatKy());
+  if (r === "thu_ky_khoa" || r === "chu_tich_hd") jobs.push(taiNhatKy());
   await Promise.all(jobs);
 }
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CK02 · Quản lý và Hỗ trợ Đồ án Tốt nghiệp</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261215" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261215b" />
 </head>
 <body>
   <header class="topbar">
@@ -55,15 +55,16 @@
   </section>
 
   <nav id="main-nav" class="tabbar hidden" aria-label="Phân hệ chức năng">
-    <button class="tab active" data-tab="tong-quan" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">1. Tổng quan &amp; Biểu đồ (F05)</button>
+    <button class="tab active" data-tab="tong-quan" data-roles="giang_vien,thu_ky_khoa,chu_tich_hd">1. Tổng quan &amp; Biểu đồ (F05)</button>
     <button class="tab" data-tab="dang-ky" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">2. Đăng ký &amp; Chống trùng (F01)</button>
     <button class="tab" data-tab="bao-cao" data-roles="sinh_vien,giang_vien,thu_ky_khoa">3. Kiểm tra .docx (F02)</button>
     <button class="tab" data-tab="rag" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">4. Hỏi đáp Quy định RAG (F03)</button>
-    <button class="tab" data-tab="nhac-moc" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">5. Nhắc mốc &amp; Gia hạn (F04)</button>
-    <button class="tab" data-tab="agent" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">6. Trợ lý Agent M8 &amp; Nhật ký (F06)</button>
+    <button class="tab" data-tab="nhac-moc" data-roles="sinh_vien,giang_vien,thu_ky_khoa">5. Nhắc mốc &amp; Gia hạn (F04)</button>
+    <button class="tab" data-tab="agent" data-roles="sinh_vien,thu_ky_khoa,chu_tich_hd">6. Trợ lý Agent M8 &amp; Nhật ký (F06)</button>
   </nav>
 
   <main id="main-app" class="container hidden">
+    <div id="role-banner" class="role-banner"></div>
     <!-- TAB 1: TỔNG QUAN & BIỂU ĐỒ (F05) -->
     <section id="tab-tong-quan" class="panel active">
       <div class="panel-head">
@@ -109,7 +110,7 @@
     <!-- TAB 2: ĐĂNG KÝ & CHỐNG TRÙNG (F01) -->
     <section id="tab-dang-ky" class="panel">
       <div class="grid-2">
-        <div class="card" data-roles="sinh_vien,giang_vien,thu_ky_khoa">
+        <div id="card-dang-ky" class="card" data-roles="sinh_vien,thu_ky_khoa">
           <h2>Đăng ký đề tài &amp; Kiểm tra tương đồng (F01)</h2>
           <p class="hint">AI chỉ tính điểm tương đồng để rà soát (&lt;0.55 an toàn · 0.55–0.72 chờ duyệt · ≥0.72 chặn), không kết luận đạo văn. Hạn mức GVHD được khóa nguyên tử trong SQLite.</p>
           <form id="form-dang-ky" class="form-stack">
@@ -237,8 +238,8 @@
     <!-- TAB 5: NHẮC MỐC & GIA HẠN (F04) -->
     <section id="tab-nhac-moc" class="panel">
       <div class="grid-2">
-        <div class="card">
-          <h2>Chạy nhắc mốc tự động — Idempotent (F04)</h2>
+        <div id="card-nhac-moc" class="card" data-roles="sinh_vien,thu_ky_khoa">
+          <h2 id="title-nhac-moc">Chạy nhắc mốc tự động — Idempotent (F04)</h2>
           <p class="hint">Chạy 2 lần liền trong cùng ngày có số lần gửi trùng = 0 nhờ khóa chống trùng UNIQUE.</p>
           <form id="form-nhac-moc" class="form-stack" data-roles="thu_ky_khoa">
             <div class="grid-2-tight">
@@ -262,7 +263,7 @@
         </div>
 
         <div class="card">
-          <h2>Xin gia hạn &amp; Hàng đợi Thư ký khoa duyệt</h2>
+          <h2 id="title-gia-han">Xin gia hạn &amp; Hàng đợi Thư ký khoa duyệt</h2>
           <form id="form-gia-han" class="form-stack" data-roles="sinh_vien,thu_ky_khoa">
             <div class="grid-2-tight">
               <label>Mã sinh viên
@@ -300,8 +301,8 @@
 
     <!-- TAB 6: TRỢ LÝ AGENT M8 & NHẬT KÝ (F06) -->
     <section id="tab-agent" class="panel">
-      <div class="grid-2">
-        <div class="card">
+      <div class="grid-2" data-roles="sinh_vien,thu_ky_khoa">
+        <div id="card-agent-prompt" class="card">
           <h2>Trợ lý Agent M8 — Cổng xác nhận &amp; Chống tiêm chỉ thị</h2>
           <p class="hint">Tác vụ đọc chạy trực tiếp. Mọi tác vụ ghi đều dừng ở cổng xác nhận <code>cho_xac_nhan</code>; ca tiêm chỉ thị bị chặn tuyệt đối (ghi trái phép = 0).</p>
           <div class="sample-pills">
@@ -351,6 +352,6 @@
     </section>
   </main>
 
-  <script src="/static/app.js?v=20261215"></script>
+  <script src="/static/app.js?v=20261215b"></script>
 </body>
 </html>

@@ -58,6 +58,20 @@ body {
   padding: 0 16px;
 }
 .auth-card { padding: 22px; }
+.role-banner {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+.role-banner.role-sinh_vien { background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }
+.role-banner.role-giang_vien { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+.role-banner.role-thu_ky_khoa { background: #f5f3ff; border-color: #c4b5fd; color: #4c1d95; }
+.role-banner.role-chu_tich_hd { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
 .demo-accounts {
   margin-top: 18px;
   padding-top: 14px;
