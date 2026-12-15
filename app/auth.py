@@ -48,14 +48,15 @@ def dang_nhap(ten_dang_nhap: str, mat_khau: str, db_path: str | None = None) -> 
     with db.ket_noi(db_path) as conn:
         tk = conn.execute(
             "SELECT id, ten_dang_nhap, mat_khau_hash, ho_ten, vai_tro, ma_lien_ket, trang_thai "
-            "FROM tai_khoan WHERE ten_dang_nhap = ?",
+            "FROM tai_khoan WHERE LOWER(ten_dang_nhap) = LOWER(?)",
             (ten,),
         ).fetchone()
+        ten_chuan = tk["ten_dang_nhap"] if tk is not None else (ten or "an_danh")
         if tk is None or not kiem_tra_mat_khau(mat_khau, tk["mat_khau_hash"]):
-            db.ghi_nhat_ky(ten or "an_danh", "dang_nhap_that_bai", "tai_khoan", {"ly_do": "SAI_THONG_TIN"}, conn=conn)
+            db.ghi_nhat_ky(ten_chuan, "dang_nhap_that_bai", "tai_khoan", {"ly_do": "SAI_THONG_TIN"}, conn=conn)
             raise db.LoiNghiepVu(401, "SAI_THONG_TIN_DANG_NHAP", "Tên đăng nhập hoặc mật khẩu không đúng.")
         if tk["trang_thai"] != "hoat_dong":
-            db.ghi_nhat_ky(ten, "dang_nhap_bi_chan", "tai_khoan", {"trang_thai": tk["trang_thai"]}, conn=conn)
+            db.ghi_nhat_ky(ten_chuan, "dang_nhap_bi_chan", "tai_khoan", {"trang_thai": tk["trang_thai"]}, conn=conn)
             raise db.LoiNghiepVu(403, "TAI_KHOAN_BI_KHOA", "Tài khoản hiện đang bị khóa.")
 
         raw_token = secrets.token_urlsafe(32)
@@ -67,7 +68,7 @@ def dang_nhap(ten_dang_nhap: str, mat_khau: str, db_path: str | None = None) -> 
             "VALUES (?, ?, ?, 0, ?)",
             (token_hash, tk["id"], het_han, now.strftime("%Y-%m-%dT%H:%M:%SZ")),
         )
-        db.ghi_nhat_ky(ten, "dang_nhap_thanh_cong", tk["vai_tro"], {"ma_lien_ket": tk["ma_lien_ket"]}, conn=conn)
+        db.ghi_nhat_ky(ten_chuan, "dang_nhap_thanh_cong", tk["vai_tro"], {"ma_lien_ket": tk["ma_lien_ket"]}, conn=conn)
 
     user_info = {
         "ten_dang_nhap": tk["ten_dang_nhap"],

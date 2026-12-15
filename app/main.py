@@ -38,6 +38,14 @@ app.add_middleware(
 )
 
 
+@app.middleware("http")
+async def _khong_cache_static(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.exception_handler(db.LoiNghiepVu)
 def _xu_ly_loi_nghiep_vu(_request: Request, exc: db.LoiNghiepVu):
     return JSONResponse(
