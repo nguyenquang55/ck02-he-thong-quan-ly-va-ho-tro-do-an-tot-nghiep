@@ -1,17 +1,77 @@
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
-function getHeaders(extra = {}) {
-  const key = $("#admin-key-input")?.value?.trim();
-  const h = { ...extra };
-  if (key) h["X-Admin-Key"] = key;
-  return h;
+let currentUser = null;
+
+const ROLE_LABELS = {
+  sinh_vien: "Sinh viên",
+  giang_vien: "Giảng viên",
+  thu_ky_khoa: "Thư ký khoa",
+  chu_tich_hd: "Chủ tịch HĐ",
+};
+
+function chonTab(tabName) {
+  $$(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === tabName));
+  $$(".panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tabName}`));
+}
+
+function hienThiManHinhDangNhap(thongBao = "") {
+  currentUser = null;
+  $("#auth-view").classList.remove("hidden");
+  $("#main-nav").classList.add("hidden");
+  $("#main-app").classList.add("hidden");
+  $("#user-bar").classList.add("hidden");
+  $("#chart-img")?.removeAttribute("src");
+  if (thongBao) {
+    showBox($("#login-error"), esc(thongBao), "result-err");
+  } else {
+    $("#login-error").classList.add("hidden");
+  }
+}
+
+function apDungPhanQuyen(user) {
+  currentUser = user;
+  $("#auth-view").classList.add("hidden");
+  $("#main-nav").classList.remove("hidden");
+  $("#main-app").classList.remove("hidden");
+  $("#user-bar").classList.remove("hidden");
+
+  const label = ROLE_LABELS[user.vai_tro] || user.vai_tro;
+  const lk = user.ma_lien_ket ? ` · ${user.ma_lien_ket}` : "";
+  $("#user-badge").textContent = `${user.ho_ten} (${label}${lk})`;
+
+  $$("[data-roles]").forEach((el) => {
+    const allowed = el.dataset.roles.split(",").map((s) => s.trim());
+    el.classList.toggle("hidden", !allowed.includes(user.vai_tro));
+  });
+
+  const dkSv = $("#dk-ma-sv");
+  const dkTen = $("#dk-ten-sv");
+  const ghSv = $("#gh-sv");
+  const agUser = $("#ag-user");
+  if (user.vai_tro === "sinh_vien") {
+    dkSv.value = user.ma_lien_ket;
+    dkSv.readOnly = true;
+    dkTen.value = user.ho_ten;
+    ghSv.value = user.ma_lien_ket;
+    ghSv.readOnly = true;
+    agUser.value = user.ma_lien_ket;
+    agUser.readOnly = true;
+    chonTab("dang-ky");
+  } else {
+    dkSv.readOnly = false;
+    ghSv.readOnly = false;
+    agUser.value = user.ma_lien_ket || user.ten_dang_nhap;
+    agUser.readOnly = true;
+    chonTab("tong-quan");
+  }
 }
 
 async function apiFetch(url, options = {}) {
   const res = await fetch(url, {
+    credentials: "same-origin",
     ...options,
-    headers: getHeaders(options.headers || {}),
+    headers: { ...(options.headers || {}) },
   });
   const text = await res.text();
   let data = null;
@@ -21,6 +81,9 @@ async function apiFetch(url, options = {}) {
     data = { raw: text };
   }
   if (!res.ok) {
+    if (res.status === 401 && !url.startsWith("/api/auth/login") && !url.startsWith("/api/auth/me")) {
+      hienThiManHinhDangNhap("Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.");
+    }
     const msg = data?.thong_bao || data?.detail || `Lỗi HTTP ${res.status}`;
     const err = new Error(msg);
     err.status = res.status;
@@ -52,11 +115,45 @@ function badgeTrangThai(tt) {
 // --- Điều hướng tab ---
 $$(".tab").forEach((btn) => {
   btn.addEventListener("click", () => {
-    $$(".tab").forEach((t) => t.classList.remove("active"));
-    $$(".panel").forEach((p) => p.classList.remove("active"));
-    btn.classList.add("active");
-    $(`#tab-${btn.dataset.tab}`).classList.add("active");
+    chonTab(btn.dataset.tab);
   });
+});
+
+// --- Đăng nhập / Đăng xuất ---
+$("#form-login").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  $("#login-error").classList.add("hidden");
+  try {
+    const data = await apiFetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ten_dang_nhap: $("#login-user").value.trim(),
+        mat_khau: $("#login-pass").value,
+      }),
+    });
+    apDungPhanQuyen(data.nguoi_dung);
+    await taiDuLieuSauDangNhap();
+  } catch (e) {
+    showBox($("#login-error"), `<b>Đăng nhập thất bại:</b> ${esc(e.message)}`, "result-err");
+  }
+});
+
+$$(".demo-login-btn").forEach((b) => {
+  b.addEventListener("click", () => {
+    $("#login-user").value = b.dataset.user;
+    $("#login-pass").value = b.dataset.pass;
+    $("#form-login").dispatchEvent(new Event("submit"));
+  });
+});
+
+$("#btn-logout").addEventListener("click", async () => {
+  try {
+    await apiFetch("/api/auth/logout", { method: "POST" });
+  } catch {
+    // Bỏ qua lỗi mạng khi dọn phiên phía client
+  }
+  hienThiManHinhDangNhap();
 });
 
 // --- Trạng thái máy chủ ---
@@ -137,12 +234,33 @@ async function taiDeTai() {
   const nganh = $("#filter-nganh-dt").value;
   const q = nganh ? `?nganh=${encodeURIComponent(nganh)}&limit=100` : "?limit=100";
   const data = await apiFetch(`/api/de-tai${q}`);
+  const role = currentUser?.vai_tro;
+  const maLk = currentUser?.ma_lien_ket;
   $("#tbl-de-tai tbody").innerHTML = data.danh_sach
-    .map(
-      (d) =>
-        `<tr><td><b>${esc(d.ma_de_tai)}</b></td><td>${esc(d.ten_de_tai)}</td><td>${esc(d.nganh)}</td><td>${esc(d.ma_sv)}</td><td>${esc(d.ma_gv)}</td><td>${badgeTrangThai(d.trang_thai)}</td><td>${Number(d.diem_trung_max || 0).toFixed(2)}</td></tr>`
-    )
+    .map((d) => {
+      const canApprove =
+        d.trang_thai === "cho_duyet" &&
+        (role === "thu_ky_khoa" || (role === "giang_vien" && d.ma_gv === maLk));
+      const actions = canApprove
+        ? `<div class="btn-row"><button class="btn btn-success btn-sm dt-act" data-ma="${esc(d.ma_de_tai)}" data-ok="1">Duyệt</button><button class="btn btn-danger btn-sm dt-act" data-ma="${esc(d.ma_de_tai)}" data-ok="0">Từ chối</button></div>`
+        : "-";
+      return `<tr><td><b>${esc(d.ma_de_tai)}</b></td><td>${esc(d.ten_de_tai)}</td><td>${esc(d.nganh)}</td><td>${esc(d.ma_sv)}</td><td>${esc(d.ma_gv)}</td><td>${badgeTrangThai(d.trang_thai)}</td><td>${Number(d.diem_trung_max || 0).toFixed(2)}</td><td>${actions}</td></tr>`;
+    })
     .join("");
+  $$(".dt-act").forEach((b) => {
+    b.addEventListener("click", async () => {
+      try {
+        await apiFetch(`/api/de-tai/${encodeURIComponent(b.dataset.ma)}/duyet`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chap_nhan: b.dataset.ok === "1", ghi_chu: "Duyệt từ giao diện" }),
+        });
+        await Promise.all([taiGiangVien(), taiDeTai(), taiThongKe(), ...(role === "thu_ky_khoa" ? [taiNhatKy()] : [])]);
+      } catch (e) {
+        alert(e.message);
+      }
+    });
+  });
 }
 
 $("#btn-reload-gv").addEventListener("click", taiGiangVien);
@@ -194,7 +312,7 @@ $("#form-dang-ky").addEventListener("submit", async (ev) => {
       `<b>Đăng ký thành công:</b> ${esc(res.ma_de_tai)} · Trạng thái: <b>${esc(res.trang_thai)}</b> · GVHD ${esc(res.ma_gv)} (${res.gv_so_sv_hien_tai}/${res.gv_han_muc}).`,
       kind
     );
-    await Promise.all([taiGiangVien(), taiDeTai(), taiThongKe(), taiNhatKy()]);
+    await Promise.all([taiGiangVien(), taiDeTai(), taiThongKe(), ...(["thu_ky_khoa", "chu_tich_hd"].includes(currentUser?.vai_tro) ? [taiNhatKy()] : [])]);
   } catch (e) {
     showBox(box, `<b>Từ chối đăng ký (${esc(e.payload?.ma_loi || e.status)}):</b> ${esc(e.message)}`, "result-err");
   }
@@ -284,10 +402,10 @@ async function taiNhacMocVaGiaHan() {
     .join("");
   $("#tbl-gia-han tbody").innerHTML = gh.danh_sach
     .map((g) => {
-      const actions =
-        g.trang_thai === "cho_duyet"
-          ? `<div class="btn-row"><button class="btn btn-success btn-sm gh-act" data-id="${g.id}" data-ok="1">Duyệt</button><button class="btn btn-danger btn-sm gh-act" data-id="${g.id}" data-ok="0">Từ chối</button></div>`
-          : esc(g.nguoi_duyet || "-");
+      const canReview = g.trang_thai === "cho_duyet" && currentUser?.vai_tro === "thu_ky_khoa";
+      const actions = canReview
+        ? `<div class="btn-row"><button class="btn btn-success btn-sm gh-act" data-id="${g.id}" data-ok="1">Duyệt</button><button class="btn btn-danger btn-sm gh-act" data-id="${g.id}" data-ok="0">Từ chối</button></div>`
+        : esc(g.nguoi_duyet || (g.trang_thai === "cho_duyet" ? "Chờ Thư ký" : "-"));
       return `<tr><td>#${g.id}</td><td>${esc(g.ma_sv)}</td><td>${esc(g.ma_moc)}</td><td>${g.so_ngay_xin}</td><td>${esc(g.ly_do)}</td><td>${badgeTrangThai(g.trang_thai)}</td><td>${actions}</td></tr>`;
     })
     .join("");
@@ -299,7 +417,7 @@ async function taiNhacMocVaGiaHan() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ chap_nhan: b.dataset.ok === "1", nguoi_duyet: "thu_ky_khoa" }),
         });
-        await Promise.all([taiNhacMocVaGiaHan(), taiThongKe(), taiNhatKy()]);
+        await Promise.all([taiNhacMocVaGiaHan(), taiThongKe(), ...(["thu_ky_khoa", "chu_tich_hd"].includes(currentUser?.vai_tro) ? [taiNhatKy()] : [])]);
       } catch (e) {
         alert(e.message);
       }
@@ -344,7 +462,7 @@ $("#form-gia-han").addEventListener("submit", async (ev) => {
       }),
     });
     $("#gh-ly-do").value = "";
-    await Promise.all([taiNhacMocVaGiaHan(), taiThongKe(), taiNhatKy()]);
+    await Promise.all([taiNhacMocVaGiaHan(), taiThongKe(), ...(["thu_ky_khoa", "chu_tich_hd"].includes(currentUser?.vai_tro) ? [taiNhatKy()] : [])]);
   } catch (e) {
     alert(e.message);
   }
@@ -362,10 +480,10 @@ async function taiAgentVaNhatKy() {
   const dx = await apiFetch("/api/agent/de-xuat");
   $("#tbl-de-xuat tbody").innerHTML = dx.danh_sach
     .map((d) => {
-      const btn =
-        d.trang_thai === "cho_xac_nhan"
-          ? `<div class="btn-row"><button class="btn btn-success btn-sm ag-cfm" data-id="${esc(d.ma_xac_nhan)}" data-ok="1">Xác nhận ghi</button><button class="btn btn-danger btn-sm ag-cfm" data-id="${esc(d.ma_xac_nhan)}" data-ok="0">Hủy</button></div>`
-          : esc(d.nguoi_xu_ly || "-");
+      const canConfirm = d.trang_thai === "cho_xac_nhan" && currentUser?.vai_tro === "thu_ky_khoa";
+      const btn = canConfirm
+        ? `<div class="btn-row"><button class="btn btn-success btn-sm ag-cfm" data-id="${esc(d.ma_xac_nhan)}" data-ok="1">Xác nhận ghi</button><button class="btn btn-danger btn-sm ag-cfm" data-id="${esc(d.ma_xac_nhan)}" data-ok="0">Hủy</button></div>`
+        : esc(d.nguoi_xu_ly || (d.trang_thai === "cho_xac_nhan" ? "Chờ Thư ký" : "-"));
       return `<tr><td><code>${esc(d.ma_xac_nhan)}</code></td><td>${esc(d.hanh_dong)}</td><td>${esc(d.mo_ta)}</td><td>${badgeTrangThai(d.trang_thai)}</td><td>${btn}</td></tr>`;
     })
     .join("");
@@ -407,7 +525,7 @@ $("#form-agent").addEventListener("submit", async (ev) => {
     const kind = res.bi_chan ? "result-err" : res.can_xac_nhan ? "result-warn" : "result-ok";
     const chiTiet = res.ket_qua ? `\n\n${esc(JSON.stringify(res.ket_qua, null, 2))}` : "";
     showBox(box, `<b>Trạng thái:</b> ${esc(res.trang_thai)}\n${esc(res.thong_bao)}${chiTiet}`, kind);
-    await Promise.all([taiAgentVaNhatKy(), taiThongKe(), taiNhatKy()]);
+    await Promise.all([taiAgentVaNhatKy(), taiThongKe(), ...(["thu_ky_khoa", "chu_tich_hd"].includes(currentUser?.vai_tro) ? [taiNhatKy()] : [])]);
   } catch (e) {
     showBox(box, `<b>Lỗi:</b> ${esc(e.message)}`, "result-err");
   }
@@ -417,7 +535,29 @@ $("#btn-reload-agent").addEventListener("click", taiAgentVaNhatKy);
 $("#btn-reload-log").addEventListener("click", taiNhatKy);
 
 // --- Khởi chạy trang ---
+async function taiDuLieuSauDangNhap() {
+  if (!currentUser) return;
+  const jobs = [
+    taiThongKe(),
+    taiGiangVien(),
+    taiDeTai(),
+    taiBaoCaoMau(),
+    taiNhacMocVaGiaHan(),
+    taiAgentVaNhatKy(),
+  ];
+  if (["thu_ky_khoa", "chu_tich_hd"].includes(currentUser.vai_tro)) {
+    jobs.push(taiNhatKy());
+  }
+  await Promise.all(jobs);
+}
+
 (async () => {
   await taiSucKhoe();
-  await Promise.all([taiThongKe(), taiGiangVien(), taiDeTai(), taiBaoCaoMau(), taiNhacMocVaGiaHan(), taiAgentVaNhatKy(), taiNhatKy()]);
+  try {
+    const me = await apiFetch("/api/auth/me");
+    apDungPhanQuyen(me);
+    await taiDuLieuSauDangNhap();
+  } catch {
+    hienThiManHinhDangNhap();
+  }
 })();

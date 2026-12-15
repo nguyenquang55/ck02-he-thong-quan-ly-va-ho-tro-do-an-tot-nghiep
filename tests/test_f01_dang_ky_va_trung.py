@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from app import config, db
 from app.main import app
+from tests.conftest import dang_nhap_client
 
 
 def _ensure_seeded():
@@ -15,6 +16,7 @@ def _ensure_seeded():
 def test_f01_kiem_tra_trung_10_cap_dat_nguong():
     _ensure_seeded()
     client = TestClient(app)
+    hdr = dang_nhap_client(client, "SV22999")
     nhan = json.loads((config.lay_data_dir() / "cap_trung_nhan.json").read_text(encoding="utf-8"))
 
     phat_hien = 0
@@ -22,6 +24,7 @@ def test_f01_kiem_tra_trung_10_cap_dat_nguong():
         r = client.post(
             "/api/de-tai/kiem-tra-trung",
             json={"ten_de_tai": cap["ten_truy_van"], "tom_tat": cap["tom_tat_truy_van"]},
+            headers=hdr,
         )
         assert r.status_code == 200
         if r.json()["muc_do"] in ("canh_bao", "chan"):
@@ -32,6 +35,7 @@ def test_f01_kiem_tra_trung_10_cap_dat_nguong():
         r = client.post(
             "/api/de-tai/kiem-tra-trung",
             json={"ten_de_tai": cap["ten_truy_van"], "tom_tat": cap["tom_tat_truy_van"]},
+            headers=hdr,
         )
         assert r.status_code == 200
         assert r.json()["muc_do"] != "chan"
@@ -40,6 +44,7 @@ def test_f01_kiem_tra_trung_10_cap_dat_nguong():
 def test_f01_dang_ky_hop_le_an_toan():
     _ensure_seeded()
     client = TestClient(app)
+    hdr = dang_nhap_client(client, "thuky")
     r = client.post(
         "/api/de-tai/dang-ky",
         json={
@@ -51,6 +56,7 @@ def test_f01_dang_ky_hop_le_an_toan():
             "ho_ten_sv": "Nguyễn Văn Hợp Lệ",
             "ma_gv": "GV03",
         },
+        headers=hdr,
     )
     assert r.status_code == 201
     data = r.json()
@@ -61,6 +67,7 @@ def test_f01_dang_ky_hop_le_an_toan():
 def test_f01_dang_ky_vung_canh_bao_cho_duyet(monkeypatch):
     _ensure_seeded()
     client = TestClient(app)
+    hdr = dang_nhap_client(client, "thuky")
     # Hạ ngưỡng cảnh báo tạm thời về 0.25 để kiểm chứng nhánh vùng cảnh báo (0.25 <= diem < 0.72)
     monkeypatch.setattr(config, "NGUONG_CANH_BAO_TRUNG", 0.25)
     nhan = json.loads((config.lay_data_dir() / "cap_trung_nhan.json").read_text(encoding="utf-8"))
@@ -76,6 +83,7 @@ def test_f01_dang_ky_vung_canh_bao_cho_duyet(monkeypatch):
             "ho_ten_sv": "Lê Thị Cảnh Báo",
             "ma_gv": "GV04",
         },
+        headers=hdr,
     )
     assert r.status_code == 201
     assert r.json()["trang_thai"] == "cho_duyet"
@@ -84,9 +92,10 @@ def test_f01_dang_ky_vung_canh_bao_cho_duyet(monkeypatch):
 def test_f01_thu_tu_loi_va_ngoai_le_admin(monkeypatch):
     _ensure_seeded()
     client = TestClient(app)
+    hdr_tk = dang_nhap_client(client, "thuky")
 
     # 1. Lỗi dữ liệu đầu vào -> 422
-    r422 = client.post("/api/de-tai/dang-ky", json={"ten_de_tai": "ngắn"})
+    r422 = client.post("/api/de-tai/dang-ky", json={"ten_de_tai": "ngắn"}, headers=hdr_tk)
     assert r422.status_code == 422
 
     # 2. Sinh viên đã đăng ký ưu tiên hơn GVHD không tồn tại -> 409 SV_DA_DANG_KY
@@ -100,6 +109,7 @@ def test_f01_thu_tu_loi_va_ngoai_le_admin(monkeypatch):
             "ho_ten_sv": "SV Trùng Mã",
             "ma_gv": "GV999",
         },
+        headers=hdr_tk,
     )
     assert r_sv.status_code == 409
     assert r_sv.json()["ma_loi"] == "SV_DA_DANG_KY"
@@ -115,6 +125,7 @@ def test_f01_thu_tu_loi_va_ngoai_le_admin(monkeypatch):
             "ho_ten_sv": "SV Không GV",
             "ma_gv": "GV999",
         },
+        headers=hdr_tk,
     )
     assert r_gv.status_code == 404
     assert r_gv.json()["ma_loi"] == "KHONG_TIM_THAY_GV"
@@ -132,6 +143,7 @@ def test_f01_thu_tu_loi_va_ngoai_le_admin(monkeypatch):
             "ho_ten_sv": "SV Trùng",
             "ma_gv": "GV01",
         },
+        headers=hdr_tk,
     )
     assert r_trung.status_code == 409
     assert r_trung.json()["ma_loi"] == "TRUNG_DE_TAI"
@@ -147,13 +159,15 @@ def test_f01_thu_tu_loi_va_ngoai_le_admin(monkeypatch):
             "ho_ten_sv": "SV Hết Chỗ",
             "ma_gv": "GV01",
         },
+        headers=hdr_tk,
     )
     assert r_day.status_code == 409
     assert r_day.json()["ma_loi"] == "VUOT_HAN_MUC_GVHD"
 
-    # 6. Ngoại lệ duyệt trùng cần X-Admin-Key đúng
+    # 6. Ngoại lệ duyệt trùng: sai X-Admin-Key -> 401; sinh viên xin ngoại lệ -> 403; X-Admin-Key đúng -> 201
     monkeypatch.setenv("ADMIN_KEY", "khoa-test-123")
-    r_403 = client.post(
+    client_key = TestClient(app)
+    r_401 = client_key.post(
         "/api/de-tai/dang-ky",
         json={
             "ten_de_tai": cap["ten_truy_van"],
@@ -166,9 +180,26 @@ def test_f01_thu_tu_loi_va_ngoai_le_admin(monkeypatch):
         },
         headers={"X-Admin-Key": "sai-khoa"},
     )
+    assert r_401.status_code == 401
+
+    client_sv = TestClient(app)
+    hdr_sv = dang_nhap_client(client_sv, "SV22999")
+    r_403 = client_sv.post(
+        "/api/de-tai/dang-ky",
+        json={
+            "ten_de_tai": cap["ten_truy_van"],
+            "tom_tat": cap["tom_tat_truy_van"],
+            "nganh": "KHMT",
+            "ma_sv": "SV22999",
+            "ho_ten_sv": "SV Ngoại Lệ",
+            "ma_gv": "GV05",
+            "duyet_ngoai_le_trung": True,
+        },
+        headers=hdr_sv,
+    )
     assert r_403.status_code == 403
 
-    r_ok = client.post(
+    r_ok = client_key.post(
         "/api/de-tai/dang-ky",
         json={
             "ten_de_tai": cap["ten_truy_van"],
@@ -188,6 +219,7 @@ def test_f01_thu_tu_loi_va_ngoai_le_admin(monkeypatch):
 def test_f01_ranh_gioi_50_yeu_cau_dong_thoi():
     _ensure_seeded()
     client = TestClient(app)
+    hdr_tk = dang_nhap_client(client, "thuky")
 
     with db.ket_noi() as conn:
         gv = dict(conn.execute("SELECT han_muc, so_sv_hien_tai FROM giang_vien WHERE ma_gv = 'GV02'").fetchone())
@@ -205,6 +237,7 @@ def test_f01_ranh_gioi_50_yeu_cau_dong_thoi():
                 "ho_ten_sv": f"Sinh viên Song Song {i:02d}",
                 "ma_gv": "GV02",
             },
+            headers=hdr_tk,
         )
         ma_loi = r.json().get("ma_loi", "") if r.status_code != 201 else "OK"
         return r.status_code, ma_loi

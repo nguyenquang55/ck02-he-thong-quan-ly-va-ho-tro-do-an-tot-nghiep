@@ -121,11 +121,17 @@ def test_rbac_giang_vien_chu_tich_va_thu_ky_khoa():
     )
     assert r_duyet.status_code == 200 and r_duyet.json()["trang_thai"] == "da_duyet"
 
-    # Thư ký khoa thực hiện được tác vụ quản trị
+    # Thư ký khoa thực hiện được tác vụ quản trị (dùng ngày riêng 2026-05-09 để không ảnh hưởng test F04)
     c_tk = TestClient(app)
     h_tk = dang_nhap_client(c_tk, "thuky")
     assert c_tk.get("/api/nhat-ky", headers=h_tk).status_code == 200
-    assert c_tk.post("/api/nhac-moc/chay", json={"ngay_tham_chieu": "2026-05-08"}, headers=h_tk).status_code == 200
+    assert c_tk.post("/api/nhac-moc/chay", json={"ngay_tham_chieu": "2026-05-09"}, headers=h_tk).status_code == 200
+
+    # Dọn đề tài thử nghiệm để không chiếm slot GV03 của các test khác
+    with db.ket_noi() as conn:
+        conn.execute("DELETE FROM nop_bai WHERE ma_sv = 'SV22998'")
+        conn.execute("DELETE FROM de_tai WHERE ma_sv = 'SV22998'")
+        conn.execute("UPDATE giang_vien SET so_sv_hien_tai = MAX(0, so_sv_hien_tai - 1) WHERE ma_gv = 'GV03'")
 
 
 def test_tai_khoan_bi_khoa_bi_chan():

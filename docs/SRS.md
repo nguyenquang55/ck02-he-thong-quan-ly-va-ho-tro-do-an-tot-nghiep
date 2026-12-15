@@ -11,10 +11,10 @@
 ## 2. Người dùng và bên liên quan
 | Vai trò | Nhu cầu | Quyền trong hệ thống |
 |---|---|---|
-| Sinh viên năm cuối | Đăng ký đề tài, kiểm tra trùng đề tài, tra cứu quy định, kiểm tra định dạng báo cáo `.docx`, xin gia hạn | Xem đề tài/GVHD, đăng ký đề tài, kiểm định dạng báo cáo, hỏi RAG, gửi yêu cầu gia hạn |
-| Giảng viên hướng dẫn | Theo dõi sinh viên được phân công, nhận/duyệt đề tài theo hạn mức | Xem danh sách SV phụ trách, xem trạng thái mốc nộp và thống kê |
-| Thư ký khoa | Quản lý đợt đồ án, duyệt ngoại lệ gia hạn, theo dõi tiến độ toàn khoa, chạy nhắc mốc | Quản trị đề tài/GVHD/mốc, chạy nhắc mốc, duyệt hàng đợi gia hạn, xem báo cáo |
-| Chủ tịch hội đồng | Xem tổng quan tiến độ, phân công và số liệu theo ngành/giảng viên | Xem bảng thống kê, lịch sử quyết định |
+| Sinh viên năm cuối | Đăng ký đề tài, kiểm tra trùng đề tài, tra cứu quy định, kiểm tra định dạng báo cáo `.docx`, xin gia hạn | Đăng nhập bằng tài khoản SV; xem đề tài/GVHD (ẩn danh SV khác), đăng ký đề tài cho chính mình, kiểm định dạng `.docx`, hỏi RAG, gửi yêu cầu gia hạn cho chính mình |
+| Giảng viên hướng dẫn | Theo dõi sinh viên được phân công, nhận/duyệt đề tài theo hạn mức | Đăng nhập tài khoản GV; xem danh sách đề tài và đơn gia hạn của SV phụ trách, duyệt/từ chối đề tài `cho_duyet` thuộc phụ trách |
+| Thư ký khoa | Quản lý đợt đồ án, duyệt ngoại lệ gia hạn, theo dõi tiến độ toàn khoa, chạy nhắc mốc | Toàn quyền vận hành: xem toàn bộ dữ liệu, duyệt ngoại lệ trùng đề tài, duyệt đề tài/gia hạn, chạy nhắc mốc, xác nhận cổng Agent M8, xem nhật ký |
+| Chủ tịch hội đồng | Xem tổng quan tiến độ, phân công và số liệu theo ngành/giảng viên | Chỉ đọc giám sát: xem thống kê tổng quan, biểu đồ, danh sách đề tài, lịch sử nhắc mốc và nhật ký kiểm toán |
 
 ## 3. Yêu cầu chức năng
 | Mã | Mô tả | Ưu tiên (Phải/Nên/Có thể) | Tiêu chí nghiệm thu | Buổi kiến thức |
@@ -32,7 +32,8 @@
 | NF01 | An toàn & Rủi ro cao | AI không chấm điểm, không kết luận đạo văn; mọi quyết định quan trọng có nhật ký và do người duyệt |
 | NF02 | Khả dụng | Khi Ollama không sẵn sàng (`LLM_MODE=offline`), hệ thống tự chuyển chế độ an toàn và mọi test CI xanh |
 | NF03 | Toàn vẹn đồng thời | Đăng ký và kiểm tra hạn mức GVHD thực hiện nguyên tử trong CSDL, không dùng đếm-rồi-ghi |
-| NF04 | Bảo mật & Riêng tư | Không dùng dữ liệu cá nhân thật; không lưu bí mật trong mã nguồn; CORS chỉ mở đúng nguồn giao diện |
+| NF04 | Bảo mật & Riêng tư | Xác thực phiên (`scrypt` + `HttpOnly` cookie/Bearer, thu hồi phiên khi logout), phân quyền RBAC 4 vai trò; không lưu mật khẩu thuần hay bí mật trong mã nguồn; CORS giới hạn đúng nguồn giao diện |
+| NF05 | Khả năng kiểm toán & Khôi phục | Mọi thao tác đăng nhập/đăng xuất, duyệt đề tài/gia hạn và cổng Agent đều ghi `nhat_ky_he_thong` gắn `nguoi_thuc_hien` thật từ phiên |
 
 ## 5. Phạm vi và ngoài phạm vi
 - Trong phạm vi: Các chức năng F01–F05 (cùng M8/M10 đã chọn), bộ dữ liệu mô phỏng có `SEED`, đánh giá KPI và hồ sơ quản trị + ROI.

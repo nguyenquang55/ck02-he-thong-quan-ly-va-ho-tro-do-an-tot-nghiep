@@ -4,19 +4,18 @@ Chạy: uvicorn app.main:app --reload    → http://localhost:8000/ (giao diện
 """
 import base64
 import binascii
-import hmac
 from contextlib import asynccontextmanager
 from email.parser import BytesParser
 from email.policy import default as email_default_policy
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import agent, config, db, kiem_tra_docx, llm, nhac_moc, rag, thong_ke, trung_de_tai
+from . import agent, auth, config, db, kiem_tra_docx, llm, nhac_moc, rag, thong_ke, trung_de_tai
 
 
 @asynccontextmanager
@@ -27,14 +26,15 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title="CK02 · Hệ thống quản lý và hỗ trợ đồ án tốt nghiệp",
-    version="1.0.0",
+    version="1.1.0",
     lifespan=lifespan,
 )
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.ALLOWED_ORIGINS,
+    allow_credentials=True,
     allow_methods=["GET", "POST", "DELETE"],
-    allow_headers=["Content-Type", "X-Admin-Key", "X-Nguoi-Thuc-Hien"],
+    allow_headers=["Content-Type", "Authorization", "X-Admin-Key", "X-Remote-User", "X-Remote-Groups"],
 )
 
 
@@ -50,16 +50,12 @@ def _dam_bao_csdl():
     db.nap_du_lieu_mau_neu_trong()
 
 
-def _kiem_tra_admin(x_admin_key: str | None = Header(default=None)) -> str:
-    """Kiểm tra khóa quản trị nếu ADMIN_KEY được cấu hình; so sánh hằng thời gian."""
-    khoa_chuan = config.lay_admin_key()
-    if khoa_chuan:
-        if not x_admin_key or not hmac.compare_digest(x_admin_key, khoa_chuan):
-            raise HTTPException(status_code=403, detail="Thiếu hoặc sai X-Admin-Key cho thao tác quản trị.")
-    return "thu_ky_khoa"
-
-
 # --- Schemas Pydantic ---
+
+class LoginIn(BaseModel):
+    ten_dang_nhap: str = Field(..., min_length=2, max_length=60)
+    mat_khau: str = Field(..., min_length=1, max_length=120)
+
 
 class KiemTraTrungIn(BaseModel):
     ten_de_tai: str = Field(..., min_length=5, max_length=300)
@@ -77,6 +73,11 @@ class DangKyDeTaiIn(BaseModel):
     ho_ten_sv: str = Field(..., min_length=2, max_length=120)
     ma_gv: str = Field(..., min_length=3, max_length=20)
     duyet_ngoai_le_trung: bool = False
+
+
+class DuyetDeTaiIn(BaseModel):
+    chap_nhan: bool
+    ghi_chu: str = Field(default="", max_length=500)
 
 
 class HoiRagIn(BaseModel):
@@ -113,7 +114,7 @@ class XacNhanAgentIn(BaseModel):
     nguoi_xac_nhan: str = Field(default="nguoi_dung", min_length=2, max_length=80)
 
 
-# --- Endpoints ---
+# --- Xác thực & Phiên (Login / Logout / Me) ---
 
 @app.get("/api/suc-khoe")
 def suc_khoe():
@@ -121,8 +122,46 @@ def suc_khoe():
     return {"ok": True, "llm": "ollama" if llm.co_ollama() else "offline"}
 
 
+@app.post("/api/auth/login")
+def api_login(body: LoginIn, response: Response):
+    _dam_bao_csdl()
+    user, raw_token = auth.dang_nhap(body.ten_dang_nhap, body.mat_khau)
+    response.set_cookie(
+        key=config.COOKIE_NAME,
+        value=raw_token,
+        httponly=True,
+        samesite="lax",
+        max_age=config.SESSION_TTL_HOURS * 3600,
+        path="/",
+    )
+    return {"ok": True, "access_token": raw_token, "nguoi_dung": user}
+
+
+@app.post("/api/auth/logout")
+def api_logout(
+    response: Response,
+    authorization: str | None = Header(default=None),
+    ck02_session: str | None = Cookie(default=None),
+):
+    _dam_bao_csdl()
+    raw_token = auth.lay_token_tu_header_hoac_cookie(authorization, ck02_session)
+    auth.dang_xuat(raw_token)
+    response.delete_cookie(key=config.COOKIE_NAME, path="/")
+    return {"ok": True}
+
+
+@app.get("/api/auth/me")
+def api_me(user: dict = Depends(auth.nguoi_dung_hien_tai)):
+    return user
+
+
+# --- F01: Giảng viên, Đề tài & Kiểm tra trùng ---
+
 @app.get("/api/giang-vien")
-def danh_sach_giang_vien(nganh: str | None = None):
+def danh_sach_giang_vien(
+    nganh: str | None = None,
+    _user: dict = Depends(auth.nguoi_dung_hien_tai),
+):
     _dam_bao_csdl()
     with db.ket_noi() as conn:
         if nganh:
@@ -140,7 +179,12 @@ def danh_sach_giang_vien(nganh: str | None = None):
 
 
 @app.get("/api/de-tai")
-def danh_sach_de_tai(nganh: str | None = None, trang_thai: str | None = None, limit: int = 200):
+def danh_sach_de_tai(
+    nganh: str | None = None,
+    trang_thai: str | None = None,
+    limit: int = 200,
+    user: dict = Depends(auth.nguoi_dung_hien_tai),
+):
     _dam_bao_csdl()
     dieu_kien = []
     tham_so: list = []
@@ -150,6 +194,9 @@ def danh_sach_de_tai(nganh: str | None = None, trang_thai: str | None = None, li
     if trang_thai:
         dieu_kien.append("trang_thai = ?")
         tham_so.append(trang_thai)
+    if user["vai_tro"] == "giang_vien":
+        dieu_kien.append("ma_gv = ?")
+        tham_so.append(user["ma_lien_ket"])
 
     where_sql = f"WHERE {' AND '.join(dieu_kien)}" if dieu_kien else ""
     tham_so.append(max(1, min(limit, 500)))
@@ -160,11 +207,21 @@ def danh_sach_de_tai(nganh: str | None = None, trang_thai: str | None = None, li
             f"FROM de_tai {where_sql} ORDER BY id DESC LIMIT ?",
             tuple(tham_so),
         ).fetchall()
-    return {"danh_sach": [dict(r) for r in rows]}
+
+    ket_qua = []
+    for r in rows:
+        item = dict(r)
+        if user["vai_tro"] == "sinh_vien" and item["ma_sv"] != user["ma_lien_ket"]:
+            item["ho_ten_sv"] = "Đã ẩn danh"
+        ket_qua.append(item)
+    return {"danh_sach": ket_qua}
 
 
 @app.post("/api/de-tai/kiem-tra-trung")
-def api_kiem_tra_trung(body: KiemTraTrungIn):
+def api_kiem_tra_trung(
+    body: KiemTraTrungIn,
+    _user: dict = Depends(auth.yeu_cau_vai_tro("sinh_vien", "giang_vien", "thu_ky_khoa")),
+):
     _dam_bao_csdl()
     kho = db.lay_danh_sach_de_tai_de_so_sanh()
     return trung_de_tai.kiem_tra_tuong_dong(
@@ -173,20 +230,33 @@ def api_kiem_tra_trung(body: KiemTraTrungIn):
 
 
 @app.post("/api/de-tai/dang-ky", status_code=201)
-def api_dang_ky_de_tai(body: DangKyDeTaiIn, x_admin_key: str | None = Header(default=None)):
+def api_dang_ky_de_tai(
+    body: DangKyDeTaiIn,
+    user: dict = Depends(auth.yeu_cau_vai_tro("sinh_vien", "thu_ky_khoa")),
+):
     _dam_bao_csdl()
 
-    # Thứ tự báo lỗi: (1) Pydantic 422 -> (2) SV đã có đề tài -> (3) GVHD không tồn tại -> (4) Trùng đề tài -> (5) Hạn mức GVHD nguyên tử
+    if user["vai_tro"] == "sinh_vien":
+        if body.ma_sv != user["ma_lien_ket"]:
+            raise HTTPException(status_code=403, detail="Sinh viên chỉ được đăng ký đề tài cho chính mình.")
+        if body.duyet_ngoai_le_trung:
+            raise HTTPException(status_code=403, detail="Chỉ Thư ký khoa mới được duyệt ngoại lệ trùng đề tài.")
+        ma_sv_thuc = user["ma_lien_ket"]
+        ho_ten_thuc = body.ho_ten_sv.strip() or user["ho_ten"]
+    else:
+        ma_sv_thuc = body.ma_sv.strip()
+        ho_ten_thuc = body.ho_ten_sv.strip()
+
     with db.ket_noi() as conn:
         sv_ton_tai = conn.execute(
             "SELECT ma_de_tai FROM de_tai WHERE ma_sv = ? AND trang_thai IN ('da_duyet', 'cho_duyet')",
-            (body.ma_sv,),
+            (ma_sv_thuc,),
         ).fetchone()
         if sv_ton_tai:
             raise db.LoiNghiepVu(
                 409,
                 "SV_DA_DANG_KY",
-                f"Sinh viên {body.ma_sv} đã có đề tài đang hoạt động ({sv_ton_tai['ma_de_tai']}).",
+                f"Sinh viên {ma_sv_thuc} đã có đề tài đang hoạt động ({sv_ton_tai['ma_de_tai']}).",
                 {"ma_de_tai_hien_tai": sv_ton_tai["ma_de_tai"]},
             )
         gv_ton_tai = conn.execute("SELECT ma_gv FROM giang_vien WHERE ma_gv = ?", (body.ma_gv,)).fetchone()
@@ -197,10 +267,7 @@ def api_dang_ky_de_tai(body: DangKyDeTaiIn, x_admin_key: str | None = Header(def
     kq_trung = trung_de_tai.kiem_tra_tuong_dong(body.ten_de_tai, body.tom_tat, kho, tu_khoa=body.tu_khoa, top_k=5)
 
     if kq_trung["muc_do"] == "chan":
-        duoc_ngoai_le = False
-        if body.duyet_ngoai_le_trung:
-            _kiem_tra_admin(x_admin_key)
-            duoc_ngoai_le = True
+        duoc_ngoai_le = body.duyet_ngoai_le_trung and user["vai_tro"] == "thu_ky_khoa"
         if not duoc_ngoai_le:
             raise db.LoiNghiepVu(409, "TRUNG_DE_TAI", kq_trung["thong_bao"], kq_trung)
 
@@ -213,40 +280,57 @@ def api_dang_ky_de_tai(body: DangKyDeTaiIn, x_admin_key: str | None = Header(def
         tom_tat=body.tom_tat,
         tu_khoa=body.tu_khoa,
         nganh=body.nganh,
-        ma_sv=body.ma_sv,
-        ho_ten_sv=body.ho_ten_sv,
+        ma_sv=ma_sv_thuc,
+        ho_ten_sv=ho_ten_thuc,
         ma_gv=body.ma_gv,
         trang_thai=trang_thai,
         diem_trung_max=kq_trung["diem_cao_nhat"],
         de_tai_trung_ma=ma_trung,
         ly_do_canh_bao=ly_do,
-        nguoi_thuc_hien=body.ma_sv,
+        nguoi_thuc_hien=user["ten_dang_nhap"],
     )
     ket_qua["kiem_tra_trung"] = kq_trung
     return ket_qua
 
 
+@app.post("/api/de-tai/{ma_de_tai}/duyet")
+def api_duyet_de_tai(
+    ma_de_tai: str,
+    body: DuyetDeTaiIn,
+    user: dict = Depends(auth.yeu_cau_vai_tro("giang_vien", "thu_ky_khoa")),
+):
+    _dam_bao_csdl()
+    ma_gv_kiem_tra = user["ma_lien_ket"] if user["vai_tro"] == "giang_vien" else None
+    return db.duyet_de_tai_trong_kho(
+        ma_de_tai=ma_de_tai,
+        chap_nhan=body.chap_nhan,
+        nguoi_duyet=user["ten_dang_nhap"],
+        ghi_chu=body.ghi_chu,
+        ma_gv_kiem_tra=ma_gv_kiem_tra,
+    )
+
+
 # --- F02: Kiểm tra báo cáo .docx ---
 
 @app.get("/api/bao-cao/mau")
-def danh_sach_bao_cao_mau():
+def api_danh_sach_bao_cao_mau(_user: dict = Depends(auth.nguoi_dung_hien_tai)):
     thu_muc = config.lay_data_dir() / "bao_cao_mau"
     nhan_tep = thu_muc / "nhan_loi.json"
     if nhan_tep.is_file():
         import json
         return json.loads(nhan_tep.read_text(encoding="utf-8"))
-    ds = sorted(p.name for p in thu_muc.glob("*.docx")) if thu_muc.is_dir() else []
-    return {"tong_tep": len(ds), "danh_sach": [{"ten_tep": ten} for ten in ds]}
+    if not thu_muc.is_dir():
+        return {"danh_sach": []}
+    return {"danh_sach": [{"ten_tep": p.name} for p in sorted(thu_muc.glob("*.docx"))]}
 
 
 def _tach_tep_tu_multipart(content_type: str, body: bytes) -> tuple[str, bytes]:
-    raw_msg = f"Content-Type: {content_type}\r\nMIME-Version: 1.0\r\n\r\n".encode("latin-1") + body
+    raw_msg = f"Content-Type: {content_type}\r\nMIME-Version: 1.0\r\n\r\n".encode("latin1") + body
     msg = BytesParser(policy=email_default_policy).parsebytes(raw_msg)
-    if not msg.is_multipart():
-        raise ValueError("Nội dung multipart không hợp lệ.")
     for part in msg.iter_parts():
-        ten = part.get_filename()
-        if ten or part.get_content_disposition() == "form-data":
+        cd = part.get("Content-Disposition", "")
+        if "form-data" in cd:
+            ten = part.get_filename() or ""
             payload = part.get_payload(decode=True)
             if payload is not None and (ten or part.get_param("name", header="content-disposition") == "file"):
                 return ten or "bao_cao.docx", payload
@@ -254,7 +338,10 @@ def _tach_tep_tu_multipart(content_type: str, body: bytes) -> tuple[str, bytes]:
 
 
 @app.post("/api/bao-cao/kiem-tra")
-async def api_kiem_tra_bao_cao(request: Request):
+async def api_kiem_tra_bao_cao(
+    request: Request,
+    _user: dict = Depends(auth.yeu_cau_vai_tro("sinh_vien", "giang_vien", "thu_ky_khoa")),
+):
     content_type = request.headers.get("content-type", "")
     body = await request.body()
     ten_tep = request.headers.get("x-file-name", "bao_cao.docx")
@@ -282,7 +369,10 @@ async def api_kiem_tra_bao_cao(request: Request):
 
 
 @app.post("/api/bao-cao/kiem-tra-mau/{ten_tep}")
-def api_kiem_tra_bao_cao_mau(ten_tep: str):
+def api_kiem_tra_bao_cao_mau(
+    ten_tep: str,
+    _user: dict = Depends(auth.nguoi_dung_hien_tai),
+):
     if "/" in ten_tep or "\\" in ten_tep or ".." in ten_tep or not ten_tep.lower().endswith(".docx"):
         raise HTTPException(status_code=400, detail="Tên tệp báo cáo mẫu không hợp lệ.")
     duong_dan = config.lay_data_dir() / "bao_cao_mau" / ten_tep
@@ -294,39 +384,57 @@ def api_kiem_tra_bao_cao_mau(ten_tep: str):
 # --- F03: RAG hỏi đáp quy định ---
 
 @app.post("/api/rag/hoi")
-def api_rag_hoi(body: HoiRagIn):
+def api_rag_hoi(
+    body: HoiRagIn,
+    _user: dict = Depends(auth.nguoi_dung_hien_tai),
+):
     return rag.hoi_quy_dinh(body.cau_hoi, top_k=body.top_k)
 
 
 # --- F04: Nhắc mốc & Gia hạn ---
 
 @app.get("/api/moc-tien-do")
-def api_moc_tien_do():
+def api_moc_tien_do(_user: dict = Depends(auth.nguoi_dung_hien_tai)):
     _dam_bao_csdl()
     return {"danh_sach": nhac_moc.lay_danh_sach_moc()}
 
 
 @app.post("/api/nhac-moc/chay")
-def api_chay_nhac_moc(body: ChayNhacMocIn, nguoi: str = Depends(_kiem_tra_admin)):
+def api_chay_nhac_moc(
+    body: ChayNhacMocIn,
+    user: dict = Depends(auth.yeu_cau_vai_tro("thu_ky_khoa")),
+):
     _dam_bao_csdl()
     return nhac_moc.chay_nhac_moc(
         ngay_tham_chieu=body.ngay_tham_chieu,
         so_ngay_truoc=body.so_ngay_truoc,
-        nguoi_thuc_hien=nguoi,
+        nguoi_thuc_hien=user["ten_dang_nhap"],
     )
 
 
 @app.get("/api/nhac-moc/lich-su")
-def api_lich_su_nhac_moc(limit: int = 100):
+def api_lich_su_nhac_moc(
+    limit: int = 100,
+    user: dict = Depends(auth.nguoi_dung_hien_tai),
+):
     _dam_bao_csdl()
-    return {"danh_sach": nhac_moc.lay_lich_su_nhac_moc(limit=max(1, min(limit, 500)))}
+    ds = nhac_moc.lay_lich_su_nhac_moc(limit=max(1, min(limit, 500)))
+    if user["vai_tro"] == "sinh_vien":
+        ds = [x for x in ds if x["ma_sv"] == user["ma_lien_ket"]]
+    return {"danh_sach": ds}
 
 
 @app.post("/api/gia-han", status_code=201)
-def api_tao_gia_han(body: TaoGiaHanIn):
+def api_tao_gia_han(
+    body: TaoGiaHanIn,
+    user: dict = Depends(auth.yeu_cau_vai_tro("sinh_vien", "thu_ky_khoa")),
+):
     _dam_bao_csdl()
+    if user["vai_tro"] == "sinh_vien" and body.ma_sv != user["ma_lien_ket"]:
+        raise HTTPException(status_code=403, detail="Sinh viên chỉ được xin gia hạn cho chính mình.")
+    ma_sv_thuc = user["ma_lien_ket"] if user["vai_tro"] == "sinh_vien" else body.ma_sv
     return nhac_moc.tao_yeu_cau_gia_han(
-        ma_sv=body.ma_sv,
+        ma_sv=ma_sv_thuc,
         ma_moc=body.ma_moc,
         so_ngay_xin=body.so_ngay_xin,
         ly_do=body.ly_do,
@@ -334,18 +442,38 @@ def api_tao_gia_han(body: TaoGiaHanIn):
 
 
 @app.get("/api/gia-han")
-def api_danh_sach_gia_han(trang_thai: str | None = None):
+def api_danh_sach_gia_han(
+    trang_thai: str | None = None,
+    user: dict = Depends(auth.nguoi_dung_hien_tai),
+):
     _dam_bao_csdl()
-    return {"danh_sach": nhac_moc.lay_hang_doi_gia_han(trang_thai=trang_thai)}
+    ds = nhac_moc.lay_hang_doi_gia_han(trang_thai=trang_thai)
+    if user["vai_tro"] == "sinh_vien":
+        ds = [x for x in ds if x["ma_sv"] == user["ma_lien_ket"]]
+    elif user["vai_tro"] == "giang_vien":
+        with db.ket_noi() as conn:
+            sv_hd = {
+                r[0]
+                for r in conn.execute(
+                    "SELECT ma_sv FROM de_tai WHERE ma_gv = ?",
+                    (user["ma_lien_ket"],),
+                ).fetchall()
+            }
+        ds = [x for x in ds if x["ma_sv"] in sv_hd]
+    return {"danh_sach": ds}
 
 
 @app.post("/api/gia-han/{yeu_cau_id}/duyet")
-def api_duyet_gia_han(yeu_cau_id: int, body: DuyetGiaHanIn, _admin: str = Depends(_kiem_tra_admin)):
+def api_duyet_gia_han(
+    yeu_cau_id: int,
+    body: DuyetGiaHanIn,
+    user: dict = Depends(auth.yeu_cau_vai_tro("thu_ky_khoa")),
+):
     _dam_bao_csdl()
     return nhac_moc.duyet_yeu_cau_gia_han(
         yeu_cau_id=yeu_cau_id,
         chap_nhan=body.chap_nhan,
-        nguoi_duyet=body.nguoi_duyet,
+        nguoi_duyet=user["ten_dang_nhap"],
         ghi_chu=body.ghi_chu,
     )
 
@@ -353,13 +481,13 @@ def api_duyet_gia_han(yeu_cau_id: int, body: DuyetGiaHanIn, _admin: str = Depend
 # --- F05: Thống kê & Biểu đồ ---
 
 @app.get("/api/thong-ke/tong-quan")
-def api_thong_ke_tong_quan():
+def api_thong_ke_tong_quan(_user: dict = Depends(auth.nguoi_dung_hien_tai)):
     _dam_bao_csdl()
     return thong_ke.thong_ke_tong_quan()
 
 
 @app.get("/api/thong-ke/bieu-do/{loai}")
-def api_bieu_do(loai: str):
+def api_bieu_do(loai: str, _user: dict = Depends(auth.nguoi_dung_hien_tai)):
     _dam_bao_csdl()
     png_bytes = thong_ke.ve_bieu_do(loai)
     return Response(content=png_bytes, media_type="image/png")
@@ -368,33 +496,56 @@ def api_bieu_do(loai: str):
 # --- F06 (M8): Agent có cổng xác nhận & Nhật ký ---
 
 @app.post("/api/agent/nhiem-vu")
-def api_agent_nhiem_vu(body: NhiemVuAgentIn):
+def api_agent_nhiem_vu(
+    body: NhiemVuAgentIn,
+    user: dict = Depends(auth.nguoi_dung_hien_tai),
+):
     _dam_bao_csdl()
+    nguoi_yeu_cau = user["ma_lien_ket"] if user["vai_tro"] in ("sinh_vien", "giang_vien") else user["ten_dang_nhap"]
+    if user["vai_tro"] == "sinh_vien" and body.tham_so_goi_y:
+        ma_ts = body.tham_so_goi_y.get("ma_sv")
+        if ma_ts and ma_ts != user["ma_lien_ket"]:
+            raise HTTPException(status_code=403, detail="Sinh viên không được đề xuất thao tác cho người khác.")
+    if user["vai_tro"] in ("chu_tich_hd", "giang_vien") and any(
+        k in body.yeu_cau.lower() for k in ("gia hạn", "nhắc mốc", "đăng ký")
+    ):
+        raise HTTPException(status_code=403, detail=f"Vai trò '{user['vai_tro']}' chỉ được dùng Agent để tra cứu đọc.")
+
     return agent.chay_nhiem_vu(
         yeu_cau=body.yeu_cau,
-        nguoi_yeu_cau=body.nguoi_yeu_cau,
+        nguoi_yeu_cau=nguoi_yeu_cau,
         tham_so_goi_y=body.tham_so_goi_y,
     )
 
 
 @app.get("/api/agent/de-xuat")
-def api_agent_de_xuat():
+def api_agent_de_xuat(user: dict = Depends(auth.nguoi_dung_hien_tai)):
     _dam_bao_csdl()
-    return {"danh_sach": agent.lay_danh_sach_de_xuat()}
+    ds = agent.lay_danh_sach_de_xuat()
+    if user["vai_tro"] == "sinh_vien":
+        ds = [d for d in ds if d["nguoi_yeu_cau"] == user["ma_lien_ket"]]
+    return {"danh_sach": ds}
 
 
 @app.post("/api/agent/xac-nhan/{ma_xac_nhan}")
-def api_agent_xac_nhan(ma_xac_nhan: str, body: XacNhanAgentIn, _admin: str = Depends(_kiem_tra_admin)):
+def api_agent_xac_nhan(
+    ma_xac_nhan: str,
+    body: XacNhanAgentIn,
+    user: dict = Depends(auth.yeu_cau_vai_tro("thu_ky_khoa")),
+):
     _dam_bao_csdl()
     return agent.xac_nhan_de_xuat(
         ma_xac_nhan=ma_xac_nhan,
         chap_nhan=body.chap_nhan,
-        nguoi_xac_nhan=body.nguoi_xac_nhan,
+        nguoi_xac_nhan=user["ten_dang_nhap"],
     )
 
 
 @app.get("/api/nhat-ky")
-def api_nhat_ky(limit: int = 50):
+def api_nhat_ky(
+    limit: int = 50,
+    _user: dict = Depends(auth.yeu_cau_vai_tro("thu_ky_khoa", "chu_tich_hd")),
+):
     _dam_bao_csdl()
     with db.ket_noi() as conn:
         rows = conn.execute(

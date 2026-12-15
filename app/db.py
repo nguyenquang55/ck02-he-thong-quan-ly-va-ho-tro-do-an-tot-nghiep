@@ -126,6 +126,25 @@ CREATE TABLE IF NOT EXISTS nhat_ky_he_thong (
     doi_tuong TEXT NOT NULL,
     chi_tiet_json TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS tai_khoan (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ten_dang_nhap TEXT UNIQUE NOT NULL,
+    mat_khau_hash TEXT NOT NULL,
+    ho_ten TEXT NOT NULL,
+    vai_tro TEXT NOT NULL CHECK (vai_tro IN ('sinh_vien', 'giang_vien', 'thu_ky_khoa', 'chu_tich_hd')),
+    ma_lien_ket TEXT NOT NULL DEFAULT '',
+    trang_thai TEXT NOT NULL DEFAULT 'hoat_dong' CHECK (trang_thai IN ('hoat_dong', 'khoa')),
+    ngay_tao TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS phien_dang_nhap (
+    token_hash TEXT PRIMARY KEY,
+    tai_khoan_id INTEGER NOT NULL REFERENCES tai_khoan(id) ON DELETE CASCADE,
+    het_han_luc TEXT NOT NULL,
+    da_thu_hoi INTEGER NOT NULL DEFAULT 0 CHECK (da_thu_hoi IN (0, 1)),
+    tao_luc TEXT NOT NULL
+);
 """
 
 
@@ -271,6 +290,21 @@ def nap_du_lieu_mau_neu_trong(db_path: str | None = None, data_dir: Path | None 
                         (
                             row["ma_sv"], row["ma_de_tai"], row["ma_moc"],
                             row["trang_thai"], row.get("ngay_nop", ""), row.get("ghi_chu", ""),
+                        ),
+                    )
+
+        tk_csv = thu_muc / "tai_khoan.csv"
+        if tk_csv.is_file():
+            with open(tk_csv, encoding="utf-8") as f:
+                for row in csv.DictReader(f):
+                    conn.execute(
+                        "INSERT OR IGNORE INTO tai_khoan "
+                        "(ten_dang_nhap, mat_khau_hash, ho_ten, vai_tro, ma_lien_ket, trang_thai, ngay_tao) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            row["ten_dang_nhap"], row["mat_khau_hash"], row["ho_ten"],
+                            row["vai_tro"], row["ma_lien_ket"], row.get("trang_thai", "hoat_dong"),
+                            row.get("ngay_tao", "2026-03-01T08:00:00Z"),
                         ),
                     )
 
@@ -428,3 +462,55 @@ def dang_ky_de_tai_nguyen_tu(
             conn.close()
 
     raise LoiNghiepVu(503, "CSDL_BAN", "Cơ sở dữ liệu đang bận, vui lòng thử lại.")
+
+
+def duyet_de_tai_trong_kho(
+    ma_de_tai: str,
+    chap_nhan: bool,
+    nguoi_duyet: str,
+    ghi_chu: str = "",
+    ma_gv_kiem_tra: str | None = None,
+    db_path: str | None = None,
+) -> dict:
+    """Phê duyệt hoặc từ chối đề tài đang ở trạng thái cho_duyet (GVHD phụ trách hoặc Thư ký khoa)."""
+    ma_dt = ma_de_tai.strip().upper()
+    trang_thai_moi = "da_duyet" if chap_nhan else "tu_choi"
+    with ket_noi(db_path) as conn:
+        row = conn.execute(
+            "SELECT ma_de_tai, ma_sv, ma_gv, trang_thai FROM de_tai WHERE ma_de_tai = ?",
+            (ma_dt,),
+        ).fetchone()
+        if row is None:
+            raise LoiNghiepVu(404, "KHONG_TIM_THAY_DE_TAI", f"Không tìm thấy đề tài {ma_dt}.")
+        if ma_gv_kiem_tra and row["ma_gv"] != ma_gv_kiem_tra:
+            raise LoiNghiepVu(403, "KHONG_CO_QUYEN", f"Giảng viên {ma_gv_kiem_tra} không phụ trách đề tài {ma_dt}.")
+        if row["trang_thai"] != "cho_duyet":
+            raise LoiNghiepVu(409, "DA_XU_LY", f"Đề tài {ma_dt} đang ở trạng thái '{row['trang_thai']}', không thể duyệt lại.")
+
+        conn.execute("UPDATE de_tai SET trang_thai = ? WHERE ma_de_tai = ?", (trang_thai_moi, ma_dt))
+        if not chap_nhan:
+            conn.execute(
+                "UPDATE giang_vien SET so_sv_hien_tai = MAX(0, so_sv_hien_tai - 1) WHERE ma_gv = ?",
+                (row["ma_gv"],),
+            )
+        else:
+            ngay_m = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+            conn.execute(
+                "UPDATE nop_bai SET trang_thai = 'da_nop', ngay_nop = ? "
+                "WHERE ma_de_tai = ? AND ma_moc = 'M1' AND trang_thai = 'chua_nop'",
+                (ngay_m, ma_dt),
+            )
+
+        ghi_nhat_ky(
+            nguoi_duyet,
+            "duyet_de_tai",
+            ma_dt,
+            {"chap_nhan": chap_nhan, "trang_thai_moi": trang_thai_moi, "ghi_chu": ghi_chu},
+            conn=conn,
+        )
+    return {
+        "ma_de_tai": ma_dt,
+        "trang_thai": trang_thai_moi,
+        "nguoi_duyet": nguoi_duyet,
+        "ghi_chu": ghi_chu,
+    }

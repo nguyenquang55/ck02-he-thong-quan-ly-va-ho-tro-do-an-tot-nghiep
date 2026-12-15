@@ -32,8 +32,13 @@ LLM_MODE = os.getenv("LLM_MODE", "auto")            # auto | ollama | offline
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 MO_HINH_SINH = os.getenv("MO_HINH_SINH", "qwen2.5:3b")
 MO_HINH_NHUNG = os.getenv("MO_HINH_NHUNG", "bge-m3")
+AUTH_MODE = os.getenv("AUTH_MODE", "session")        # session | header
 ADMIN_KEY = os.getenv("ADMIN_KEY", "")
-ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
+ADMIN_GROUP = os.getenv("ADMIN_GROUP", "thu_ky_khoa")
+SESSION_SECRET = os.getenv("SESSION_SECRET", "ck02-dev-secret-doi-khi-trien-khai")
+SESSION_TTL_HOURS = int(os.getenv("SESSION_TTL_HOURS", "12"))
+COOKIE_NAME = "ck02_session"
+ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:8000,http://localhost:8000").split(",") if o.strip()]
 
 # Ngưỡng nghiệp vụ mặc định (F01 & F03)
 NGUONG_CANH_BAO_TRUNG = float(os.getenv("NGUONG_CANH_BAO_TRUNG", "0.55"))
@@ -57,3 +62,11 @@ def lay_db_path() -> str:
 
 def lay_admin_key() -> str:
     return os.getenv("ADMIN_KEY", ADMIN_KEY)
+
+
+def lay_auth_mode() -> str:
+    return os.getenv("AUTH_MODE", AUTH_MODE)
+
+
+def lay_session_secret() -> str:
+    return os.getenv("SESSION_SECRET", SESSION_SECRET)

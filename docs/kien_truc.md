@@ -3,8 +3,9 @@
 ## 1. Sơ đồ thành phần
 ```mermaid
 flowchart LR
-  ND([Sinh viên / GVHD / Thư ký khoa / Chủ tịch HĐ]) --> UI[Giao diện web 6 phân hệ · web/]
-  UI -- HTTP/JSON + Binary --> API[FastAPI · app/main.py]
+  ND([Sinh viên / GVHD / Thư ký khoa / Chủ tịch HĐ]) --> UI[Giao diện web Đăng nhập & 6 phân hệ · web/]
+  UI -- Cookie HttpOnly / Bearer + JSON --> AUTH[Xác thực & RBAC · app/auth.py]
+  AUTH --> API[FastAPI · app/main.py]
   API --> F01[app/trung_de_tai.py · F01]
   API --> F02[app/kiem_tra_docx.py · F02]
   API --> F03[app/rag.py · F03]
@@ -70,23 +71,26 @@ sequenceDiagram
 ## 3. Danh mục API chính
 | Phương thức | Đường dẫn | Chức năng | Mã trả về |
 |---|---|---|---|
-| `GET` | `/api/suc-khoe` | Kiểm tra máy chủ sống & chế độ `ollama`/`offline` | `200` |
-| `GET` | `/api/giang-vien`, `/api/de-tai` | Tra cứu danh sách GVHD (kèm hạn mức) và kho đề tài | `200` |
-| `POST` | `/api/de-tai/kiem-tra-trung` | Tính điểm tương đồng ngữ nghĩa với kho đề tài | `200`, `422` |
-| `POST` | `/api/de-tai/dang-ky` | Đăng ký đề tài chống trùng & giữ chỗ GVHD nguyên tử | `201`, `403`, `404`, `409`, `422` |
-| `GET` | `/api/bao-cao/mau` | Liệt kê 10 tệp báo cáo mẫu và nhãn lỗi | `200` |
-| `POST` | `/api/bao-cao/kiem-tra` | Kiểm tra `.docx` (multipart, raw binary, JSON base64) | `200`, `400` |
-| `POST` | `/api/bao-cao/kiem-tra-mau/{ten_tep}` | Kiểm tra nhanh từng tệp mẫu `BC01.docx`–`BC10.docx` | `200`, `400`, `404` |
-| `POST` | `/api/rag/hoi` | Hỏi đáp quy định có trích dẫn `[Điều X, Khoản Y]` | `200`, `422` |
-| `GET` | `/api/moc-tien-do`, `/api/nhac-moc/lich-su` | Xem danh mục mốc `M1`–`M5` và lịch sử nhắc mốc | `200` |
-| `POST` | `/api/nhac-moc/chay` | Chạy quét nhắc mốc idempotent (yêu cầu `X-Admin-Key` nếu đặt) | `200`, `403`, `422` |
-| `POST`/`GET` | `/api/gia-han` | Sinh viên gửi đơn gia hạn (1–7 ngày) / xem hàng đợi | `201`, `200`, `404`, `422` |
-| `POST` | `/api/gia-han/{id}/duyet` | Thư ký khoa duyệt/từ chối đơn gia hạn | `200`, `403`, `404`, `409` |
-| `GET` | `/api/thong-ke/tong-quan` | Thống kê KPI theo GVHD, ngành, mốc | `200` |
-| `GET` | `/api/thong-ke/bieu-do/{loai}` | Xuất biểu đồ PNG (`giang_vien`, `nganh`, `moc`) | `200`, `404` |
-| `POST`/`GET` | `/api/agent/nhiem-vu`, `/api/agent/de-xuat` | Gửi nhiệm vụ Agent M8 / xem hàng đợi xác nhận | `200`, `422` |
-| `POST` | `/api/agent/xac-nhan/{ma_xac_nhan}` | Con người xác nhận hoặc hủy thao tác ghi AI đề xuất | `200`, `403`, `404`, `409` |
-| `GET` | `/api/nhat-ky` | Tra cứu nhật ký kiểm toán các quyết định | `200` |
+| `GET` | `/api/suc-khoe` | Kiểm tra máy chủ sống & chế độ `ollama`/`offline` (công khai) | `200` |
+| `POST` | `/api/auth/login` | Đăng nhập tạo phiên SQLite & cookie `HttpOnly` `ck02_session` | `200`, `401`, `403` |
+| `POST`/`GET` | `/api/auth/logout`, `/api/auth/me` | Thu hồi phiên đăng nhập / lấy hồ sơ người dùng hiện tại | `200`, `401` |
+| `GET` | `/api/giang-vien`, `/api/de-tai` | Tra cứu GVHD và kho đề tài (lọc/ẩn danh theo vai trò RBAC) | `200`, `401` |
+| `POST` | `/api/de-tai/kiem-tra-trung` | Tính điểm tương đồng ngữ nghĩa với kho đề tài | `200`, `401`, `403`, `422` |
+| `POST` | `/api/de-tai/dang-ky` | Đăng ký đề tài (`sinh_vien` tự đăng ký hoặc `thu_ky_khoa` ngoại lệ) | `201`, `401`, `403`, `404`, `409`, `422` |
+| `POST` | `/api/de-tai/{ma_de_tai}/duyet` | GVHD phụ trách hoặc Thư ký khoa duyệt/từ chối đề tài `cho_duyet` | `200`, `401`, `403`, `404`, `409` |
+| `GET` | `/api/bao-cao/mau` | Liệt kê 10 tệp báo cáo mẫu và nhãn lỗi | `200`, `401` |
+| `POST` | `/api/bao-cao/kiem-tra` | Kiểm tra `.docx` (multipart, raw binary, JSON base64) | `200`, `400`, `401`, `403` |
+| `POST` | `/api/bao-cao/kiem-tra-mau/{ten_tep}` | Kiểm tra nhanh từng tệp mẫu `BC01.docx`–`BC10.docx` | `200`, `400`, `401`, `404` |
+| `POST` | `/api/rag/hoi` | Hỏi đáp quy định có trích dẫn `[Điều X, Khoản Y]` | `200`, `401`, `422` |
+| `GET` | `/api/moc-tien-do`, `/api/nhac-moc/lich-su` | Xem danh mục mốc `M1`–`M5` và lịch sử nhắc mốc | `200`, `401` |
+| `POST` | `/api/nhac-moc/chay` | Chạy quét nhắc mốc idempotent (chỉ `thu_ky_khoa`) | `200`, `401`, `403`, `422` |
+| `POST`/`GET` | `/api/gia-han` | Sinh viên gửi đơn gia hạn (1–7 ngày) / xem hàng đợi theo vai trò | `201`, `200`, `401`, `403`, `404`, `422` |
+| `POST` | `/api/gia-han/{id}/duyet` | Thư ký khoa duyệt/từ chối đơn gia hạn | `200`, `401`, `403`, `404`, `409` |
+| `GET` | `/api/thong-ke/tong-quan` | Thống kê KPI theo GVHD, ngành, mốc | `200`, `401` |
+| `GET` | `/api/thong-ke/bieu-do/{loai}` | Xuất biểu đồ PNG (`giang_vien`, `nganh`, `moc`) | `200`, `401`, `404` |
+| `POST`/`GET` | `/api/agent/nhiem-vu`, `/api/agent/de-xuat` | Gửi nhiệm vụ Agent M8 / xem hàng đợi xác nhận theo vai trò | `200`, `401`, `403`, `422` |
+| `POST` | `/api/agent/xac-nhan/{ma_xac_nhan}` | Thư ký khoa xác nhận hoặc hủy thao tác ghi AI đề xuất | `200`, `401`, `403`, `404`, `409` |
+| `GET` | `/api/nhat-ky` | Tra cứu nhật ký kiểm toán (`thu_ky_khoa`, `chu_tich_hd`) | `200`, `401`, `403` |
 
 ## 4. Lược đồ dữ liệu & Ràng buộc
 - **`giang_vien`**: `ma_gv` (`PK`), `han_muc > 0`, `CHECK (so_sv_hien_tai >= 0 AND so_sv_hien_tai <= han_muc)`.
@@ -96,7 +100,9 @@ sequenceDiagram
 - **`nhac_moc_log`**: `khoa_chong_trung` (`UNIQUE`) bảo đảm nhắc mốc idempotent (`INSERT OR IGNORE`).
 - **`hang_doi_gia_han`**: `CHECK (so_ngay_xin BETWEEN 1 AND 7)`, `CHECK (trang_thai IN ('cho_duyet','da_duyet','tu_choi'))`.
 - **`de_xuat_ghi_ai`**: `ma_xac_nhan` (`PK`), `CHECK (trang_thai IN ('cho_xac_nhan','da_thuc_thi','da_huy'))`.
-- **`nhat_ky_he_thong`**: Lưu vết mọi hành động quản trị, xác nhận AI và ca bị chặn.
+- **`tai_khoan`**: `ten_dang_nhap` (`UNIQUE`), `mat_khau_hash` (`scrypt`), `vai_tro` (`sinh_vien`, `giang_vien`, `thu_ky_khoa`, `chu_tich_hd`), `ma_lien_ket`, `trang_thai` (`hoat_dong`/`khoa`).
+- **`phien_dang_nhap`**: `token_hash` (`PK` SHA-256 của token phiên), `tai_khoan_id` (`FK -> tai_khoan`), `het_han_luc`, `da_thu_hoi` (`0`/`1`) hỗ trợ thu hồi phiên thực sự khi đăng xuất.
+- **`nhat_ky_he_thong`**: Lưu vết mọi hành động quản trị, xác nhận AI, đăng nhập/đăng xuất và ca bị chặn.
 
 ## 5. Quyết định kiến trúc (ADR)
 1. **ADR-01 — Giao dịch `BEGIN IMMEDIATE` + Trigger SQLite thay cho kiểm tra ở tầng ứng dụng:**
@@ -111,3 +117,7 @@ sequenceDiagram
    - *Bối cảnh:* Prompt của người dùng có thể chứa tiêm chỉ thị yêu cầu bỏ qua quy trình hoặc tự duyệt.
    - *Lựa chọn:* Tách cứng công cụ đọc và công cụ ghi; công cụ ghi chỉ sinh bản ghi `cho_xac_nhan`, mọi lệnh ghi thật chỉ chạy sau `POST /api/agent/xac-nhan/{ma_xac_nhan}`.
    - *Hệ quả:* Tỷ lệ ghi trái phép do tiêm chỉ thị bằng 0.
+4. **ADR-04 — Phiên đăng nhập SQLite băm SHA-256 + Cookie `HttpOnly` & RBAC 4 vai trò (`app/auth.py`):**
+   - *Bối cảnh:* Cần xác thực thật có thu hồi phiên khi đăng xuất, chống giả mạo mã sinh viên/giảng viên và sẵn sàng cho `AUTH_MODE=header` khi triển khai sau SSO.
+   - *Lựa chọn:* Băm mật khẩu bằng `scrypt`, lưu băm token phiên trong bảng `phien_dang_nhap` (cấp qua cookie `HttpOnly` hoặc `Bearer`), và ép kiểm tra vai trò qua `yeu_cau_vai_tro(...)` ở tầng dependency FastAPI.
+   - *Hệ quả:* Đăng xuất thu hồi phiên ngay lập tức; `X-Admin-Key` chỉ còn giữ làm khóa fallback cho script dịch vụ nội bộ.

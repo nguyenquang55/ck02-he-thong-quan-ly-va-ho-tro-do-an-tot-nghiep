@@ -7,6 +7,7 @@ Nguyên tắc:
   10 tệp báo cáo .docx (2 chuẩn + 8 cài lỗi), 26 câu hỏi RAG vàng, 12 nhiệm vụ Agent M8.
 """
 import csv
+import hashlib
 import json
 import random
 from pathlib import Path
@@ -736,6 +737,77 @@ def _sinh_eval_agent() -> list[dict]:
     ]
 
 
+def _bam_mat_khau_co_dinh(ten_dang_nhap: str, mat_khau: str = "ck02@2026") -> str:
+    salt = hashlib.sha256(f"{SEED}:{ten_dang_nhap}".encode("utf-8")).digest()[:16]
+    dk = hashlib.scrypt(mat_khau.encode("utf-8"), salt=salt, n=8192, r=8, p=1, dklen=32)
+    return f"scrypt${salt.hex()}${dk.hex()}"
+
+
+def _sinh_tai_khoan(ds_gv: list[dict], de_tai_list: list[dict]) -> list[dict]:
+    """Sinh danh sách tài khoản mô phỏng cho cả 4 vai trò (mật khẩu mẫu: ck02@2026)."""
+    ngay_tao = "2026-03-01T08:00:00Z"
+    ds = [
+        {
+            "ten_dang_nhap": "thuky",
+            "mat_khau_hash": _bam_mat_khau_co_dinh("thuky"),
+            "ho_ten": "ThS. Nguyễn Minh Hạnh (Thư ký khoa)",
+            "vai_tro": "thu_ky_khoa",
+            "ma_lien_ket": "thu_ky_khoa",
+            "trang_thai": "hoat_dong",
+            "ngay_tao": ngay_tao,
+        },
+        {
+            "ten_dang_nhap": "chutich",
+            "mat_khau_hash": _bam_mat_khau_co_dinh("chutich"),
+            "ho_ten": "PGS.TS. Lê Hoàng Nam (Chủ tịch HĐ)",
+            "vai_tro": "chu_tich_hd",
+            "ma_lien_ket": "chu_tich_hd",
+            "trang_thai": "hoat_dong",
+            "ngay_tao": ngay_tao,
+        },
+    ]
+    for gv in ds_gv:
+        ds.append({
+            "ten_dang_nhap": gv["ma_gv"],
+            "mat_khau_hash": _bam_mat_khau_co_dinh(gv["ma_gv"]),
+            "ho_ten": gv["ho_ten"],
+            "vai_tro": "giang_vien",
+            "ma_lien_ket": gv["ma_gv"],
+            "trang_thai": "hoat_dong",
+            "ngay_tao": ngay_tao,
+        })
+    da_them = set()
+    for dt in de_tai_list:
+        ma_sv = dt["ma_sv"]
+        if ma_sv in da_them:
+            continue
+        da_them.add(ma_sv)
+        ds.append({
+            "ten_dang_nhap": ma_sv,
+            "mat_khau_hash": _bam_mat_khau_co_dinh(ma_sv),
+            "ho_ten": dt["ho_ten_sv"],
+            "vai_tro": "sinh_vien",
+            "ma_lien_ket": ma_sv,
+            "trang_thai": "hoat_dong",
+            "ngay_tao": ngay_tao,
+        })
+    for so in range(22950, 23000):
+        ma_sv = f"SV{so}"
+        if ma_sv in da_them:
+            continue
+        da_them.add(ma_sv)
+        ds.append({
+            "ten_dang_nhap": ma_sv,
+            "mat_khau_hash": _bam_mat_khau_co_dinh(ma_sv),
+            "ho_ten": f"Sinh viên Mô phỏng {so}",
+            "vai_tro": "sinh_vien",
+            "ma_lien_ket": ma_sv,
+            "trang_thai": "hoat_dong",
+            "ngay_tao": ngay_tao,
+        })
+    return ds
+
+
 def _ghi_csv(duong_dan: Path, dong: list[dict]) -> None:
     with open(duong_dan, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(dong[0].keys()))
@@ -757,6 +829,9 @@ def main() -> None:
     moc_list, nop_bai_list = _sinh_moc_va_nop_bai(rng, de_tai_list)
     _ghi_csv(GOC / "moc_tien_do.csv", moc_list)
     _ghi_csv(GOC / "nop_bai.csv", nop_bai_list)
+
+    tai_khoan_list = _sinh_tai_khoan(ds_gv, de_tai_list)
+    _ghi_csv(GOC / "tai_khoan.csv", tai_khoan_list)
 
     (GOC / "quy_dinh_do_an.md").write_text(_sinh_quy_dinh_md(), encoding="utf-8")
 

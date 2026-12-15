@@ -49,14 +49,25 @@ body {
 .subtitle { margin: 2px 0 0; font-size: 0.82rem; color: #94a3b8; }
 
 .status-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.admin-input-wrap { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: #cbd5e1; }
-.admin-input-wrap input {
-  background: #1e293b;
-  color: #fff;
-  border: 1px solid #334155;
-  border-radius: 6px;
-  padding: 5px 8px;
-  width: 130px;
+.user-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pill-user { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; }
+
+.auth-wrap {
+  max-width: 560px;
+  margin: 36px auto;
+  padding: 0 16px;
+}
+.auth-card { padding: 22px; }
+.demo-accounts {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.demo-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 8px;
 }
 
 .tabbar {
@@ -221,4 +232,5 @@ th { background: #f8fafc; position: sticky; top: 0; font-weight: 700; color: var
 .result-ok { border-color: #86efac; background: #f0fdf4; }
 .result-warn { border-color: #fcd34d; background: #fffbeb; }
 .result-err { border-color: #fca5a5; background: #fef2f2; }
-.hidden { display: none; }
+.hidden { display: none !important; }
+input[readonly] { background: #f1f5f9; color: var(--muted); cursor: not-allowed; }

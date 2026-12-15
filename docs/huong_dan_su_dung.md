@@ -2,7 +2,13 @@
 
 Khởi chạy máy chủ bằng lệnh `uvicorn app.main:app --reload` và mở trình duyệt tại `http://localhost:8000/` (tài liệu OpenAPI tương tác tại `http://localhost:8000/docs`).
 
-> Lưu ý cho Thư ký khoa / Quản trị viên: Nếu máy chủ có đặt `ADMIN_KEY` trong `.env`, hãy nhập khóa vào ô **Admin Key** ở góc trên bên phải thanh tiêu đề trước khi thực hiện thao tác duyệt gia hạn, chạy nhắc mốc hoặc xác nhận đề xuất Agent M8.
+## 0. Đăng nhập, Đăng xuất & Phân quyền theo vai trò
+- Khi truy cập hệ thống lần đầu (hoặc sau khi đăng xuất), màn hình **Đăng nhập Hệ thống CK02** sẽ hiển thị với 5 nút chọn nhanh `[MÔ PHỎNG]` (mật khẩu chung `ck02@2026`):
+  - **Sinh viên** (`SV22001`, `SV22999`): mã sinh viên tự khóa theo tài khoản, chỉ đăng ký/xin gia hạn cho chính mình và xem dữ liệu đã ẩn danh SV khác.
+  - **Giảng viên hướng dẫn** (`GV01`–`GV25`, VD `GV03`): xem danh sách đề tài/đơn gia hạn thuộc sinh viên mình phụ trách và duyệt đề tài `cho_duyet` của mình.
+  - **Thư ký khoa** (`thuky`): quản trị toàn bộ đề tài, chạy nhắc mốc, duyệt hàng đợi gia hạn, xác nhận cổng Agent M8 và xem nhật ký kiểm toán.
+  - **Chủ tịch hội đồng** (`chutich`): xem thống kê tiến độ, biểu đồ, danh sách đề tài và nhật ký kiểm toán (chế độ chỉ đọc).
+- Để kết thúc phiên làm việc, bấm nút **Đăng xuất** ở góc trên bên phải thanh tiêu đề; phiên trong CSDL bị thu hồi ngay lập tức.
 
 ---
 

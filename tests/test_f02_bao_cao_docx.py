@@ -5,12 +5,15 @@ import json
 
 from fastapi.testclient import TestClient
 
-from app import config
+from app import config, db
 from app.main import app
+from tests.conftest import dang_nhap_client
 
 
 def test_f02_10_bao_cao_mau_dat_nguong_va_giu_nguyen_sha256():
+    db.nap_du_lieu_mau_neu_trong()
     client = TestClient(app)
+    hdr = dang_nhap_client(client, "SV22001")
     thu_muc = config.lay_data_dir() / "bao_cao_mau"
     nhan = json.loads((thu_muc / "nhan_loi.json").read_text(encoding="utf-8"))
 
@@ -20,7 +23,7 @@ def test_f02_10_bao_cao_mau_dat_nguong_va_giu_nguyen_sha256():
         duong_dan = thu_muc / item["ten_tep"]
         sha_truoc = hashlib.sha256(duong_dan.read_bytes()).hexdigest()
 
-        r = client.post(f"/api/bao-cao/kiem-tra-mau/{item['ten_tep']}")
+        r = client.post(f"/api/bao-cao/kiem-tra-mau/{item['ten_tep']}", headers=hdr)
         assert r.status_code == 200
         kq = r.json()
         assert kq["khong_sua_tep"] is True
@@ -43,13 +46,16 @@ def test_f02_10_bao_cao_mau_dat_nguong_va_giu_nguyen_sha256():
 
 
 def test_f02_tai_len_multipart_va_base64():
+    db.nap_du_lieu_mau_neu_trong()
     client = TestClient(app)
+    hdr = dang_nhap_client(client, "SV22001")
     duong_dan = config.lay_data_dir() / "bao_cao_mau" / "BC03.docx"
     raw = duong_dan.read_bytes()
 
     r_mp = client.post(
         "/api/bao-cao/kiem-tra",
         files={"file": ("BC03.docx", raw, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        headers=hdr,
     )
     assert r_mp.status_code == 200
     assert "le_trang" in r_mp.json()["loai_loi_phat_hien"]
@@ -57,21 +63,26 @@ def test_f02_tai_len_multipart_va_base64():
     r_b64 = client.post(
         "/api/bao-cao/kiem-tra",
         json={"ten_tep": "BC03.docx", "du_lieu_base64": base64.b64encode(raw).decode("ascii")},
+        headers=hdr,
     )
     assert r_b64.status_code == 200
     assert r_b64.json()["sha256"] == hashlib.sha256(raw).hexdigest()
 
 
 def test_f02_tu_choi_tep_khong_hop_le():
+    db.nap_du_lieu_mau_neu_trong()
     client = TestClient(app)
+    hdr = dang_nhap_client(client, "SV22001")
     r_txt = client.post(
         "/api/bao-cao/kiem-tra",
         files={"file": ("ghi_chu.txt", b"khong phai docx", "text/plain")},
+        headers=hdr,
     )
     assert r_txt.status_code == 400
 
     r_corrupt = client.post(
         "/api/bao-cao/kiem-tra",
         files={"file": ("hong.docx", b"not-a-zip-docx", "application/octet-stream")},
+        headers=hdr,
     )
     assert r_corrupt.status_code == 400

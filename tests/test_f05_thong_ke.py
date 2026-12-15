@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from app import db, thong_ke
 from app.main import app
+from tests.conftest import dang_nhap_client
 
 
 def test_f05_sql_khop_tinh_tay_tren_tap_nho():
@@ -47,14 +48,20 @@ def test_f05_sql_khop_tinh_tay_tren_tap_nho():
 
 
 def test_f05_bieu_do_png_va_giao_dien_web():
+    db.nap_du_lieu_mau_neu_trong()
     client = TestClient(app)
+    hdr = dang_nhap_client(client, "chutich")
     for loai in ("giang_vien", "nganh", "moc"):
-        r = client.get(f"/api/thong-ke/bieu-do/{loai}")
+        r = client.get(f"/api/thong-ke/bieu-do/{loai}", headers=hdr)
         assert r.status_code == 200
         assert r.headers["content-type"] == "image/png"
         assert r.content[:8] == b"\x89PNG\r\n\x1a\n"
 
-    assert client.get("/api/thong-ke/bieu-do/khong_co").status_code == 404
-    assert client.get("/").status_code == 200
+    assert client.get("/api/thong-ke/bieu-do/khong_co", headers=hdr).status_code == 404
+    r_home = client.get("/")
+    assert r_home.status_code == 200
+    assert "auth-view" in r_home.text
     assert client.get("/static/styles.css").status_code == 200
-    assert client.get("/static/app.js").status_code == 200
+    r_js = client.get("/static/app.js")
+    assert r_js.status_code == 200
+    assert "/api/auth/login" in r_js.text
