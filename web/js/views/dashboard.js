@@ -1,11 +1,41 @@
 /**
  * Thesis Management Dashboard View: 3-tier KPI Cards, Charts & CSV Export.
  */
-import { $, $$, apiFetch, esc } from "../api.js";
+import { $, $$, apiFetch, apiFetchBlob, esc } from "../api.js";
 import { ICONS } from "../icons.js";
 import { showToast, withLoading } from "../ui.js";
 
 let currentChart = "giang_vien";
+let lastChartObjectUrl = "";
+
+async function taiAnhBieuDo() {
+  const img = $("#chart-img");
+  if (!img) return;
+  const dot = $("#filter-dot-tk")?.value || "";
+  const qs = new URLSearchParams({ t: String(Date.now()) });
+  if (dot) qs.set("dot", dot);
+  try {
+    const blob = await apiFetchBlob(`/api/thong-ke/bieu-do/${encodeURIComponent(currentChart)}?${qs.toString()}`);
+    if (lastChartObjectUrl) URL.revokeObjectURL(lastChartObjectUrl);
+    lastChartObjectUrl = URL.createObjectURL(blob);
+    img.src = lastChartObjectUrl;
+  } catch {
+    // Ignore transient chart load error if logged out
+  }
+}
+
+export function resetDashboardView() {
+  currentChart = "giang_vien";
+  if (lastChartObjectUrl) {
+    URL.revokeObjectURL(lastChartObjectUrl);
+    lastChartObjectUrl = "";
+  }
+  const img = $("#chart-img");
+  if (img) img.removeAttribute("src");
+  const dotSel = $("#filter-dot-tk");
+  if (dotSel) dotSel.value = "";
+  $$(".chart-btn").forEach((b) => b.classList.toggle("ck-btn--primary", b.dataset.chart === "giang_vien"));
+}
 
 export async function taiThongKe() {
   const dot = $("#filter-dot-tk")?.value || "";
@@ -104,7 +134,7 @@ export async function taiThongKe() {
     )
     .join("");
 
-  $("#chart-img").src = `/api/thong-ke/bieu-do/${currentChart}?t=${Date.now()}`;
+  await taiAnhBieuDo();
 }
 
 export function bindDashboardEvents() {
@@ -113,7 +143,7 @@ export function bindDashboardEvents() {
       currentChart = b.dataset.chart;
       $$(".chart-btn").forEach((x) => x.classList.remove("ck-btn--primary"));
       b.classList.add("ck-btn--primary");
-      $("#chart-img").src = `/api/thong-ke/bieu-do/${currentChart}?t=${Date.now()}`;
+      taiAnhBieuDo();
     });
   });
 
@@ -128,23 +158,25 @@ export function bindDashboardEvents() {
 
   $("#btn-export-csv")?.addEventListener("click", async (ev) => {
     const loai = $("#csv-type-select")?.value || "giang_vien";
+    const dot = $("#filter-dot-tk")?.value || "";
+    const qs = new URLSearchParams({ loai });
+    if (dot) qs.set("dot", dot);
     await withLoading(ev.currentTarget, "Đang xuất...", async () => {
-      const res = await fetch(`/api/thong-ke/xuat-csv?loai=${encodeURIComponent(loai)}`, { credentials: "same-origin" });
-      if (!res.ok) {
-        showToast("Không thể xuất báo cáo CSV.", "err");
-        return;
+      try {
+        const blob = await apiFetchBlob(`/api/thong-ke/xuat-csv?${qs.toString()}`);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `bao_cao_${loai}${dot ? `_${dot}` : ""}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        const csvNames = { giang_vien: "Giảng viên", nganh: "Theo Ngành", moc: "Theo Mốc", de_tai: "Danh sách Đề tài" };
+        showToast(`Đã tải xuống báo cáo CSV (${csvNames[loai] || loai}${dot ? ` · Đợt ${dot}` : ""}).`, "ok");
+      } catch (e) {
+        showToast(e.message || "Không thể xuất báo cáo CSV.", "err");
       }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `bao_cao_${loai}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      const csvNames = { giang_vien: "Giảng viên", nganh: "Theo Ngành", moc: "Theo Mốc", de_tai: "Danh sách Đề tài" };
-      showToast(`Đã tải xuống báo cáo CSV (${csvNames[loai] || loai}).`, "ok");
     });
   });
 }

@@ -137,15 +137,24 @@ export function apDungPhanQuyen(user) {
   const dkTen = $("#dk-ten-sv");
   const ghSv = $("#gh-sv");
   const agUser = $("#ag-user");
+  const agSampleGh = $("#btn-agent-sample-gh");
   if (user.vai_tro === "sinh_vien") {
     if (dkSv) { dkSv.value = user.ma_lien_ket; dkSv.readOnly = true; }
     if (dkTen) dkTen.value = user.ho_ten;
     if (ghSv) { ghSv.value = user.ma_lien_ket; ghSv.readOnly = true; }
     if (agUser) { agUser.value = user.ma_lien_ket; agUser.readOnly = true; }
+    if (agSampleGh) {
+      agSampleGh.dataset.q = `Đề xuất xin gia hạn mốc M3 thêm 3 ngày cho ${user.ma_lien_ket} vì nhập viện điều trị`;
+      agSampleGh.textContent = `Ghi qua cổng: Gia hạn ${user.ma_lien_ket}`;
+    }
   } else {
     if (dkSv) dkSv.readOnly = false;
     if (ghSv) ghSv.readOnly = false;
     if (agUser) { agUser.value = (user.ma_lien_ket && user.ma_lien_ket !== user.vai_tro) ? user.ma_lien_ket : user.ten_dang_nhap; agUser.readOnly = true; }
+    if (agSampleGh) {
+      agSampleGh.dataset.q = "Đề xuất xin gia hạn mốc M3 thêm 3 ngày cho SV22001 vì nhập viện điều trị";
+      agSampleGh.textContent = "Ghi qua cổng: Gia hạn SV22001";
+    }
   }
 
   // Tất cả 4 vai trò đều mở vào Trang chủ thích ứng riêng của mình
@@ -157,7 +166,8 @@ export function capNhatSoDemThongBao() {
   const maLk = store.user?.ma_lien_ket;
   if (!role) return;
 
-  const dtPending = store.deTai.filter(
+  const dtSource = store.deTaiAll.length ? store.deTaiAll : store.deTai;
+  const dtPending = dtSource.filter(
     (d) =>
       (d.trang_thai === "cho_duyet" || (role === "giang_vien" && d.xac_nhan_gv === "cho_xac_nhan" && d.trang_thai === "da_duyet")) &&
       (role === "thu_ky_khoa" || (role === "giang_vien" && d.ma_gv === maLk))

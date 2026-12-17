@@ -21,7 +21,8 @@ function renderNotifDrawer() {
   const maLk = store.user?.ma_lien_ket;
   const items = [];
 
-  const dtPending = store.deTai.filter(
+  const dtSource = store.deTaiAll.length ? store.deTaiAll : store.deTai;
+  const dtPending = dtSource.filter(
     (d) => d.trang_thai === "cho_duyet" && (role === "thu_ky_khoa" || (role === "giang_vien" && d.ma_gv === maLk))
   );
   for (const d of dtPending.slice(0, 8)) {
@@ -114,7 +115,8 @@ function renderQuickSearchResults(raw) {
   if (!resEl) return;
 
   const hits = [];
-  for (const d of store.deTai) {
+  const dtSource = store.deTaiAll.length ? store.deTaiAll : store.deTai;
+  for (const d of dtSource) {
     if (
       !q ||
       d.ma_de_tai.toLowerCase().includes(q) ||
@@ -160,11 +162,22 @@ function renderQuickSearchResults(raw) {
   });
 }
 
+export function resetOverlayFilters() {
+  for (const id of ["#acc-search", "#acc-role", "#quick-search-modal-input"]) {
+    const el = $(id);
+    if (el) el.value = "";
+  }
+}
+
 export async function taiDanhSachTaiKhoan() {
   const tbody = $("#tbl-accounts tbody");
   if (!tbody) return;
   const q = $("#acc-search")?.value.trim() || "";
-  const url = q ? `/api/admin/tai-khoan?q=${encodeURIComponent(q)}&limit=60` : "/api/admin/tai-khoan?limit=60";
+  const vaiTro = $("#acc-role")?.value || "";
+  const qs = new URLSearchParams({ limit: "300" });
+  if (q) qs.set("q", q);
+  if (vaiTro) qs.set("vai_tro", vaiTro);
+  const url = `/api/admin/tai-khoan?${qs.toString()}`;
   const data = await apiFetch(url);
   tbody.innerHTML = (data.danh_sach || [])
     .map((u) => {
@@ -199,7 +212,6 @@ export function bindOverlayEvents() {
   $("#overlay-backdrop")?.addEventListener("click", closeAllOverlays);
   $("#btn-close-drawer")?.addEventListener("click", closeAllOverlays);
   $("#pw-modal-close")?.addEventListener("click", closeAllOverlays);
-  $("#acc-modal-close")?.addEventListener("click", closeAllOverlays);
 
   $("#btn-notifications")?.addEventListener("click", () => {
     closeAllOverlays();
@@ -252,6 +264,12 @@ export function bindOverlayEvents() {
     await taiDanhSachTaiKhoan();
   });
   $("#btn-acc-refresh")?.addEventListener("click", taiDanhSachTaiKhoan);
+  $("#acc-role")?.addEventListener("change", taiDanhSachTaiKhoan);
+  let tAcc = null;
+  $("#acc-search")?.addEventListener("input", () => {
+    clearTimeout(tAcc);
+    tAcc = setTimeout(taiDanhSachTaiKhoan, 250);
+  });
 
   window.addEventListener("keydown", (ev) => {
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k" && store.user) {

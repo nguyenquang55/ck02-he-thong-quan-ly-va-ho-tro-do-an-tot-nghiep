@@ -1,24 +1,36 @@
 /**
  * Thesis Management System — Entry Script (Enterprise Shell + 4-Role Adaptive Home + Sub-tabs + Form Drawers).
  */
-import { $, $$, apiFetch, esc, showBox, store } from "./js/api.js";
+import {
+  $,
+  $$,
+  apiFetch,
+  clearSessionToken,
+  esc,
+  getSessionToken,
+  resetStore,
+  setSessionToken,
+  showBox,
+  store,
+} from "./js/api.js";
 import { ICONS } from "./js/icons.js";
 import { initLoginCanvas } from "./js/loginCanvas.js";
 import { apDungPhanQuyen, chonSubTab, chonTab } from "./js/rbac.js";
 import { closeAllFormDrawers, openFormDrawer } from "./js/ui.js";
-import { bindDashboardEvents, taiThongKe } from "./js/views/dashboard.js";
+import { bindDashboardEvents, resetDashboardView, taiThongKe } from "./js/views/dashboard.js";
 import { bindDefenseEvents, taiHoiDong } from "./js/views/defense.js";
-import { bindDocxRagEvents, taiBaoCaoMau } from "./js/views/docxRag.js";
+import { bindDocxRagEvents, resetDocxRagView, taiBaoCaoMau, taiLichSuRag } from "./js/views/docxRag.js";
 import {
   bindExtensionAgentEvents,
+  resetExtensionAgentView,
   taiAgentDeXuat,
   taiNhacMocVaGiaHan,
   taiNhatKy,
 } from "./js/views/extensionsAgent.js";
 import { taiTrangChuTheoVaiTro } from "./js/views/home.js";
-import { bindOperationEvents, taiVanHanhVaNganHang } from "./js/views/operations.js";
-import { bindOverlayEvents, taiDanhSachTaiKhoan } from "./js/views/overlays.js";
-import { bindTopicEvents, taiDeTai, taiGiangVien } from "./js/views/topics.js";
+import { bindOperationEvents, resetOperationFilters, taiVanHanhVaNganHang } from "./js/views/operations.js";
+import { bindOverlayEvents, resetOverlayFilters, taiDanhSachTaiKhoan } from "./js/views/overlays.js";
+import { bindTopicEvents, resetTopicFilters, taiDeTai, taiGiangVien } from "./js/views/topics.js";
 
 function ganIconShell() {
   $("#login-logo-holder").innerHTML = ICONS.cap(22);
@@ -36,13 +48,59 @@ function ganIconShell() {
   });
 }
 
+function resetClientSessionState() {
+  resetStore();
+  resetDocxRagView();
+  resetExtensionAgentView();
+  resetDashboardView();
+  resetTopicFilters();
+  resetOperationFilters();
+  resetOverlayFilters();
+
+  for (const sel of [
+    "#tbl-gv-home-dt tbody",
+    "#tbl-nganh tbody",
+    "#tbl-moc tbody",
+    "#tbl-topic-bank tbody",
+    "#tbl-de-tai tbody",
+    "#tbl-gv tbody",
+    "#tbl-nop-bai-gv tbody",
+    "#tbl-sv-nop-bai tbody",
+    "#tbl-gia-han tbody",
+    "#tbl-nhac-moc tbody",
+    "#tbl-ung-vien tbody",
+    "#tbl-de-xuat tbody",
+    "#tbl-khieu-nai tbody",
+    "#tbl-dot-do-an tbody",
+    "#tbl-cau-hinh-moc tbody",
+    "#tbl-nhat-ky tbody",
+    "#tbl-accounts tbody",
+    "#hd-list-container",
+    "#sv-home-hero",
+    "#sv-home-timeline",
+    "#sv-home-quick",
+    "#gv-action-grid",
+    "#kpi-cards",
+    "#dt-inbox-list",
+    "#dt-inbox-detail",
+    "#gh-inbox-list",
+    "#gh-inbox-detail",
+    "#kn-inbox-list",
+    "#kn-inbox-detail",
+    "#notif-drawer-body",
+  ]) {
+    const el = $(sel);
+    if (el) el.innerHTML = "";
+  }
+}
+
 function hienThiManHinhDangNhap(thongBao = "") {
-  store.user = null;
+  clearSessionToken();
+  resetClientSessionState();
   closeAllFormDrawers();
   $("#auth-view").classList.remove("hidden");
   $("#app-shell").classList.add("hidden");
   $("#user-dropdown")?.classList.add("hidden");
-  $("#chart-img")?.removeAttribute("src");
   if (thongBao) {
     showBox($("#login-error"), esc(thongBao), "ck-result-err");
   } else {
@@ -89,6 +147,7 @@ async function taiDuLieuSauDangNhap() {
     taiNhacMocVaGiaHan(taiDuLieuSauDangNhap),
     taiHoiDong(taiDuLieuSauDangNhap),
     taiVanHanhVaNganHang(taiDuLieuSauDangNhap),
+    taiLichSuRag(),
   ];
   if (r === "thu_ky_khoa" || r === "chu_tich_hd") jobs.push(taiThongKe(), taiNhatKy());
   if (r === "thu_ky_khoa") jobs.push(taiDanhSachTaiKhoan());
@@ -141,6 +200,8 @@ $("#form-login").addEventListener("submit", async (ev) => {
         mat_khau: $("#login-pass").value,
       }),
     });
+    resetClientSessionState();
+    setSessionToken(data.access_token || "");
     apDungPhanQuyen(data.nguoi_dung);
     await taiDuLieuSauDangNhap();
   } catch (e) {
@@ -177,6 +238,12 @@ bindOverlayEvents();
 
 (async () => {
   await taiSucKhoe();
+  // Chỉ tự khôi phục phiên khi CHÍNH tab này đang giữ token trong sessionStorage
+  // (Mở tab mới sẽ luôn bắt đầu ở màn đăng nhập sạch, tuyệt đối không mượn/đè cookie tab khác)
+  if (!getSessionToken()) {
+    hienThiManHinhDangNhap();
+    return;
+  }
   try {
     const me = await apiFetch("/api/auth/me");
     apDungPhanQuyen(me);

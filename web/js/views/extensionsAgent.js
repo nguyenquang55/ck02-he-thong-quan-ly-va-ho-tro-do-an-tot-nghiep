@@ -20,57 +20,23 @@ import { closeAllFormDrawers, openConfirmModal, showToast, withLoading } from ".
 
 let logPage = 1;
 const LOG_PAGE_SIZE = 20;
+const AG_PLACEHOLDER_HTML = `<div id="ag-empty-placeholder" class="ck-chat-empty">Kết quả tra cứu dữ liệu hoặc đề xuất thao tác chờ xác nhận sẽ hiển thị tại đây.</div>`;
 
-export async function taiTienDoSinhVien() {
-  const card = $("#sv-timeline-card");
-  if (!card || store.user?.vai_tro !== "sinh_vien") {
-    card?.classList.add("hidden");
-    return;
+export function resetExtensionAgentView() {
+  logPage = 1;
+  for (const id of ["#log-q", "#log-action", "#filter-moc-gv", "#ag-prompt"]) {
+    const el = $(id);
+    if (el) el.value = "";
   }
-  card.classList.remove("hidden");
-  const data = await apiFetch("/api/bao-ve/dieu-kien");
-  const badge = $("#sv-defense-badge");
-  const detail = $("#sv-defense-detail");
-  if (data.du_dieu_kien_bao_ve) {
-    badge.className = "ck-tag ck-tag--ok";
-    badge.textContent = "Đủ điều kiện ra hội đồng (Điều 8)";
-    detail.textContent = "Tất cả mốc M1–M4 đã hoàn thành và báo cáo đạt chuẩn.";
-  } else {
-    badge.className = "ck-tag ck-tag--warn";
-    badge.textContent = `Chưa đủ điều kiện (${data.ly_do_thieu.length} mục)`;
-    detail.textContent = data.ly_do_thieu.join(" · ");
+  const thread = $("#ag-thread");
+  if (thread) thread.innerHTML = AG_PLACEHOLDER_HTML;
+  for (const id of ["#ag-result", "#nm-result"]) {
+    const el = $(id);
+    if (el) {
+      el.innerHTML = "";
+      el.classList.add("hidden");
+    }
   }
-
-  $("#sv-timeline").innerHTML = (data.cac_moc || [])
-    .map((m) => {
-      const cls =
-        m.danh_gia_gv === "yeu_cau_sua"
-          ? "ck-step--err"
-          : m.trang_thai === "da_nop"
-            ? "ck-step--ok"
-            : m.trang_thai === "nop_tre"
-              ? "ck-step--err"
-              : m.han_hieu_luc !== m.han_goc
-                ? "ck-step--warn"
-                : "";
-      const extNote = m.han_hieu_luc !== m.han_goc ? ` (gia hạn từ ${m.han_goc})` : "";
-      const gvReview =
-        m.danh_gia_gv && m.danh_gia_gv !== "chua_danh_gia"
-          ? `<div class="ck-step__meta" style="margin-top:4px">${statusTag(m.danh_gia_gv)}${m.nhan_xet_gv ? ` · ${esc(m.nhan_xet_gv)}` : ""}</div>`
-          : "";
-      return `
-        <div class="ck-step ${cls}">
-          <div class="ck-step__top">
-            <span class="ck-mono-pill">${esc(m.ma_moc)}</span>
-            ${statusTag(m.trang_thai)}
-          </div>
-          <div class="ck-step__title">${esc(m.ten_moc)}</div>
-          <div class="ck-step__meta">Hạn: <span class="mono">${esc(m.han_hieu_luc)}</span>${esc(extNote)}</div>
-          ${m.ten_tep ? `<div class="ck-step__meta">${esc(m.ten_tep)} (${m.dat_chuan_docx ? "Đạt" : `${m.tong_loi_docx} lỗi`})</div>` : ""}
-          ${gvReview}
-        </div>`;
-    })
-    .join("");
 }
 
 async function xuLyDuyetGiaHan(id, chapNhan, onChanged) {

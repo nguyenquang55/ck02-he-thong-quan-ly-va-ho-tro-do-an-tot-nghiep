@@ -1,13 +1,15 @@
 """F03 — Hỏi đáp quy định đồ án bằng RAG có trích dẫn [Điều/Khoản] và câu từ chối cố định."""
+import json
 import math
 import re
 import unicodedata
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
 
-from . import config, llm
+from . import config, db, llm
 from .trung_de_tai import bo_dau_tieng_viet
 
 CAU_TU_CHOI_CO_DINH = (
@@ -275,3 +277,83 @@ def hoi_quy_dinh(cau_hoi: str, top_k: int = 3, duong_dan_quy_dinh: Path | None =
         "trich_dan": trich_dan_list,
         "nguon_tham_chieu": nguon,
     }
+
+
+def luu_lich_su_rag(ten_dang_nhap: str, ket_qua: dict, db_path: str | None = None) -> dict:
+    """Lưu lịch sử hỏi đáp RAG tách biệt theo từng tài khoản."""
+    ten = (ten_dang_nhap or "").strip()
+    if not ten:
+        return {}
+    thoi_gian = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    nguon_json = json.dumps(ket_qua.get("nguon_tham_chieu") or [], ensure_ascii=False)
+    with db.ket_noi(db_path) as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO lich_su_rag (
+                ten_dang_nhap, cau_hoi, tra_loi, che_do, diem_lien_quan_max,
+                nguon_json, ngoai_pham_vi, thoi_gian
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                ten,
+                str(ket_qua.get("cau_hoi") or ""),
+                str(ket_qua.get("tra_loi") or ""),
+                str(ket_qua.get("che_do") or "offline"),
+                float(ket_qua.get("diem_lien_quan_max") or 0.0),
+                nguon_json,
+                1 if ket_qua.get("ngoai_pham_vi") else 0,
+                thoi_gian,
+            ),
+        )
+        rec_id = cur.lastrowid
+    return {"id": rec_id, "ten_dang_nhap": ten, "thoi_gian": thoi_gian}
+
+
+def lay_lich_su_rag(ten_dang_nhap: str, limit: int = 30, db_path: str | None = None) -> list[dict]:
+    """Lấy lịch sử hỏi đáp RAG của đúng tài khoản đang đăng nhập (tuyệt đối không lẫn tài khoản khác)."""
+    ten = (ten_dang_nhap or "").strip()
+    if not ten:
+        return []
+    lim = max(1, min(int(limit), 100))
+    with db.ket_noi(db_path) as conn:
+        rows = conn.execute(
+            """
+            SELECT id, cau_hoi, tra_loi, che_do, diem_lien_quan_max, nguon_json, ngoai_pham_vi, thoi_gian
+              FROM (
+                SELECT id, cau_hoi, tra_loi, che_do, diem_lien_quan_max, nguon_json, ngoai_pham_vi, thoi_gian
+                  FROM lich_su_rag
+                 WHERE ten_dang_nhap = ?
+                 ORDER BY id DESC
+                 LIMIT ?
+              )
+             ORDER BY id ASC
+            """,
+            (ten, lim),
+        ).fetchall()
+    ket_qua = []
+    for r in rows:
+        try:
+            nguon = json.loads(r["nguon_json"] or "[]")
+        except Exception:
+            nguon = []
+        ket_qua.append({
+            "id": r["id"],
+            "cau_hoi": r["cau_hoi"],
+            "tra_loi": r["tra_loi"],
+            "che_do": r["che_do"],
+            "diem_lien_quan_max": r["diem_lien_quan_max"],
+            "nguon_tham_chieu": nguon,
+            "ngoai_pham_vi": bool(r["ngoai_pham_vi"]),
+            "thoi_gian": r["thoi_gian"],
+        })
+    return ket_qua
+
+
+def xoa_lich_su_rag(ten_dang_nhap: str, db_path: str | None = None) -> int:
+    """Xóa toàn bộ lịch sử hỏi đáp RAG của riêng tài khoản đang đăng nhập."""
+    ten = (ten_dang_nhap or "").strip()
+    if not ten:
+        return 0
+    with db.ket_noi(db_path) as conn:
+        cur = conn.execute("DELETE FROM lich_su_rag WHERE ten_dang_nhap = ?", (ten,))
+        return int(cur.rowcount or 0)

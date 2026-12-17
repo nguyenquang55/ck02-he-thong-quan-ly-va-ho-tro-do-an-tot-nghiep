@@ -194,9 +194,11 @@ def thong_ke_tong_quan(db_path: str | None = None, dot: str | None = None) -> di
     }
 
 
-def ve_bieu_do(loai: str, db_path: str | None = None) -> bytes:
+def ve_bieu_do(loai: str, db_path: str | None = None, dot: str | None = None) -> bytes:
     """Vẽ biểu đồ PNG trung thực: trục số từ 0, hiển thị rõ cỡ mẫu n và định nghĩa chỉ số."""
-    du_lieu = thong_ke_tong_quan(db_path)
+    dot_loc = (dot or "").strip().upper() or None
+    nhan_dot = f" · Đợt {dot_loc}" if dot_loc else ""
+    du_lieu = thong_ke_tong_quan(db_path, dot=dot_loc)
     ngay_ve = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     fig = Figure(figsize=(10, 5.2), dpi=130)
@@ -218,7 +220,7 @@ def ve_bieu_do(loai: str, db_path: str | None = None) -> bytes:
         ax.set_xticklabels(nhan, rotation=45, ha="right", fontsize=8)
         ax.set_ylabel("Số sinh viên")
         ax.set_ylim(bottom=0, top=max(han_muc + [8]) + 2)
-        ax.set_title(f"Tải hướng dẫn theo Giảng viên (n = {n_gv} GVHD, {n_sv} SV hoạt động)", fontsize=11, fontweight="bold")
+        ax.set_title(f"Tải hướng dẫn theo Giảng viên (n = {n_gv} GVHD, {n_sv} SV hoạt động){nhan_dot}", fontsize=11, fontweight="bold")
         ax.legend(loc="upper right", fontsize=8)
         chu_thich = f"Định nghĩa: Số đề tài Đã duyệt / Chờ duyệt trên hạn mức quy định (Điều 3) · Ngày {ngay_ve}"
 
@@ -242,7 +244,7 @@ def ve_bieu_do(loai: str, db_path: str | None = None) -> bytes:
         ax.set_ylabel("Số lượt mốc nộp bài")
         max_y = max([a + b + c for a, b, c in zip(da_nop, nop_tre, chua_nop)] + [10])
         ax.set_ylim(bottom=0, top=max_y * 1.18)
-        ax.set_title(f"Tiến độ nộp mốc theo Ngành (n = {n_dt} đề tài, {n_luot} lượt mốc)", fontsize=11, fontweight="bold")
+        ax.set_title(f"Tiến độ nộp mốc theo Ngành (n = {n_dt} đề tài, {n_luot} lượt mốc){nhan_dot}", fontsize=11, fontweight="bold")
         ax.legend(loc="upper right", fontsize=8)
         chu_thich = f"Định nghĩa: Tổng hợp trạng thái nộp bài cho đề tài hoạt động theo ngành · Ngày {ngay_ve}"
 
@@ -260,7 +262,7 @@ def ve_bieu_do(loai: str, db_path: str | None = None) -> bytes:
         ax.set_xticklabels(nhan, fontsize=9)
         ax.set_ylabel("Tỷ lệ đã nộp (%)")
         ax.set_ylim(bottom=0, top=112)
-        ax.set_title(f"Tỷ lệ hoàn thành theo từng Mốc tiến độ (n = {n_luot} lượt bản ghi)", fontsize=11, fontweight="bold")
+        ax.set_title(f"Tỷ lệ hoàn thành theo từng Mốc tiến độ (n = {n_luot} lượt bản ghi){nhan_dot}", fontsize=11, fontweight="bold")
         chu_thich = f"Định nghĩa: (Số lượt đã nộp / Tổng lượt theo mốc) × 100% · Trục tung bắt đầu từ 0% · Ngày {ngay_ve}"
 
     else:
@@ -282,39 +284,48 @@ def _an_toan_csv(val) -> str:
     return s
 
 
-def xuat_bao_cao_csv(loai: str, db_path: str | None = None) -> tuple[str, bytes]:
+def xuat_bao_cao_csv(loai: str, db_path: str | None = None, dot: str | None = None) -> tuple[str, bytes]:
     """Xuất CSV kèm UTF-8 BOM an toàn chống CSV formula injection."""
+    dot_loc = (dot or "").strip().upper() or None
+    hau_to = f"_{dot_loc}" if dot_loc else ""
     buf = io.StringIO()
     writer = csv.writer(buf)
 
     if loai == "giang_vien":
-        ds = thong_ke_tong_quan(db_path)["theo_giang_vien"]
+        ds = thong_ke_tong_quan(db_path, dot=dot_loc)["theo_giang_vien"]
         writer.writerow(["ma_gv", "ho_ten", "hoc_vi", "nganh", "han_muc", "so_sv_hien_tai", "ty_le_tai_pct", "luot_da_nop", "luot_nop_tre"])
         for r in ds:
             writer.writerow([_an_toan_csv(r[k]) for k in ("ma_gv", "ho_ten", "hoc_vi", "nganh", "han_muc", "so_sv_hien_tai", "ty_le_tai_pct", "luot_da_nop", "luot_nop_tre")])
-        ten = "bao_cao_giang_vien.csv"
+        ten = f"bao_cao_giang_vien{hau_to}.csv"
     elif loai == "nganh":
-        ds = thong_ke_tong_quan(db_path)["theo_nganh"]
+        ds = thong_ke_tong_quan(db_path, dot=dot_loc)["theo_nganh"]
         writer.writerow(["nganh", "so_de_tai_hoat_dong", "tong_luot_moc", "da_nop", "nop_tre", "chua_nop", "ty_le_hoan_thanh_pct"])
         for r in ds:
             writer.writerow([_an_toan_csv(r[k]) for k in ("nganh", "so_de_tai_hoat_dong", "tong_luot_moc", "da_nop", "nop_tre", "chua_nop", "ty_le_hoan_thanh_pct")])
-        ten = "bao_cao_nganh.csv"
+        ten = f"bao_cao_nganh{hau_to}.csv"
     elif loai == "moc":
-        ds = thong_ke_tong_quan(db_path)["theo_moc"]
+        ds = thong_ke_tong_quan(db_path, dot=dot_loc)["theo_moc"]
         writer.writerow(["ma_moc", "ten_moc", "han_nop", "tong_sv", "da_nop", "nop_tre", "chua_nop", "ty_le_da_nop_pct"])
         for r in ds:
             writer.writerow([_an_toan_csv(r[k]) for k in ("ma_moc", "ten_moc", "han_nop", "tong_sv", "da_nop", "nop_tre", "chua_nop", "ty_le_da_nop_pct")])
-        ten = "bao_cao_moc.csv"
+        ten = f"bao_cao_moc{hau_to}.csv"
     elif loai == "de_tai":
         with db.ket_noi(db_path) as conn:
-            rows = conn.execute(
-                "SELECT ma_de_tai, ten_de_tai, nganh, ma_sv, ho_ten_sv, ma_gv, trang_thai, diem_trung_max, ngay_dang_ky, dot "
-                "FROM de_tai ORDER BY id DESC"
-            ).fetchall()
+            if dot_loc:
+                rows = conn.execute(
+                    "SELECT ma_de_tai, ten_de_tai, nganh, ma_sv, ho_ten_sv, ma_gv, trang_thai, diem_trung_max, ngay_dang_ky, dot "
+                    "FROM de_tai WHERE dot = ? ORDER BY id DESC",
+                    (dot_loc,),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT ma_de_tai, ten_de_tai, nganh, ma_sv, ho_ten_sv, ma_gv, trang_thai, diem_trung_max, ngay_dang_ky, dot "
+                    "FROM de_tai ORDER BY id DESC"
+                ).fetchall()
         writer.writerow(["ma_de_tai", "ten_de_tai", "nganh", "ma_sv", "ho_ten_sv", "ma_gv", "trang_thai", "diem_trung_max", "ngay_dang_ky", "dot"])
         for r in rows:
             writer.writerow([_an_toan_csv(r[k]) for k in ("ma_de_tai", "ten_de_tai", "nganh", "ma_sv", "ho_ten_sv", "ma_gv", "trang_thai", "diem_trung_max", "ngay_dang_ky", "dot")])
-        ten = "danh_sach_de_tai.csv"
+        ten = f"danh_sach_de_tai{hau_to}.csv"
     else:
         raise db.LoiNghiepVu(404, "BAO_CAO_KHONG_TON_TAI", f"Không hỗ trợ xuất CSV loại '{loai}'.")
 

@@ -135,7 +135,8 @@ function renderAdvisorHome() {
   const maLk = store.user?.ma_lien_ket;
   if (!grid || !maLk) return;
 
-  const myTopics = store.deTai.filter((d) => d.ma_gv === maLk);
+  const dtSource = store.deTaiAll.length ? store.deTaiAll : store.deTai;
+  const myTopics = dtSource.filter((d) => d.ma_gv === maLk);
   const dtPending = myTopics.filter(
     (d) => d.trang_thai === "cho_duyet" || (d.trang_thai === "da_duyet" && d.xac_nhan_gv === "cho_xac_nhan")
   ).length;

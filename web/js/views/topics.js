@@ -8,6 +8,21 @@ import { openConfirmModal, showToast, withLoading, closeAllFormDrawers } from ".
 let dtPage = 1;
 const DT_PAGE_SIZE = 20;
 
+export function resetTopicFilters() {
+  dtPage = 1;
+  for (const id of ["#filter-q-dt", "#filter-dot-dt", "#filter-tt-dt", "#filter-nganh-dt"]) {
+    const el = $(id);
+    if (el) el.value = "";
+  }
+  const dkRes = $("#dk-result");
+  if (dkRes) {
+    dkRes.innerHTML = "";
+    dkRes.classList.add("hidden");
+  }
+  const chk = $("#dk-ngoai-le");
+  if (chk) chk.checked = false;
+}
+
 export async function taiGiangVien() {
   const data = await apiFetch("/api/giang-vien");
   store.giangVien = data.danh_sach || [];
@@ -127,7 +142,8 @@ function renderTopicInbox(onChanged) {
     box.classList.add("hidden");
     return;
   }
-  const pending = store.deTai.filter(
+  const sourceList = store.deTaiAll.length ? store.deTaiAll : store.deTai;
+  const pending = sourceList.filter(
     (d) => d.trang_thai === "cho_duyet" && (role === "thu_ky_khoa" || d.ma_gv === maLk)
   );
   box.classList.remove("hidden");
@@ -187,7 +203,7 @@ function renderTopicInbox(onChanged) {
   });
 }
 
-export async function taiDeTai(onChanged) {
+export async function taiDeTai(onChanged, refreshCatalog = true) {
   const nganh = $("#filter-nganh-dt")?.value || "";
   const dot = $("#filter-dot-dt")?.value || "";
   const tt = $("#filter-tt-dt")?.value || "";
@@ -198,8 +214,12 @@ export async function taiDeTai(onChanged) {
   if (tt) params.set("trang_thai", tt);
   if (qVal) params.set("q", qVal);
 
-  const data = await apiFetch(`/api/de-tai?${params.toString()}`);
+  const [data, allData] = await Promise.all([
+    apiFetch(`/api/de-tai?${params.toString()}`),
+    refreshCatalog ? apiFetch("/api/de-tai?limit=500") : Promise.resolve(null),
+  ]);
   store.deTai = data.danh_sach || [];
+  if (allData) store.deTaiAll = allData.danh_sach || [];
   const tongSo = data.tong_so ?? store.deTai.length;
   const maxPage = Math.max(1, Math.ceil(tongSo / DT_PAGE_SIZE));
   if (dtPage > maxPage) dtPage = maxPage;
@@ -244,8 +264,8 @@ export async function taiDeTai(onChanged) {
       <button type="button" id="dt-prev" class="ck-btn ck-btn--sm" ${dtPage <= 1 ? "disabled" : ""}>Trang trước</button>
       <button type="button" id="dt-next" class="ck-btn ck-btn--sm" ${dtPage >= maxPage ? "disabled" : ""}>Trang sau</button>
     </div>`;
-  $("#dt-prev")?.addEventListener("click", () => { if (dtPage > 1) { dtPage--; taiDeTai(onChanged); } });
-  $("#dt-next")?.addEventListener("click", () => { if (dtPage < maxPage) { dtPage++; taiDeTai(onChanged); } });
+  $("#dt-prev")?.addEventListener("click", () => { if (dtPage > 1) { dtPage--; taiDeTai(onChanged, false); } });
+  $("#dt-next")?.addEventListener("click", () => { if (dtPage < maxPage) { dtPage++; taiDeTai(onChanged, false); } });
 
   $$(".dt-act").forEach((b) => {
     b.addEventListener("click", () => xuLyDuyetDeTai(b.dataset.ma, b.dataset.ok === "1", onChanged));
@@ -263,7 +283,7 @@ export async function taiDeTai(onChanged) {
 
 export function bindTopicEvents(onChanged) {
   $("#btn-reload-gv")?.addEventListener("click", taiGiangVien);
-  const resetAndReload = () => { dtPage = 1; taiDeTai(onChanged); };
+  const resetAndReload = () => { dtPage = 1; taiDeTai(onChanged, false); };
   $("#filter-nganh-dt")?.addEventListener("change", resetAndReload);
   $("#filter-dot-dt")?.addEventListener("change", resetAndReload);
   $("#filter-tt-dt")?.addEventListener("change", resetAndReload);
@@ -314,6 +334,7 @@ export function bindTopicEvents(onChanged) {
             ma_sv: $("#dk-ma-sv").value.trim(),
             ho_ten_sv: $("#dk-ten-sv").value.trim(),
             ma_gv: $("#dk-gv").value,
+            duyet_ngoai_le_trung: Boolean(store.user?.vai_tro === "thu_ky_khoa" && $("#dk-ngoai-le")?.checked),
           }),
         });
         const kind = res.trang_thai === "cho_duyet" ? "ck-result-warn" : "ck-result-ok";

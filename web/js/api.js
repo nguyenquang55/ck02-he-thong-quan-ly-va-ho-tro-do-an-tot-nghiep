@@ -4,10 +4,34 @@
 export const $ = (sel) => document.querySelector(sel);
 export const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
+const TAB_TOKEN_KEY = "ck_tab_session_token";
+
+export function getSessionToken() {
+  try {
+    return window.sessionStorage.getItem(TAB_TOKEN_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setSessionToken(token) {
+  try {
+    if (token) window.sessionStorage.setItem(TAB_TOKEN_KEY, token);
+    else window.sessionStorage.removeItem(TAB_TOKEN_KEY);
+  } catch {
+    // Ignore storage quota / private mode restrictions
+  }
+}
+
+export function clearSessionToken() {
+  setSessionToken("");
+}
+
 export const store = {
   user: null,
   activeTab: "tong-quan",
   deTai: [],
+  deTaiAll: [],
   giangVien: [],
   giaHan: [],
   deXuat: [],
@@ -25,6 +49,28 @@ export const store = {
   selectedKhieuNaiMa: null,
   onSessionExpired: null,
 };
+
+export function resetStore() {
+  store.user = null;
+  store.activeTab = "tong-quan";
+  store.deTai = [];
+  store.deTaiAll = [];
+  store.giangVien = [];
+  store.giaHan = [];
+  store.deXuat = [];
+  store.nhacMoc = [];
+  store.nopBaiGv = [];
+  store.hoiDong = [];
+  store.ungVienBaoVe = [];
+  store.dotDoAn = [];
+  store.dotHienTai = "";
+  store.khieuNai = [];
+  store.nganHangDeTai = [];
+  store.selectedDeTaiMa = null;
+  store.selectedGiaHanId = null;
+  store.selectedDeXuatMa = null;
+  store.selectedKhieuNaiMa = null;
+}
 
 export function esc(str) {
   return String(str ?? "")
@@ -306,11 +352,20 @@ export function statusTag(tt) {
   return `<span class="ck-tag ${cls}">${esc(label)}</span>`;
 }
 
+function authHeaders(extra = {}) {
+  const headers = { ...extra };
+  const token = getSessionToken();
+  if (token && !headers.Authorization && !headers.authorization) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
+
 export async function apiFetch(url, options = {}) {
   const res = await fetch(url, {
     credentials: "same-origin",
     ...options,
-    headers: { ...(options.headers || {}) },
+    headers: authHeaders(options.headers || {}),
   });
   const text = await res.text();
   let data = null;
@@ -330,4 +385,28 @@ export async function apiFetch(url, options = {}) {
     throw err;
   }
   return data;
+}
+
+export async function apiFetchBlob(url, options = {}) {
+  const res = await fetch(url, {
+    credentials: "same-origin",
+    ...options,
+    headers: authHeaders(options.headers || {}),
+  });
+  if (!res.ok) {
+    if (res.status === 401) {
+      store.onSessionExpired?.("Phiên đăng nhập đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.");
+    }
+    let msg = `Lỗi HTTP ${res.status}`;
+    try {
+      const data = await res.json();
+      msg = data?.thong_bao || data?.detail || msg;
+    } catch {
+      // keep default status text
+    }
+    const err = new Error(msg);
+    err.status = res.status;
+    throw err;
+  }
+  return res.blob();
 }

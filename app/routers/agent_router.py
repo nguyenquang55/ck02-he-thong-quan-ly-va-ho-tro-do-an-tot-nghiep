@@ -27,6 +27,8 @@ def api_agent_nhiem_vu(
         yeu_cau=body.yeu_cau,
         nguoi_yeu_cau=nguoi_yeu_cau,
         tham_so_goi_y=body.tham_so_goi_y,
+        vai_tro=user["vai_tro"],
+        ma_sv_bat_buoc=user["ma_lien_ket"] if user["vai_tro"] == "sinh_vien" else None,
     )
 
 

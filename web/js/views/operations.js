@@ -51,9 +51,22 @@ async function xuLyTrangThaiGoiY(maGy, ttMoi, onChanged) {
   }
 }
 
+export function resetOperationFilters() {
+  for (const id of ["#filter-tb-q", "#filter-tb-nganh", "#filter-tb-tt"]) {
+    const el = $(id);
+    if (el) el.value = "";
+  }
+}
+
 export async function taiNganHangDeTai(onChanged) {
   const nganh = $("#filter-tb-nganh")?.value || "";
-  const url = nganh ? `/api/ngan-hang-de-tai?nganh=${encodeURIComponent(nganh)}` : "/api/ngan-hang-de-tai";
+  const tt = $("#filter-tb-tt")?.value || "";
+  const q = $("#filter-tb-q")?.value.trim() || "";
+  const qs = new URLSearchParams();
+  if (nganh) qs.set("nganh", nganh);
+  if (tt) qs.set("trang_thai", tt);
+  if (q) qs.set("q", q);
+  const url = qs.toString() ? `/api/ngan-hang-de-tai?${qs.toString()}` : "/api/ngan-hang-de-tai";
   const res = await apiFetch(url);
   store.nganHangDeTai = res.danh_sach || [];
 
@@ -348,6 +361,12 @@ export async function taiVanHanhVaNganHang(onChanged) {
 
 export function bindOperationEvents(onChanged) {
   $("#filter-tb-nganh")?.addEventListener("change", () => taiNganHangDeTai(onChanged));
+  $("#filter-tb-tt")?.addEventListener("change", () => taiNganHangDeTai(onChanged));
+  let tTb = null;
+  $("#filter-tb-q")?.addEventListener("input", () => {
+    clearTimeout(tTb);
+    tTb = setTimeout(() => taiNganHangDeTai(onChanged), 250);
+  });
   $("#btn-reload-kn")?.addEventListener("click", () => taiKhieuNai(onChanged));
 
   $("#form-tao-goi-y")?.addEventListener("submit", async (ev) => {

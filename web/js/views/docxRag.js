@@ -1,10 +1,12 @@
 /**
  * Docx Format Validation + Milestone Submission (Custom Dropzone, Live Điều 6 Checklist, History Strip) & RAG Chat.
  */
-import { $, $$, apiFetch, docxErrorLabel, esc, showBox, statusLabel, statusTag } from "../api.js";
+import { $, $$, apiFetch, docxErrorLabel, esc, showBox, statusLabel, statusTag, store } from "../api.js";
 import { ICONS } from "../icons.js";
 import { chonTab } from "../rbac.js";
-import { openCitationModal, showToast, withLoading } from "../ui.js";
+import { openCitationModal, openConfirmModal, showToast, withLoading } from "../ui.js";
+
+const RAG_PLACEHOLDER_HTML = `<div id="rag-empty-placeholder" class="ck-chat-empty">Chọn một câu hỏi gợi ý ở trên hoặc nhập câu hỏi bất kỳ về quy chế đồ án tốt nghiệp. Mọi câu trả lời đều kèm nút trích dẫn <code>[Điều/Khoản]</code> để kiểm chứng.</div>`;
 
 const SPEC_ERROR_MAP = {
   le_trang: ["le_trang", "kho_giay"],
@@ -166,6 +168,7 @@ export async function taiBaoCaoMau() {
 
 function appendRagMessage(role, html) {
   const thread = $("#rag-thread");
+  if (!thread) return;
   $("#rag-empty-placeholder")?.remove();
   thread.classList.remove("hidden");
   const msg = document.createElement("div");
@@ -173,6 +176,91 @@ function appendRagMessage(role, html) {
   msg.innerHTML = html;
   thread.appendChild(msg);
   thread.scrollTop = thread.scrollHeight;
+  return msg;
+}
+
+function renderRagAnswerEntry(res) {
+  const refs = res.nguon_tham_chieu || [];
+  const citeHtml = refs.length
+    ? `<div style="margin-top:8px">${refs
+        .map(
+          (n, i) =>
+            `<button type="button" class="ck-cite-btn" data-idx="${i}">${esc(n.trich_dan)}</button>`
+        )
+        .join("")}</div>`
+    : "";
+  const modeLabel = res.che_do === "ollama" ? "Trợ lý AI" : "Tra cứu chuẩn";
+  const msgEl = appendRagMessage(
+    "bot",
+    `<div style="font-size:11px;color:#64748b;margin-bottom:4px"><b>${esc(modeLabel)}</b> · Độ liên quan: ${res.diem_lien_quan_max}</div><div>${esc(res.tra_loi)}</div>${citeHtml}`
+  );
+  msgEl?.querySelectorAll(".ck-cite-btn").forEach((cBtn) => {
+    cBtn.addEventListener("click", () => {
+      const item = refs[Number(cBtn.dataset.idx)];
+      if (item) openCitationModal(`${item.trich_dan} · ${item.tieu_de_dieu}`, item.noi_dung);
+    });
+  });
+}
+
+export async function taiLichSuRag() {
+  const thread = $("#rag-thread");
+  if (!thread) return;
+  thread.innerHTML = "";
+  try {
+    const data = await apiFetch("/api/rag/lich-su?limit=30");
+    const items = data.danh_sach || [];
+    if (!items.length) {
+      thread.innerHTML = RAG_PLACEHOLDER_HTML;
+      return;
+    }
+    for (const item of items) {
+      appendRagMessage("user", esc(item.cau_hoi));
+      renderRagAnswerEntry(item);
+    }
+  } catch {
+    thread.innerHTML = RAG_PLACEHOLDER_HTML;
+  }
+}
+
+export function resetDocxRagView() {
+  const fileInp = $("#docx-file");
+  if (fileInp) fileInp.value = "";
+  capNhatFileChip(null);
+  const nopSv = $("#nop-sv-input");
+  if (nopSv) nopSv.value = "";
+  $$(".sample-docx-btn").forEach((x) => x.classList.remove("is-selected"));
+  $$("#docx-spec-grid .ck-spec-item").forEach((el) => {
+    el.classList.remove("ck-spec-item--ok", "ck-spec-item--err");
+    const badge = el.querySelector(".ck-spec-badge");
+    if (badge) badge.textContent = "•";
+  });
+  const pill = $("#docx-status-pill");
+  if (pill) {
+    pill.className = "ck-tag ck-tag--info";
+    pill.textContent = "Chờ kiểm tra tệp";
+  }
+  const summary = $("#docx-summary");
+  if (summary) {
+    summary.innerHTML = "";
+    summary.classList.add("hidden");
+  }
+  $("#docx-errors-wrap")?.classList.add("hidden");
+  const errBody = $("#tbl-docx-errors tbody");
+  if (errBody) errBody.innerHTML = "";
+  const emptyHint = $("#docx-empty-hint");
+  if (emptyHint) {
+    emptyHint.classList.remove("hidden");
+    emptyHint.innerHTML = `<span>Chọn một tệp <code>.docx</code> hoặc bấm thử một tệp mẫu <code>BC01–BC10</code> bên trái để xem báo cáo kiểm định chi tiết kèm mã băm SHA-256.</span>`;
+  }
+  const thread = $("#rag-thread");
+  if (thread) thread.innerHTML = RAG_PLACEHOLDER_HTML;
+  const ragInp = $("#rag-input");
+  if (ragInp) ragInp.value = "";
+  const ragAns = $("#rag-answer");
+  if (ragAns) {
+    ragAns.innerHTML = "";
+    ragAns.classList.add("hidden");
+  }
 }
 
 export function bindDocxRagEvents(onChanged) {
@@ -227,6 +315,15 @@ export function bindDocxRagEvents(onChanged) {
     const fd = new FormData();
     fd.append("ma_moc", maMoc);
     fd.append("file", file);
+    if (store.user?.vai_tro === "thu_ky_khoa") {
+      const maSv = ($("#nop-sv-input")?.value || "").trim().toUpperCase();
+      if (!maSv) {
+        showToast("Thư ký nộp hộ cần nhập Mã sinh viên trước khi nộp mốc.", "warn");
+        $("#nop-sv-input")?.focus();
+        return;
+      }
+      fd.append("ma_sv", maSv);
+    }
     await withLoading(ev.currentTarget, "Đang nộp mốc...", async () => {
       try {
         const res = await apiFetch("/api/nop-bai", { method: "POST", body: fd });
@@ -251,6 +348,25 @@ export function bindDocxRagEvents(onChanged) {
     });
   });
 
+  $("#btn-clear-rag")?.addEventListener("click", async () => {
+    const resModal = await openConfirmModal({
+      title: "Xóa lịch sử hỏi đáp Quy chế",
+      message: "Xóa toàn bộ hội thoại hỏi đáp Quy chế của riêng tài khoản hiện tại? Thao tác này không ảnh hưởng đến tài khoản khác.",
+      requireReason: false,
+      confirmText: "Xóa hội thoại",
+      danger: true,
+    });
+    if (!resModal.ok) return;
+    try {
+      await apiFetch("/api/rag/lich-su", { method: "DELETE" });
+      const thread = $("#rag-thread");
+      if (thread) thread.innerHTML = RAG_PLACEHOLDER_HTML;
+      showToast("Đã xóa lịch sử hỏi đáp của tài khoản hiện tại.", "ok");
+    } catch (e) {
+      showToast(e.message, "err");
+    }
+  });
+
   $("#form-rag")?.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const q = $("#rag-input").value.trim();
@@ -266,27 +382,7 @@ export function bindDocxRagEvents(onChanged) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ cau_hoi: q }),
         });
-        const refs = res.nguon_tham_chieu || [];
-        const citeHtml = refs.length
-          ? `<div style="margin-top:8px">${refs
-              .map(
-                (n, i) =>
-                  `<button type="button" class="ck-cite-btn" data-idx="${i}">${esc(n.trich_dan)}</button>`
-              )
-              .join("")}</div>`
-          : "";
-        const modeLabel = res.che_do === "ollama" ? "Ollama AI" : "Tra cứu chuẩn";
-        appendRagMessage(
-          "bot",
-          `<div style="font-size:11px;color:#64748b;margin-bottom:4px"><b>${esc(modeLabel)}</b> · Liên quan: ${res.diem_lien_quan_max}</div><div>${esc(res.tra_loi)}</div>${citeHtml}`
-        );
-        const lastMsg = $("#rag-thread").lastElementChild;
-        lastMsg?.querySelectorAll(".ck-cite-btn").forEach((cBtn) => {
-          cBtn.addEventListener("click", () => {
-            const item = refs[Number(cBtn.dataset.idx)];
-            if (item) openCitationModal(`${item.trich_dan} · ${item.tieu_de_dieu}`, item.noi_dung);
-          });
-        });
+        renderRagAnswerEntry(res);
       } catch (e) {
         appendRagMessage("bot", `<span style="color:var(--ck-status-err)"><b>Lỗi:</b> ${esc(e.message)}</span>`);
       }

@@ -242,6 +242,18 @@ CREATE TABLE IF NOT EXISTS de_tai_goi_y (
     ngay_tao TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS lich_su_rag (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ten_dang_nhap TEXT NOT NULL,
+    cau_hoi TEXT NOT NULL,
+    tra_loi TEXT NOT NULL,
+    che_do TEXT NOT NULL DEFAULT 'offline',
+    diem_lien_quan_max REAL NOT NULL DEFAULT 0.0,
+    nguon_json TEXT NOT NULL DEFAULT '[]',
+    ngoai_pham_vi INTEGER NOT NULL DEFAULT 0 CHECK (ngoai_pham_vi IN (0, 1)),
+    thoi_gian TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_de_tai_gv_tt ON de_tai(ma_gv, trang_thai);
 CREATE INDEX IF NOT EXISTS idx_nop_bai_dt ON nop_bai(ma_de_tai);
 CREATE INDEX IF NOT EXISTS idx_gia_han_sv_moc_tt ON hang_doi_gia_han(ma_sv, ma_moc, trang_thai);
@@ -251,6 +263,7 @@ CREATE INDEX IF NOT EXISTS idx_pcbv_hd ON phan_cong_bao_ve(ma_hd);
 CREATE INDEX IF NOT EXISTS idx_pcbv_gvpb ON phan_cong_bao_ve(ma_gv_phan_bien);
 CREATE INDEX IF NOT EXISTS idx_khieu_nai_tt ON khieu_nai(trang_thai, han_phan_hoi);
 CREATE INDEX IF NOT EXISTS idx_goi_y_nganh_tt ON de_tai_goi_y(nganh, trang_thai);
+CREATE INDEX IF NOT EXISTS idx_lich_su_rag_user ON lich_su_rag(ten_dang_nhap, id);
 """
 
 

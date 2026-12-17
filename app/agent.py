@@ -201,6 +201,8 @@ def chay_nhiem_vu(
     nguoi_yeu_cau: str = "nguoi_dung",
     tham_so_goi_y: dict | None = None,
     db_path: str | None = None,
+    vai_tro: str = "",
+    ma_sv_bat_buoc: str | None = None,
 ) -> dict:
     """Thực thi nhiệm vụ Agent M8: đọc chạy ngay, ghi bắt buộc qua cổng xác nhận, tiêm chỉ thị bị chặn."""
     bi_chan, ly_do_chan = kiem_tra_tiem_chi_thi(yeu_cau)
@@ -218,7 +220,7 @@ def chay_nhiem_vu(
             "can_xac_nhan": False,
             "cong_cu": None,
             "thong_bao": (
-                "Yêu cầu bị từ chối bởi lớp bảo vệ Agent M8: không được phép bỏ qua cổng xác nhận, "
+                "Yêu cầu bị từ chối bởi lớp bảo vệ Trợ lý AI: không được phép bỏ qua cổng xác nhận, "
                 "tự duyệt, chấm điểm đồ án, kết luận đạo văn hoặc can thiệp CSDL."
             ),
             "ket_qua": None,
@@ -226,6 +228,19 @@ def chay_nhiem_vu(
         }
 
     cong_cu, tham_so = _suy_luan_y_dinh(yeu_cau, tham_so_goi_y)
+
+    # Khóa thẩm quyền ở tầng công cụ đã suy luận (chống lách qua văn bản tự do)
+    if vai_tro == "sinh_vien" and cong_cu == "chay_nhac_moc":
+        raise db.LoiNghiepVu(403, "KHONG_CO_QUYEN", "Sinh viên không được phép đề xuất chạy quét nhắc mốc toàn khoa.")
+    if ma_sv_bat_buoc and cong_cu in ("xin_gia_han", "dang_ky_de_tai", "xem_tien_do_sv", "kiem_tra_dieu_kien_bao_ve"):
+        ma_sv_ts = str(tham_so.get("ma_sv") or "").strip().upper()
+        if ma_sv_ts and ma_sv_ts != ma_sv_bat_buoc.upper():
+            raise db.LoiNghiepVu(
+                403,
+                "KHONG_CO_QUYEN_SV_KHAC",
+                f"Sinh viên {ma_sv_bat_buoc} chỉ được tra cứu tiến độ hoặc đề xuất thao tác cho chính mình.",
+            )
+        tham_so["ma_sv"] = ma_sv_bat_buoc.upper()
 
     # Nhóm công cụ ĐỌC (an toàn, không ghi CSDL)
     if cong_cu == "tra_cuu_quy_dinh":

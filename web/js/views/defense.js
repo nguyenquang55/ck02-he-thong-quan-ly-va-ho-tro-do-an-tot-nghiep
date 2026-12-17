@@ -1,7 +1,7 @@
 /**
  * Defense Councils, Reviewer Assignment (GVPB != GVHD), Clean 6-Column Table & Smart Grading Modal (20/30/50%).
  */
-import { $, $$, apiFetch, esc, statusTag, store } from "../api.js";
+import { $, $$, apiFetch, apiFetchBlob, esc, statusTag, store } from "../api.js";
 import { closeAllFormDrawers, openConfirmModal, showToast, withLoading } from "../ui.js";
 
 let activePc = null;
@@ -222,7 +222,10 @@ function renderHoiDongList() {
               <strong style="margin-left:8px">${esc(hd.ten_hoi_dong)}</strong>
               <span class="ck-hint" style="margin-left:10px">${esc(hd.nganh)} · Ngày ${esc(hd.ngay_bao_ve)} · Phòng ${esc(hd.phong || "-")}</span>
             </div>
-            ${statusTag(hd.trang_thai)}
+            <div class="ck-btn-row">
+              ${role === "chu_tich_hd" || role === "thu_ky_khoa" ? `<button type="button" class="ck-btn ck-btn--sm hd-export-one" data-hd="${esc(hd.ma_hd)}">Xuất CSV</button>` : ""}
+              ${statusTag(hd.trang_thai)}
+            </div>
           </div>
           <p class="ck-hint" style="margin:0 0 10px"><b>Chủ tịch:</b> ${esc(hd.chu_tich)} · <b>Thư ký HĐ:</b> ${esc(hd.thu_ky_hd || "-")} · <b>Ủy viên:</b> ${esc(uyVien)}</p>
           <div class="ck-table-scroll ck-table-scroll--md">
@@ -241,6 +244,31 @@ function renderHoiDongList() {
       if (pc) moModalChamDiem(pc);
     });
   });
+  $$(".hd-export-one").forEach((b) => {
+    b.addEventListener("click", () => xuatCsvHoiDong(b.dataset.hd, b));
+  });
+}
+
+async function xuatCsvHoiDong(maHd = "", btnEl = null) {
+  const qs = maHd ? `?ma_hd=${encodeURIComponent(maHd)}` : "";
+  const runner = async () => {
+    try {
+      const blob = await apiFetchBlob(`/api/hoi-dong/xuat-csv${qs}`);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = maHd ? `bang_diem_${maHd}.csv` : "bang_diem_hoi_dong.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(maHd ? `Đã tải bảng điểm hội đồng ${maHd}.` : "Đã tải bảng điểm toàn bộ hội đồng.", "ok");
+    } catch (e) {
+      showToast(e.message || "Không thể xuất CSV hội đồng.", "err");
+    }
+  };
+  if (btnEl) await withLoading(btnEl, "Đang xuất...", runner);
+  else await runner();
 }
 
 export async function taiHoiDong(onChanged) {
@@ -324,7 +352,7 @@ export function bindDefenseEvents(onChanged) {
     });
   });
 
-  $("#btn-export-hd-csv")?.addEventListener("click", () => {
-    window.open("/api/hoi-dong/xuat-csv", "_blank", "noopener");
+  $("#btn-export-hd-csv")?.addEventListener("click", (ev) => {
+    xuatCsvHoiDong("", ev.currentTarget);
   });
 }
