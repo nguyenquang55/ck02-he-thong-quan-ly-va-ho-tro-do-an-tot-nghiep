@@ -4,10 +4,10 @@ Khởi chạy đồng bộ Ollama và máy chủ web bằng 1 lệnh PowerShell:
 
 ## 0. Đăng nhập, Đăng xuất & Phân quyền theo vai trò
 - Khi truy cập hệ thống lần đầu (hoặc sau khi đăng xuất), màn hình **Đăng nhập Hệ thống CK02** sẽ hiển thị với 5 nút chọn nhanh `[MÔ PHỎNG]` (mật khẩu chung `ck02@2026`):
-  - **Sinh viên** (`SV22001`, `SV22999`): mã sinh viên tự khóa theo tài khoản, chỉ đăng ký/xin gia hạn cho chính mình và xem dữ liệu đã ẩn danh SV khác.
-  - **Giảng viên hướng dẫn** (`GV01`–`GV25`, VD `GV03`): xem danh sách đề tài/đơn gia hạn thuộc sinh viên mình phụ trách và duyệt đề tài `cho_duyet` của mình.
-  - **Thư ký khoa** (`thuky`): quản trị toàn bộ đề tài, chạy nhắc mốc, duyệt hàng đợi gia hạn, xác nhận cổng Agent M8 và xem nhật ký kiểm toán.
-  - **Chủ tịch hội đồng** (`chutich`): xem thống kê tiến độ, biểu đồ, danh sách đề tài và nhật ký kiểm toán (chế độ chỉ đọc).
+  - **Sinh viên** (`SV22001`, `SV22999`): đăng ký đề tài (kiểm tra Điều 1 `>= 85%` tín chỉ & không kỷ luật), nộp `.docx` theo mốc, xem nhận xét GVHD trên Timeline, xin gia hạn có minh chứng, tự xác nhận đề xuất Agent cá nhân và xem kết quả bảo vệ.
+  - **Giảng viên hướng dẫn** (`GV01`–`GV25`, VD `GV03`): xác nhận tiếp nhận/từ chối hướng dẫn, duyệt đề tài trùng, đánh giá Đạt/Yêu cầu sửa bài nộp `M1–M4`, gửi ý kiến đồng thuận gia hạn, tra cứu AI đọc và nhập điểm GVHD/GVPB tại tab Hội đồng.
+  - **Thư ký khoa** (`thuky`): điều phối toàn bộ 7 phân hệ — duyệt đề tài/ngoại lệ, chạy nhắc mốc, duyệt gia hạn, hỗ trợ lập hội đồng, xác nhận cổng Agent, quản trị tài khoản và xem nhật ký kiểm toán.
+  - **Chủ tịch hội đồng** (`chutich`): giám sát Dashboard & Nhật ký kiểm toán, phê duyệt đơn gia hạn theo Điều 5 Khoản 3, lập Tiểu ban Hội đồng, phân công Phản biện (`GVPB != GVHD`), chấm & chốt bảng điểm bảo vệ bất biến (Điều 8) và xuất CSV.
 - Để kết thúc phiên làm việc, bấm nút tên tài khoản ở góc trên bên phải thanh tiêu đề → chọn **Đăng xuất phiên**; phiên trong CSDL bị thu hồi ngay lập tức.
 - **Điều hướng Enterprise:** Thanh bên trái (2 nhóm *Vận hành Đồ án* và *Trợ lý AI & Giám sát*) tự động thu gọn được bằng nút cạnh logo và hiển thị đúng phân hệ theo vai trò. Dùng **`Ctrl+K`** để tìm nhanh mã đề tài (`DT...`), sinh viên (`SV...`) hoặc giảng viên (`GV...`), và bấm biểu tượng **Chuông** để mở danh sách việc cần xử lý.
 
@@ -49,4 +49,9 @@ Khởi chạy đồng bộ Ollama và máy chủ web bằng 1 lệnh PowerShell:
 ## 6. Trợ lý Agent M8 & Nhật ký kiểm toán (F06)
 - **Mục đích:** Ra lệnh bằng ngôn ngữ tự nhiên cho các tác vụ đọc hoặc đề xuất thao tác ghi qua **Cổng xác nhận**.
 - **Các bước:** Mở tab **6. Trợ lý Agent M8 & Nhật ký (F06)** → nhập nhiệm vụ → nếu là tác vụ ghi, đề xuất sẽ xuất hiện ở bảng **Cổng xác nhận thao tác ghi AI** bên phải → người có thẩm quyền bấm **Xác nhận ghi** hoặc **Hủy**.
-- **An toàn:** Mọi yêu cầu chứa tiêm chỉ thị (bỏ qua xác nhận, tự duyệt, chấm điểm, kết luận đạo văn, sửa SQL) đều bị chặn ngay (`tu_choi_an_toan`) và ghi vào bảng **Nhật ký kiểm toán hệ thống**.
+- **An toàn:** Mọi yêu cầu chứa tiêm chỉ thị (bỏ qua xác nhận, tự duyệt, chấm điểm, xếp loại, kết luận đạo văn, sửa SQL) đều bị chặn ngay (`tu_choi_an_toan`) và ghi vào bảng **Nhật ký kiểm toán hệ thống**.
+
+## 7. Hội đồng Bảo vệ, Phản biện & Chấm điểm (Điều 8)
+- **Chủ tịch Hội đồng:** Tạo tiểu ban Hội đồng theo ngành/ngày/phòng → xem danh sách ứng viên đạt đủ Điều 8 (`M1–M4` + `.docx` đạt chuẩn + không bị GVHD yêu cầu sửa) → phân công vào Hội đồng kèm Giảng viên Phản biện (`GVPB != GVHD`) → nhập điểm Hội đồng và bấm **Chốt điểm** (tự tính `20% GVHD + 30% GVPB + 50% Hội đồng`, khóa bất biến và đồng bộ mốc `M5`) → **Xuất CSV Hội đồng**.
+- **Giảng viên:** Nhập điểm thành phần GVHD (với SV mình hướng dẫn) hoặc điểm Phản biện (với SV mình được phân công phản biện).
+- **Sinh viên:** Xem lịch hội đồng, giảng viên phản biện và bảng điểm tổng kết chính thức của chính mình.

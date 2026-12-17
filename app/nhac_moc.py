@@ -1,10 +1,14 @@
 """F04 — Tự động nhắc mốc, phát hiện nộp trễ và hàng đợi duyệt xin gia hạn."""
 from datetime import date, datetime, timedelta, timezone
+import hashlib
 import random
 import sqlite3
 import time
 
 from . import config, db, kiem_tra_docx
+
+DUOI_MINH_CHUNG_HOP_LE = (".pdf", ".png", ".jpg", ".jpeg", ".docx")
+KICH_THUOC_MINH_CHUNG_MAX = 5 * 1024 * 1024
 
 
 def _parse_date(ngay_str: str) -> date:
@@ -141,6 +145,10 @@ def tao_yeu_cau_gia_han(
     ma_moc: str,
     so_ngay_xin: int,
     ly_do: str,
+    ngay_xin_tham_chieu: str | None = None,
+    tep_minh_chung: str = "",
+    raw_minh_chung: bytes | None = None,
+    bo_qua_cua_so: bool = False,
     db_path: str | None = None,
 ) -> dict:
     if not (1 <= so_ngay_xin <= 7):
@@ -148,7 +156,21 @@ def tao_yeu_cau_gia_han(
     if not ly_do or not ly_do.strip():
         raise db.LoiNghiepVu(422, "THIEU_LY_DO", "Phải nêu rõ lý do xin gia hạn theo Điều 5.")
 
+    ten_mc = (tep_minh_chung or "").strip()
+    sha_mc = ""
+    if raw_minh_chung is not None and len(raw_minh_chung) > 0:
+        if not ten_mc.lower().endswith(DUOI_MINH_CHUNG_HOP_LE):
+            raise db.LoiNghiepVu(
+                400,
+                "MINH_CHUNG_KHONG_HOP_LE",
+                f"Tệp minh chứng chỉ hỗ trợ định dạng {', '.join(DUOI_MINH_CHUNG_HOP_LE)}.",
+            )
+        if len(raw_minh_chung) > KICH_THUOC_MINH_CHUNG_MAX:
+            raise db.LoiNghiepVu(400, "MINH_CHUNG_KHONG_HOP_LE", "Tệp minh chứng vượt quá dung lượng tối đa 5 MB.")
+        sha_mc = hashlib.sha256(raw_minh_chung).hexdigest()
+
     ngay_tao = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ngay_xin_str = (ngay_xin_tham_chieu or "").strip()
     with db.ket_noi(db_path) as conn:
         dt_row = conn.execute(
             "SELECT ma_de_tai FROM de_tai WHERE ma_sv = ? AND trang_thai IN ('da_duyet', 'cho_duyet')",
@@ -157,9 +179,27 @@ def tao_yeu_cau_gia_han(
         if not dt_row:
             raise db.LoiNghiepVu(404, "KHONG_TIM_THAY_SV", f"Sinh viên {ma_sv} chưa có đề tài đang hoạt động.")
 
-        moc_row = conn.execute("SELECT ma_moc FROM moc_tien_do WHERE ma_moc = ?", (ma_moc,)).fetchone()
+        moc_row = conn.execute("SELECT ma_moc, han_nop FROM moc_tien_do WHERE ma_moc = ?", (ma_moc,)).fetchone()
         if not moc_row:
             raise db.LoiNghiepVu(404, "KHONG_TIM_THAY_MOC", f"Không tìm thấy mốc tiến độ {ma_moc}.")
+
+        if ngay_xin_str and not bo_qua_cua_so:
+            nb_han = conn.execute(
+                "SELECT han_nop_hieu_luc FROM nop_bai WHERE ma_sv = ? AND ma_moc = ?",
+                (ma_sv, ma_moc),
+            ).fetchone()
+            han_hieu_luc = (nb_han["han_nop_hieu_luc"] if nb_han and nb_han["han_nop_hieu_luc"] else moc_row["han_nop"])
+            try:
+                ngay_xin_dt = _parse_date(ngay_xin_str)
+            except ValueError as exc:
+                raise db.LoiNghiepVu(422, "NGAY_KHONG_HOP_LE", "Ngày xin tham chiếu phải có định dạng YYYY-MM-DD.") from exc
+            if ngay_xin_dt > _parse_date(han_hieu_luc) + timedelta(days=1):
+                raise db.LoiNghiepVu(
+                    422,
+                    "QUA_HAN_XIN_GIA_HAN",
+                    f"Đã quá thời hạn gửi đơn xin gia hạn (chỉ chấp nhận trước hoặc trong vòng 24 giờ sau hạn mốc {han_hieu_luc} theo [Điều 5, Khoản 1]).",
+                    {"han_hieu_luc": han_hieu_luc, "ngay_xin": ngay_xin_str},
+                )
 
         cho_trung = conn.execute(
             "SELECT id FROM hang_doi_gia_han WHERE ma_sv = ? AND ma_moc = ? AND trang_thai = 'cho_duyet'",
@@ -173,20 +213,67 @@ def tao_yeu_cau_gia_han(
             )
 
         cur = conn.execute(
-            "INSERT INTO hang_doi_gia_han (ma_sv, ma_de_tai, ma_moc, so_ngay_xin, ly_do, trang_thai, ngay_tao) "
-            "VALUES (?, ?, ?, ?, ?, 'cho_duyet', ?)",
-            (ma_sv, dt_row["ma_de_tai"], ma_moc, so_ngay_xin, ly_do.strip(), ngay_tao),
+            "INSERT INTO hang_doi_gia_han "
+            "(ma_sv, ma_de_tai, ma_moc, so_ngay_xin, ly_do, trang_thai, ngay_tao, tep_minh_chung, sha256_minh_chung, ngay_xin_tham_chieu) "
+            "VALUES (?, ?, ?, ?, ?, 'cho_duyet', ?, ?, ?, ?)",
+            (ma_sv, dt_row["ma_de_tai"], ma_moc, so_ngay_xin, ly_do.strip(), ngay_tao, ten_mc, sha_mc, ngay_xin_str),
         )
         yeu_cau_id = cur.lastrowid
         db.ghi_nhat_ky(
             ma_sv,
             "tao_yeu_cau_gia_han",
             f"GH-{yeu_cau_id}",
-            {"ma_moc": ma_moc, "so_ngay_xin": so_ngay_xin, "ly_do": ly_do.strip()},
+            {
+                "ma_moc": ma_moc,
+                "so_ngay_xin": so_ngay_xin,
+                "ly_do": ly_do.strip(),
+                "tep_minh_chung": ten_mc,
+                "sha256_minh_chung": sha_mc,
+            },
             conn=conn,
         )
         row = conn.execute("SELECT * FROM hang_doi_gia_han WHERE id = ?", (yeu_cau_id,)).fetchone()
     return dict(row)
+
+
+def ghi_y_kien_gv_gia_han(
+    yeu_cau_id: int,
+    dong_thuan: bool,
+    ghi_chu: str,
+    nguoi_thuc_hien: str,
+    ma_gv_kiem_tra: str | None = None,
+    db_path: str | None = None,
+) -> dict:
+    """GVHD phụ trách cho ý kiến đồng thuận / không đồng thuận trước khi Thư ký hoặc Chủ tịch HĐ duyệt cuối."""
+    y_kien = "dong_thuan" if dong_thuan else "khong_dong_thuan"
+    ghi_chu_sach = (ghi_chu or "").strip()
+    if not dong_thuan and len(ghi_chu_sach) < 3:
+        raise db.LoiNghiepVu(422, "THIEU_LY_DO", "Vui lòng nêu rõ lý do khi không đồng thuận gia hạn.")
+
+    with db.ket_noi(db_path) as conn:
+        gh = conn.execute("SELECT * FROM hang_doi_gia_han WHERE id = ?", (yeu_cau_id,)).fetchone()
+        if not gh:
+            raise db.LoiNghiepVu(404, "KHONG_TIM_THAY_GIA_HAN", f"Không tìm thấy yêu cầu gia hạn #{yeu_cau_id}.")
+        if gh["trang_thai"] != "cho_duyet":
+            raise db.LoiNghiepVu(409, "DA_XU_LY_TRUOC_DO", f"Yêu cầu gia hạn #{yeu_cau_id} đã ở trạng thái '{gh['trang_thai']}'.")
+        if ma_gv_kiem_tra:
+            dt = conn.execute("SELECT ma_gv FROM de_tai WHERE ma_de_tai = ?", (gh["ma_de_tai"],)).fetchone()
+            if not dt or dt["ma_gv"] != ma_gv_kiem_tra:
+                raise db.LoiNghiepVu(403, "KHONG_CO_QUYEN", "Giảng viên chỉ được góp ý cho đơn gia hạn của sinh viên mình hướng dẫn.")
+
+        conn.execute(
+            "UPDATE hang_doi_gia_han SET y_kien_gv = ?, ghi_chu_gv = ?, nguoi_y_kien_gv = ? WHERE id = ?",
+            (y_kien, ghi_chu_sach, nguoi_thuc_hien, yeu_cau_id),
+        )
+        db.ghi_nhat_ky(
+            nguoi_thuc_hien,
+            "y_kien_gv_gia_han",
+            f"GH-{yeu_cau_id}",
+            {"y_kien_gv": y_kien, "ghi_chu_gv": ghi_chu_sach},
+            conn=conn,
+        )
+        sau = conn.execute("SELECT * FROM hang_doi_gia_han WHERE id = ?", (yeu_cau_id,)).fetchone()
+    return dict(sau)
 
 
 def lay_hang_doi_gia_han(trang_thai: str | None = None, db_path: str | None = None) -> list[dict]:
@@ -340,12 +427,13 @@ def nop_bai_moc(
         ghi_chu_luu = ghi_chu.strip() or (f"Nộp trực tuyến ({'Đạt chuẩn' if dat_chuan else f'{tong_loi} lỗi .docx'})")
 
         conn.execute(
-            "INSERT INTO nop_bai (ma_sv, ma_de_tai, ma_moc, trang_thai, ngay_nop, ghi_chu, ten_tep, sha256_tep, dat_chuan_docx, tong_loi_docx) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            "INSERT INTO nop_bai (ma_sv, ma_de_tai, ma_moc, trang_thai, ngay_nop, ghi_chu, ten_tep, sha256_tep, dat_chuan_docx, tong_loi_docx, danh_gia_gv, nhan_xet_gv, ngay_danh_gia_gv) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'chua_danh_gia', '', '') "
             "ON CONFLICT(ma_sv, ma_moc) DO UPDATE SET "
             "trang_thai = excluded.trang_thai, ngay_nop = excluded.ngay_nop, ghi_chu = excluded.ghi_chu, "
             "ten_tep = excluded.ten_tep, sha256_tep = excluded.sha256_tep, "
-            "dat_chuan_docx = excluded.dat_chuan_docx, tong_loi_docx = excluded.tong_loi_docx",
+            "dat_chuan_docx = excluded.dat_chuan_docx, tong_loi_docx = excluded.tong_loi_docx, "
+            "danh_gia_gv = 'chua_danh_gia', nhan_xet_gv = '', ngay_danh_gia_gv = ''",
             (ma_sv, dt["ma_de_tai"], moc, tt_nop, ngay_nop, ghi_chu_luu, ten, sha, dat_chuan, tong_loi),
         )
         db.ghi_nhat_ky(
@@ -380,7 +468,10 @@ def lay_tien_do_sv(ma_sv: str, db_path: str | None = None) -> dict:
                    COALESCE(nb.sha256_tep, '') AS sha256_tep,
                    COALESCE(nb.dat_chuan_docx, 0) AS dat_chuan_docx,
                    COALESCE(nb.tong_loi_docx, 0) AS tong_loi_docx,
-                   COALESCE(nb.ghi_chu, '') AS ghi_chu
+                   COALESCE(nb.ghi_chu, '') AS ghi_chu,
+                   COALESCE(nb.danh_gia_gv, 'chua_danh_gia') AS danh_gia_gv,
+                   COALESCE(nb.nhan_xet_gv, '') AS nhan_xet_gv,
+                   COALESCE(nb.ngay_danh_gia_gv, '') AS ngay_danh_gia_gv
             FROM moc_tien_do m
             LEFT JOIN nop_bai nb ON nb.ma_moc = m.ma_moc AND nb.ma_sv = ?
             ORDER BY m.thu_tu ASC
@@ -397,6 +488,9 @@ def lay_tien_do_sv(ma_sv: str, db_path: str | None = None) -> dict:
         m = by_moc.get(req)
         if not m or m["trang_thai"] == "chua_nop":
             ly_do_thieu.append(f"Chưa hoàn thành mốc {req}.")
+        elif m.get("danh_gia_gv") == "yeu_cau_sua":
+            nx = f": {m['nhan_xet_gv']}" if m.get("nhan_xet_gv") else ""
+            ly_do_thieu.append(f"GVHD yêu cầu chỉnh sửa mốc {req}{nx}.")
     m4 = by_moc.get("M4")
     if m4 and m4["ten_tep"] and not m4["dat_chuan_docx"]:
         ly_do_thieu.append(f"Bản thảo M4 ({m4['ten_tep']}) còn {m4['tong_loi_docx']} lỗi định dạng .docx ([Điều 8, Khoản 1]).")
@@ -409,3 +503,83 @@ def lay_tien_do_sv(ma_sv: str, db_path: str | None = None) -> dict:
         "ly_do_thieu": ly_do_thieu,
         "dieu_khoan": "[Điều 8, Khoản 1]",
     }
+
+
+def lay_nop_bai_phu_trach(
+    ma_gv: str | None = None,
+    ma_moc: str | None = None,
+    db_path: str | None = None,
+) -> list[dict]:
+    """Lấy danh sách bài nộp mốc M1–M5 của SV thuộc GVHD phụ trách (hoặc toàn khoa nếu ma_gv=None)."""
+    dieu_kien = ["nb.trang_thai IN ('da_nop', 'nop_tre')", "dt.trang_thai IN ('da_duyet', 'cho_duyet')"]
+    tham_so: list = []
+    if ma_gv:
+        dieu_kien.append("dt.ma_gv = ?")
+        tham_so.append(ma_gv)
+    if ma_moc:
+        dieu_kien.append("nb.ma_moc = ?")
+        tham_so.append(ma_moc.strip().upper())
+    where_sql = " AND ".join(dieu_kien)
+    with db.ket_noi(db_path) as conn:
+        rows = conn.execute(
+            f"""
+            SELECT nb.id, nb.ma_sv, dt.ho_ten_sv, nb.ma_de_tai, dt.ten_de_tai, dt.ma_gv,
+                   nb.ma_moc, m.ten_moc, nb.trang_thai, nb.ngay_nop,
+                   nb.ten_tep, nb.dat_chuan_docx, nb.tong_loi_docx, nb.ghi_chu,
+                   COALESCE(nb.danh_gia_gv, 'chua_danh_gia') AS danh_gia_gv,
+                   COALESCE(nb.nhan_xet_gv, '') AS nhan_xet_gv,
+                   COALESCE(nb.ngay_danh_gia_gv, '') AS ngay_danh_gia_gv
+            FROM nop_bai nb
+            JOIN de_tai dt ON dt.ma_de_tai = nb.ma_de_tai
+            JOIN moc_tien_do m ON m.ma_moc = nb.ma_moc
+            WHERE {where_sql}
+            ORDER BY nb.id DESC
+            LIMIT 200
+            """,
+            tuple(tham_so),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def danh_gia_nop_bai_gv(
+    nop_bai_id: int,
+    danh_gia: str,
+    nhan_xet: str,
+    nguoi_danh_gia: str,
+    ma_gv_kiem_tra: str | None = None,
+    db_path: str | None = None,
+) -> dict:
+    """GVHD phụ trách (hoặc Thư ký) chấm Đạt / Yêu cầu sửa cho bài nộp mốc của sinh viên."""
+    if danh_gia not in ("dat", "yeu_cau_sua"):
+        raise db.LoiNghiepVu(422, "DANH_GIA_KHONG_HOP_LE", "Đánh giá phải là 'dat' hoặc 'yeu_cau_sua'.")
+    nx_sach = (nhan_xet or "").strip()
+    if danh_gia == "yeu_cau_sua" and len(nx_sach) < 3:
+        raise db.LoiNghiepVu(422, "THIEU_NHAN_XET", "Vui lòng ghi rõ nhận xét yêu cầu chỉnh sửa cho sinh viên.")
+
+    ngay_dg = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with db.ket_noi(db_path) as conn:
+        row = conn.execute(
+            "SELECT nb.id, nb.ma_sv, nb.ma_de_tai, nb.ma_moc, nb.trang_thai, dt.ma_gv "
+            "FROM nop_bai nb JOIN de_tai dt ON dt.ma_de_tai = nb.ma_de_tai WHERE nb.id = ?",
+            (nop_bai_id,),
+        ).fetchone()
+        if not row:
+            raise db.LoiNghiepVu(404, "KHONG_TIM_THAY_NOP_BAI", f"Không tìm thấy bản ghi nộp bài #{nop_bai_id}.")
+        if ma_gv_kiem_tra and row["ma_gv"] != ma_gv_kiem_tra:
+            raise db.LoiNghiepVu(403, "KHONG_CO_QUYEN", "Giảng viên chỉ được đánh giá bài nộp của sinh viên mình hướng dẫn.")
+        if row["trang_thai"] == "chua_nop":
+            raise db.LoiNghiepVu(409, "CHUA_NOP_BAI", "Sinh viên chưa nộp bài cho mốc này.")
+
+        conn.execute(
+            "UPDATE nop_bai SET danh_gia_gv = ?, nhan_xet_gv = ?, ngay_danh_gia_gv = ? WHERE id = ?",
+            (danh_gia, nx_sach, ngay_dg, nop_bai_id),
+        )
+        db.ghi_nhat_ky(
+            nguoi_danh_gia,
+            "danh_gia_nop_bai",
+            f"{row['ma_de_tai']}:{row['ma_moc']}",
+            {"nop_bai_id": nop_bai_id, "ma_sv": row["ma_sv"], "danh_gia_gv": danh_gia, "nhan_xet_gv": nx_sach},
+            conn=conn,
+        )
+        sau = conn.execute("SELECT * FROM nop_bai WHERE id = ?", (nop_bai_id,)).fetchone()
+    return dict(sau)

@@ -62,6 +62,39 @@ async function xuLyDuyetDeTai(maDt, chapNhan, onChanged) {
   }
 }
 
+async function xuLyXacNhanGv(maDt, dongY, onChanged) {
+  const resModal = dongY
+    ? await openConfirmModal({
+        title: `Xác nhận nhận hướng dẫn ${maDt}`,
+        message: "Xác nhận tiếp nhận hướng dẫn sinh viên thực hiện đề tài này?",
+        requireReason: false,
+        confirmText: "Nhận hướng dẫn",
+      })
+    : await openConfirmModal({
+        title: `Từ chối nhận hướng dẫn ${maDt}`,
+        message: "Từ chối sẽ giải phóng 1 chỉ tiêu cho giảng viên. Vui lòng ghi rõ lý do cho sinh viên:",
+        requireReason: true,
+        confirmText: "Từ chối nhận HD",
+        danger: true,
+      });
+  if (!resModal.ok) return;
+
+  try {
+    await apiFetch(`/api/de-tai/${encodeURIComponent(maDt)}/xac-nhan-gv`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        dong_y: dongY,
+        ghi_chu: resModal.reason || (dongY ? "GVHD đồng ý tiếp nhận" : ""),
+      }),
+    });
+    showToast(dongY ? `Đã xác nhận tiếp nhận hướng dẫn ${maDt}.` : `Đã từ chối nhận hướng dẫn ${maDt}.`, "ok");
+    await onChanged();
+  } catch (e) {
+    showToast(e.message, "err");
+  }
+}
+
 async function xuLyHuyDeTai(maDt, onChanged) {
   const resModal = await openConfirmModal({
     title: `Hủy đề tài ${maDt} (trước mốc M2)`,
@@ -177,6 +210,10 @@ export async function taiDeTai(onChanged) {
           const canApprove =
             d.trang_thai === "cho_duyet" &&
             (role === "thu_ky_khoa" || (role === "giang_vien" && d.ma_gv === maLk));
+          const canGvConfirm =
+            d.trang_thai === "da_duyet" &&
+            d.xac_nhan_gv === "cho_xac_nhan" &&
+            (role === "thu_ky_khoa" || (role === "giang_vien" && d.ma_gv === maLk));
           const canCancel =
             ["da_duyet", "cho_duyet"].includes(d.trang_thai) &&
             (role === "thu_ky_khoa" || (role === "sinh_vien" && d.ma_sv === maLk));
@@ -185,11 +222,16 @@ export async function taiDeTai(onChanged) {
             btns.push(`<button class="ck-btn ck-btn--success ck-btn--sm dt-act" data-ma="${esc(d.ma_de_tai)}" data-ok="1">Duyệt</button>`);
             btns.push(`<button class="ck-btn ck-btn--danger ck-btn--sm dt-act" data-ma="${esc(d.ma_de_tai)}" data-ok="0">Từ chối</button>`);
           }
+          if (canGvConfirm) {
+            btns.push(`<button class="ck-btn ck-btn--success ck-btn--sm dt-gv-cfm" data-ma="${esc(d.ma_de_tai)}" data-ok="1">Nhận HD</button>`);
+            btns.push(`<button class="ck-btn ck-btn--danger ck-btn--sm dt-gv-cfm" data-ma="${esc(d.ma_de_tai)}" data-ok="0">Từ chối HD</button>`);
+          }
           if (canCancel) {
             btns.push(`<button class="ck-btn ck-btn--sm dt-cancel" data-ma="${esc(d.ma_de_tai)}">Hủy ĐT</button>`);
           }
           const actions = btns.length ? `<div class="ck-btn-row">${btns.join("")}</div>` : "-";
-          return `<tr><td><span class="ck-mono-pill">${esc(d.ma_de_tai)}</span></td><td>${esc(d.ten_de_tai)}</td><td>${esc(d.nganh)}</td><td class="mono">${esc(d.ma_sv)}</td><td class="mono">${esc(d.ma_gv)}</td><td>${statusTag(d.trang_thai)}</td><td class="mono">${Number(d.diem_trung_max || 0).toFixed(2)}</td><td>${actions}</td></tr>`;
+          const gvTag = d.xac_nhan_gv && d.trang_thai === "da_duyet" ? `<div style="margin-top:4px">${statusTag(d.xac_nhan_gv)}</div>` : "";
+          return `<tr><td><span class="ck-mono-pill">${esc(d.ma_de_tai)}</span></td><td>${esc(d.ten_de_tai)}</td><td>${esc(d.nganh)}</td><td class="mono">${esc(d.ma_sv)}</td><td class="mono">${esc(d.ma_gv)}</td><td>${statusTag(d.trang_thai)}${gvTag}</td><td class="mono">${Number(d.diem_trung_max || 0).toFixed(2)}</td><td>${actions}</td></tr>`;
         })
         .join("")
     : `<tr><td colspan="8" class="ck-empty-state">Không có đề tài phù hợp bộ lọc.</td></tr>`;
@@ -205,6 +247,9 @@ export async function taiDeTai(onChanged) {
 
   $$(".dt-act").forEach((b) => {
     b.addEventListener("click", () => xuLyDuyetDeTai(b.dataset.ma, b.dataset.ok === "1", onChanged));
+  });
+  $$(".dt-gv-cfm").forEach((b) => {
+    b.addEventListener("click", () => xuLyXacNhanGv(b.dataset.ma, b.dataset.ok === "1", onChanged));
   });
   $$(".dt-cancel").forEach((b) => {
     b.addEventListener("click", () => xuLyHuyDeTai(b.dataset.ma, onChanged));

@@ -14,33 +14,39 @@ export const ROLE_LABELS = {
 const ROLE_TAB_TITLES = {
   sinh_vien: {
     "dang-ky": "Đăng ký đề tài",
-    "nhac-moc": "Gia hạn & Nhắc mốc",
+    "nhac-moc": "Tiến độ & Gia hạn",
+    "hoi-dong": "Bảo vệ & Kết quả",
     agent: "Trợ lý Agent của tôi",
   },
   giang_vien: {
-    "dang-ky": "Đề tài phụ trách & Duyệt",
-    "nhac-moc": "Gia hạn SV phụ trách",
+    "dang-ky": "Đề tài phụ trách & Nhận HD",
+    "nhac-moc": "Chấm mốc & Ý kiến Gia hạn",
+    "hoi-dong": "Chấm điểm & Phản biện",
+    agent: "Trợ lý AI (Tra cứu)",
   },
   chu_tich_hd: {
     "dang-ky": "Danh sách Đề tài (Chỉ đọc)",
+    "nhac-moc": "Duyệt Gia hạn (Điều 5)",
+    "hoi-dong": "Hội đồng & Chấm điểm",
     agent: "Nhật ký kiểm toán",
   },
   thu_ky_khoa: {
     "dang-ky": "Đề tài & Chống trùng",
     "nhac-moc": "Nhắc mốc & Duyệt Gia hạn",
+    "hoi-dong": "Hội đồng & Bảo vệ",
     agent: "Trợ lý AI & Nhật ký",
   },
 };
 
 const ROLE_BANNERS = {
   sinh_vien: (u) =>
-    `<b>Không gian Sinh viên (${esc(u.ma_lien_ket)}):</b> Đăng ký đề tài cho chính bạn (ẩn danh SV khác), kiểm định .docx, hỏi đáp RAG, xin gia hạn và tra cứu Agent cá nhân.`,
+    `<b>Không gian Sinh viên (${esc(u.ma_lien_ket)}):</b> Đăng ký đề tài (Điều 1 ≥85% TC), kiểm định & nộp .docx, theo dõi nhận xét GVHD, xin gia hạn có minh chứng, tự xác nhận đề xuất Agent cá nhân và xem kết quả bảo vệ.`,
   giang_vien: (u) =>
-    `<b>Không gian Giảng viên hướng dẫn (${esc(u.ma_lien_ket)}):</b> Xem tiến độ, duyệt đề tài <code>cho_duyet</code> thuộc phụ trách và theo dõi đơn gia hạn của sinh viên mình hướng dẫn.`,
+    `<b>Không gian Giảng viên hướng dẫn (${esc(u.ma_lien_ket)}):</b> Xác nhận nhận hướng dẫn, duyệt đề tài trùng, chấm Đạt/Yêu cầu sửa mốc M1–M4, góp ý gia hạn 2 cấp và chấm điểm GVHD/Phản biện.`,
   thu_ky_khoa: () =>
-    `<b>Không gian Thư ký khoa (Quản trị):</b> Toàn quyền điều phối 6 phân hệ — chạy nhắc mốc, duyệt đề tài/gia hạn, xác nhận cổng Trợ lý AI và xem Nhật ký kiểm toán.`,
+    `<b>Không gian Thư ký khoa (Quản trị):</b> Điều phối 7 phân hệ — duyệt đề tài/ngoại lệ, quét nhắc mốc, duyệt gia hạn, hỗ trợ lập hội đồng, xác nhận cổng AI và quản trị tài khoản/nhật ký.`,
   chu_tich_hd: () =>
-    `<b>Không gian Chủ tịch Hội đồng (Chỉ đọc):</b> Giám sát 4 phân hệ — Dashboard KPI, danh sách đề tài toàn khoa, hỏi đáp quy định và Nhật ký kiểm toán.`,
+    `<b>Không gian Chủ tịch Hội đồng:</b> Giám sát KPI & Nhật ký kiểm toán, duyệt đơn gia hạn theo Điều 5, lập Hội đồng bảo vệ, phân công Phản biện (GVPB ≠ GVHD) và chốt bảng điểm cuối khóa (Điều 8).`,
 };
 
 export function chonTab(tabName) {
@@ -82,13 +88,17 @@ export function apDungPhanQuyen(user) {
   });
 
   $("#title-nhac-moc").textContent =
-    user.vai_tro === "sinh_vien" ? "Lịch sử nhắc mốc của bạn" : "Chạy nhắc mốc tự động";
-  $("#title-gia-han").textContent =
-    user.vai_tro === "thu_ky_khoa"
-      ? "Hàng đợi Duyệt gia hạn (Master-Detail)"
+    user.vai_tro === "sinh_vien"
+      ? "Lịch sử nhắc mốc của bạn"
       : user.vai_tro === "giang_vien"
-        ? "Đơn gia hạn của sinh viên phụ trách"
-        : "Xin gia hạn & Theo dõi trạng thái đơn";
+        ? "Lịch sử nhắc mốc SV phụ trách"
+        : "Chạy nhắc mốc tự động";
+  $("#title-gia-han").textContent =
+    user.vai_tro === "thu_ky_khoa" || user.vai_tro === "chu_tich_hd"
+      ? "Hàng đợi Duyệt gia hạn (Điều 5)"
+      : user.vai_tro === "giang_vien"
+        ? "Đơn gia hạn SV phụ trách (Cho ý kiến)"
+        : "Xin gia hạn (có minh chứng) & Theo dõi đơn";
 
   $$("[data-roles]").forEach((el) => {
     const allowed = el.dataset.roles.split(",").map((s) => s.trim());
@@ -138,11 +148,26 @@ export function capNhatSoDemThongBao() {
 
   const dtPending = store.deTai.filter(
     (d) =>
-      d.trang_thai === "cho_duyet" &&
+      (d.trang_thai === "cho_duyet" || (role === "giang_vien" && d.xac_nhan_gv === "cho_xac_nhan" && d.trang_thai === "da_duyet")) &&
       (role === "thu_ky_khoa" || (role === "giang_vien" && d.ma_gv === maLk))
   ).length;
-  const ghPending = role === "thu_ky_khoa" ? store.giaHan.filter((g) => g.trang_thai === "cho_duyet").length : 0;
-  const agPending = role === "thu_ky_khoa" ? store.deXuat.filter((x) => x.trang_thai === "cho_xac_nhan").length : 0;
+  const ghPending =
+    role === "thu_ky_khoa" || role === "chu_tich_hd"
+      ? store.giaHan.filter((g) => g.trang_thai === "cho_duyet").length
+      : role === "giang_vien"
+        ? store.giaHan.filter((g) => g.trang_thai === "cho_duyet" && g.y_kien_gv === "chua_co_y_kien").length
+        : 0;
+  const agPending =
+    role === "thu_ky_khoa"
+      ? store.deXuat.filter((x) => x.trang_thai === "cho_xac_nhan").length
+      : role === "sinh_vien"
+        ? store.deXuat.filter(
+            (x) =>
+              x.trang_thai === "cho_xac_nhan" &&
+              x.nguoi_yeu_cau === maLk &&
+              ["xin_gia_han", "dang_ky_de_tai"].includes(x.hanh_dong)
+          ).length
+        : 0;
 
   const setCount = (id, n) => {
     const el = $(id);

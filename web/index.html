@@ -192,10 +192,14 @@
               <span class="ck-nav-item__icon" data-icon="fileCheck"></span>
               <span class="ck-nav-item__label">Kiểm định .docx</span>
             </button>
-            <button class="ck-nav-item" data-tab="nhac-moc" data-roles="sinh_vien,giang_vien,thu_ky_khoa">
+            <button class="ck-nav-item" data-tab="nhac-moc" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">
               <span class="ck-nav-item__icon" data-icon="clock"></span>
               <span class="ck-nav-item__label">Nhắc mốc &amp; Gia hạn</span>
               <span id="nav-count-gh" class="ck-nav-count hidden">0</span>
+            </button>
+            <button class="ck-nav-item" data-tab="hoi-dong" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">
+              <span class="ck-nav-item__icon" data-icon="gavel"></span>
+              <span class="ck-nav-item__label">Hội đồng &amp; Bảo vệ</span>
             </button>
           </div>
 
@@ -205,7 +209,7 @@
               <span class="ck-nav-item__icon" data-icon="fileText"></span>
               <span class="ck-nav-item__label">Hỏi đáp Quy định RAG</span>
             </button>
-            <button class="ck-nav-item" data-tab="agent" data-roles="sinh_vien,thu_ky_khoa,chu_tich_hd">
+            <button class="ck-nav-item" data-tab="agent" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">
               <span class="ck-nav-item__icon" data-icon="bot"></span>
               <span class="ck-nav-item__label">Trợ lý AI &amp; Nhật ký</span>
               <span id="nav-count-ag" class="ck-nav-count hidden">0</span>
@@ -497,10 +501,10 @@
               <div id="sv-defense-detail" class="ck-hint" style="margin:0"></div>
             </div>
 
-            <div id="gh-inbox-card" class="ck-card hidden" data-roles="thu_ky_khoa">
+            <div id="gh-inbox-card" class="ck-card hidden" data-roles="thu_ky_khoa,chu_tich_hd">
               <div class="ck-card__head">
-                <h2 class="ck-card__title">Hộp thư Phê duyệt Gia hạn (Master-Detail)</h2>
-                <span class="ck-tag ck-tag--info">Cộng thẳng vào hạn nộp hiệu lực</span>
+                <h2 class="ck-card__title">Hộp thư Phê duyệt Gia hạn (Master-Detail · Điều 5)</h2>
+                <span class="ck-tag ck-tag--info">Thư ký khoa &amp; Chủ tịch HĐ · Cộng thẳng hạn nộp</span>
               </div>
               <div class="ck-inbox">
                 <div id="gh-inbox-list" class="ck-inbox__list"></div>
@@ -508,8 +512,28 @@
               </div>
             </div>
 
+            <div id="gv-submissions-card" class="ck-card hidden" data-roles="giang_vien,thu_ky_khoa">
+              <div class="ck-card__head">
+                <h2 class="ck-card__title">Đánh giá bài nộp mốc M1–M5 của sinh viên phụ trách</h2>
+                <select id="filter-moc-gv" class="ck-inline-input">
+                  <option value="">Tất cả mốc</option>
+                  <option value="M1">M1</option>
+                  <option value="M2">M2</option>
+                  <option value="M3">M3</option>
+                  <option value="M4">M4</option>
+                  <option value="M5">M5</option>
+                </select>
+              </div>
+              <div class="ck-table-wrap ck-scroll-md">
+                <table id="tbl-nop-bai-gv" class="ck-table">
+                  <thead><tr><th>SV</th><th>Đề tài</th><th>Mốc</th><th>Tệp / Định dạng</th><th>Đánh giá GVHD</th><th>Thao tác</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
             <div class="ck-grid-2">
-              <div id="card-nhac-moc" class="ck-card" data-roles="sinh_vien,thu_ky_khoa">
+              <div id="card-nhac-moc" class="ck-card" data-roles="sinh_vien,giang_vien,thu_ky_khoa">
                 <div class="ck-card__head"><h2 id="title-nhac-moc" class="ck-card__title">Chạy nhắc mốc tự động</h2></div>
                 <form id="form-nhac-moc" class="ck-form" data-roles="thu_ky_khoa" style="margin-bottom:14px">
                   <div class="ck-grid-tight">
@@ -540,15 +564,88 @@
                     <label>Số ngày xin (1–7) <input id="gh-ngay" type="number" min="1" max="7" value="3" required /></label>
                     <label>Lý do chính đáng <input id="gh-ly-do" type="text" required placeholder="VD: Điều trị y tế có giấy xác nhận" /></label>
                   </div>
+                  <div class="ck-grid-tight">
+                    <label>Ngày xin tham chiếu (tùy chọn · 24h) <input id="gh-ngay-xin" type="date" /></label>
+                    <label>Minh chứng đính kèm (.pdf/.png/.jpg) <input id="gh-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.docx" /></label>
+                  </div>
                   <button type="submit" class="ck-btn ck-btn--primary">Gửi yêu cầu vào hàng đợi</button>
                 </form>
                 <div class="ck-table-wrap ck-scroll-md">
                   <table id="tbl-gia-han" class="ck-table">
-                    <thead><tr><th>ID</th><th>SV</th><th>Mốc</th><th>Ngày</th><th>Lý do</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                    <thead><tr><th>ID</th><th>SV</th><th>Mốc</th><th>Ngày</th><th>Lý do &amp; Ý kiến GV</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
                     <tbody></tbody>
                   </table>
                 </div>
               </div>
+            </div>
+          </section>
+
+          <!-- TAB 7: DEFENSE COUNCIL, REVIEWERS & GRADING (Điều 8) -->
+          <section id="tab-hoi-dong" class="ck-panel-view">
+            <div class="ck-page-header">
+              <div>
+                <div class="ck-page-title-row">
+                  <h1 class="ck-page-title">Hội đồng Bảo vệ, Phản biện &amp; Chấm điểm</h1>
+                  <span class="ck-rule-tag">Điều 8 · GVPB ≠ GVHD · Không dùng AI chấm điểm</span>
+                </div>
+                <p class="ck-page-sub">Lập tiểu ban hội đồng, phân công giảng viên phản biện độc lập cho sinh viên đủ điều kiện bảo vệ và chốt bảng điểm cuối khóa (20% GVHD · 30% Phản biện · 50% Hội đồng).</p>
+              </div>
+              <div class="ck-btn-row" data-roles="chu_tich_hd,thu_ky_khoa">
+                <button id="btn-export-hd-csv" type="button" class="ck-btn ck-btn--primary ck-btn--sm">Xuất CSV Hội đồng</button>
+              </div>
+            </div>
+
+            <div class="ck-grid-2" data-roles="chu_tich_hd,thu_ky_khoa">
+              <div class="ck-card">
+                <div class="ck-card__head"><h2 class="ck-card__title">Tạo Tiểu ban Hội đồng Bảo vệ</h2></div>
+                <form id="form-tao-hd" class="ck-form">
+                  <label>Tên hội đồng <input id="hd-ten" type="text" required placeholder="VD: Hội đồng CNTT 01 — Đợt 2026-HK2" /></label>
+                  <div class="ck-grid-tight">
+                    <label>Ngành
+                      <select id="hd-nganh"><option value="CNTT">CNTT</option><option value="KHMT">KHMT</option><option value="HTTT">HTTT</option><option value="KTPM">KTPM</option><option value="ATTT">ATTT</option></select>
+                    </label>
+                    <label>Ngày bảo vệ <input id="hd-ngay" type="date" value="2026-06-25" required /></label>
+                  </div>
+                  <div class="ck-grid-tight">
+                    <label>Phòng bảo vệ <input id="hd-phong" type="text" placeholder="VD: B1-302" /></label>
+                    <label>Thư ký hội đồng <input id="hd-thuky" type="text" placeholder="VD: TS. Nguyễn Văn A" /></label>
+                  </div>
+                  <label>Ủy viên (cách nhau bằng dấu phẩy) <input id="hd-uyvien" type="text" placeholder="VD: GV05, GV08" /></label>
+                  <button id="btn-tao-hd" type="submit" class="ck-btn ck-btn--primary">Tạo tiểu ban hội đồng</button>
+                </form>
+              </div>
+
+              <div class="ck-card" data-roles="chu_tich_hd">
+                <div class="ck-card__head"><h2 class="ck-card__title">Phân công Bảo vệ &amp; Phản biện (Chủ tịch HĐ)</h2></div>
+                <form id="form-phan-cong" class="ck-form">
+                  <label>Chọn Hội đồng <select id="pc-hd" required></select></label>
+                  <label>Chọn Đề tài đủ Điều 8 (chưa phân công) <select id="pc-dt" required></select></label>
+                  <label>Giảng viên Phản biện (tự lọc khác GVHD) <select id="pc-gvpb" required></select></label>
+                  <button id="btn-phan-cong" type="submit" class="ck-btn ck-btn--success">Phân công vào Hội đồng</button>
+                </form>
+                <div id="pc-hint" class="ck-hint" style="margin-top:8px">Chỉ hiển thị sinh viên đạt đủ điều kiện bảo vệ (xong M1–M4, .docx đạt chuẩn và không bị GVHD yêu cầu sửa).</div>
+              </div>
+            </div>
+
+            <div id="card-ung-vien-hd" class="ck-card" data-roles="chu_tich_hd,thu_ky_khoa">
+              <div class="ck-card__head">
+                <h2 class="ck-card__title">Danh sách Ứng viên Bảo vệ theo Điều 8</h2>
+                <button id="btn-reload-hd" type="button" class="ck-btn ck-btn--sm">Làm mới</button>
+              </div>
+              <div class="ck-table-wrap ck-scroll-md">
+                <table id="tbl-ung-vien" class="ck-table">
+                  <thead><tr><th>SV</th><th>Đề tài</th><th>Ngành</th><th>GVHD</th><th>Điều kiện (Điều 8)</th><th>Phân công</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="ck-card">
+              <div class="ck-card__head">
+                <h2 class="ck-card__title">Lịch Hội đồng &amp; Bảng điểm Bảo vệ</h2>
+                <span class="ck-tag ck-tag--info">Chốt điểm là bất biến &amp; ghi nhật ký kiểm toán</span>
+              </div>
+              <div id="hd-list-container"></div>
             </div>
           </section>
 
@@ -560,11 +657,11 @@
                   <h1 class="ck-page-title">Trợ lý AI &amp; Nhật ký Kiểm toán</h1>
                   <span class="ck-rule-tag">Cổng xác nhận ghi · Chặn tiêm chỉ thị</span>
                 </div>
-                <p class="ck-page-sub">Tác vụ đọc chạy trực tiếp; mọi tác vụ ghi dừng tại cổng <code>cho_xac_nhan</code>; mọi hành vi tiêm chỉ thị bị chặn và lưu vết.</p>
+                <p class="ck-page-sub">Tác vụ đọc chạy trực tiếp; mọi tác vụ ghi dừng tại cổng <code>cho_xac_nhan</code>; mọi hành vi tiêm chỉ thị hoặc yêu cầu AI chấm điểm đều bị chặn và lưu vết.</p>
               </div>
             </div>
 
-            <div class="ck-grid-2" data-roles="sinh_vien,thu_ky_khoa">
+            <div class="ck-grid-2" data-roles="sinh_vien,giang_vien,thu_ky_khoa">
               <div id="card-agent-prompt" class="ck-card">
                 <div class="ck-card__head"><h2 class="ck-card__title">Giao nhiệm vụ cho Trợ lý AI</h2></div>
                 <div class="ck-sample-pills">

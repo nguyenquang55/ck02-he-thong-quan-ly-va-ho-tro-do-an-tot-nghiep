@@ -14,6 +14,7 @@ from . import auth, config, db
 from .routers import (
     agent_router,
     auth_router,
+    defense_router,
     docx_router,
     milestones_router,
     rag_router,
@@ -65,6 +66,7 @@ for _r in (
     docx_router.router,
     rag_router.router,
     milestones_router.router,
+    defense_router.router,
     stats_router.router,
     agent_router.router,
 ):

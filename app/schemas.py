@@ -39,6 +39,11 @@ class DuyetDeTaiIn(BaseModel):
     ghi_chu: str = Field(default="", max_length=500)
 
 
+class XacNhanGvIn(BaseModel):
+    dong_y: bool
+    ghi_chu: str = Field(default="", max_length=500)
+
+
 class HuyDeTaiIn(BaseModel):
     ly_do: str = Field(..., min_length=3, max_length=500)
 
@@ -66,12 +71,48 @@ class TaoGiaHanIn(BaseModel):
     ma_moc: str = Field(..., min_length=2, max_length=10)
     so_ngay_xin: int = Field(..., ge=1, le=7)
     ly_do: str = Field(..., min_length=5, max_length=500)
+    ngay_xin_tham_chieu: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    tep_minh_chung: str = Field(default="", max_length=200)
+    minh_chung_base64: str | None = None
+
+
+class YKienGvGiaHanIn(BaseModel):
+    dong_thuan: bool
+    ghi_chu: str = Field(default="", max_length=500)
+
+
+class DanhGiaNopBaiIn(BaseModel):
+    danh_gia: str = Field(..., pattern="^(dat|yeu_cau_sua)$")
+    nhan_xet: str = Field(default="", max_length=800)
 
 
 class DuyetGiaHanIn(BaseModel):
     chap_nhan: bool
     nguoi_duyet: str = Field(default="thu_ky_khoa", min_length=2, max_length=80)
     ghi_chu: str = Field(default="", max_length=500)
+
+
+class TaoHoiDongIn(BaseModel):
+    ten_hoi_dong: str = Field(..., min_length=4, max_length=200)
+    nganh: str = Field(..., min_length=2, max_length=20)
+    ngay_bao_ve: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    phong: str = Field(default="", max_length=60)
+    chu_tich: str = Field(default="", max_length=80)
+    thu_ky_hd: str = Field(default="", max_length=80)
+    uy_vien: list[str] = Field(default_factory=list)
+
+
+class PhanCongBaoVeIn(BaseModel):
+    ma_de_tai: str = Field(..., min_length=3, max_length=30)
+    ma_gv_phan_bien: str = Field(..., min_length=3, max_length=20)
+
+
+class ChamDiemBaoVeIn(BaseModel):
+    diem_gvhd: float | None = Field(default=None, ge=0.0, le=10.0)
+    diem_gvpb: float | None = Field(default=None, ge=0.0, le=10.0)
+    diem_hoi_dong: float | None = Field(default=None, ge=0.0, le=10.0)
+    nhan_xet_hd: str | None = Field(default=None, max_length=1000)
+    chot_diem: bool = False
 
 
 class NhiemVuAgentIn(BaseModel):

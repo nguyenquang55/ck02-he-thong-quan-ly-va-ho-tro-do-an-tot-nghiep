@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 
 from .. import auth, db, trung_de_tai
-from ..schemas import DangKyDeTaiIn, DuyetDeTaiIn, HuyDeTaiIn, KiemTraTrungIn
+from ..schemas import DangKyDeTaiIn, DuyetDeTaiIn, HuyDeTaiIn, KiemTraTrungIn, XacNhanGvIn
 
 router = APIRouter()
 
@@ -64,7 +64,8 @@ def danh_sach_de_tai(
         tong_so = conn.execute(f"SELECT COUNT(*) FROM de_tai {where_sql}", tuple(tham_so)).fetchone()[0]
         rows = conn.execute(
             f"SELECT ma_de_tai, ten_de_tai, tom_tat, tu_khoa, nganh, ma_sv, ho_ten_sv, ma_gv, "
-            f"trang_thai, diem_trung_max, de_tai_trung_ma, ngay_dang_ky, dot "
+            f"trang_thai, diem_trung_max, de_tai_trung_ma, ngay_dang_ky, dot, "
+            f"COALESCE(xac_nhan_gv, 'da_nhan') AS xac_nhan_gv, COALESCE(ghi_chu_gv, '') AS ghi_chu_gv "
             f"FROM de_tai {where_sql} ORDER BY id DESC LIMIT ? OFFSET ?",
             (*tham_so, per_page, offset),
         ).fetchall()
@@ -109,6 +110,7 @@ def api_dang_ky_de_tai(
         ho_ten_thuc = body.ho_ten_sv.strip()
 
     with db.ket_noi() as conn:
+        db.kiem_tra_dieu_kien_sv(conn, ma_sv_thuc)
         sv_ton_tai = conn.execute(
             "SELECT ma_de_tai FROM de_tai WHERE ma_sv = ? AND trang_thai IN ('da_duyet', 'cho_duyet')",
             (ma_sv_thuc,),
@@ -166,6 +168,23 @@ def api_duyet_de_tai(
         ma_de_tai=ma_de_tai,
         chap_nhan=body.chap_nhan,
         nguoi_duyet=user["ten_dang_nhap"],
+        ghi_chu=body.ghi_chu,
+        ma_gv_kiem_tra=ma_gv_kiem_tra,
+    )
+
+
+@router.post("/api/de-tai/{ma_de_tai}/xac-nhan-gv")
+def api_xac_nhan_gv_de_tai(
+    ma_de_tai: str,
+    body: XacNhanGvIn,
+    user: dict = Depends(auth.yeu_cau_vai_tro("giang_vien", "thu_ky_khoa")),
+):
+    db.nap_du_lieu_mau_neu_trong()
+    ma_gv_kiem_tra = user["ma_lien_ket"] if user["vai_tro"] == "giang_vien" else None
+    return db.xac_nhan_gv_de_tai(
+        ma_de_tai=ma_de_tai,
+        dong_y=body.dong_y,
+        nguoi_thuc_hien=user["ten_dang_nhap"],
         ghi_chu=body.ghi_chu,
         ma_gv_kiem_tra=ma_gv_kiem_tra,
     )

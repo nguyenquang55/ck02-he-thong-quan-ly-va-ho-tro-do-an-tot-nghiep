@@ -31,14 +31,20 @@ export async function taiTienDoSinhVien() {
   $("#sv-timeline").innerHTML = (data.cac_moc || [])
     .map((m) => {
       const cls =
-        m.trang_thai === "da_nop"
-          ? "ck-step--ok"
-          : m.trang_thai === "nop_tre"
-            ? "ck-step--err"
-            : m.han_hieu_luc !== m.han_goc
-              ? "ck-step--warn"
-              : "";
+        m.danh_gia_gv === "yeu_cau_sua"
+          ? "ck-step--err"
+          : m.trang_thai === "da_nop"
+            ? "ck-step--ok"
+            : m.trang_thai === "nop_tre"
+              ? "ck-step--err"
+              : m.han_hieu_luc !== m.han_goc
+                ? "ck-step--warn"
+                : "";
       const extNote = m.han_hieu_luc !== m.han_goc ? ` (gia hạn từ ${m.han_goc})` : "";
+      const gvReview =
+        m.danh_gia_gv && m.danh_gia_gv !== "chua_danh_gia"
+          ? `<div class="ck-step__meta" style="margin-top:4px">${statusTag(m.danh_gia_gv)}${m.nhan_xet_gv ? ` · ${esc(m.nhan_xet_gv)}` : ""}</div>`
+          : "";
       return `
         <div class="ck-step ${cls}">
           <div class="ck-step__top">
@@ -48,6 +54,7 @@ export async function taiTienDoSinhVien() {
           <div class="ck-step__title">${esc(m.ten_moc)}</div>
           <div class="ck-step__meta">Hạn: <span class="mono">${esc(m.han_hieu_luc)}</span>${esc(extNote)}</div>
           ${m.ten_tep ? `<div class="ck-step__meta">${esc(m.ten_tep)} (${m.dat_chuan_docx ? "Đạt" : `${m.tong_loi_docx} lỗi`})</div>` : ""}
+          ${gvReview}
         </div>`;
     })
     .join("");
@@ -87,10 +94,105 @@ async function xuLyDuyetGiaHan(id, chapNhan, onChanged) {
   }
 }
 
+async function xuLyDanhGiaNopBai(id, danhGia, onChanged) {
+  const isOk = danhGia === "dat";
+  const resModal = await openConfirmModal({
+    title: isOk ? `Đánh giá ĐẠT bài nộp #${id}` : `Yêu cầu chỉnh sửa bài nộp #${id}`,
+    message: isOk
+      ? "Ghi nhận nhận xét chuyên môn (tùy chọn) cho sinh viên:"
+      : "Sinh viên sẽ chưa đủ điều kiện ra hội đồng cho đến khi nộp lại bản sửa. Vui lòng nhập nhận xét chi tiết:",
+    requireReason: !isOk,
+    confirmText: isOk ? "Xác nhận Đạt" : "Gửi yêu cầu sửa",
+    danger: !isOk,
+  });
+  if (!resModal.ok) return;
+  try {
+    await apiFetch(`/api/nop-bai/${id}/danh-gia`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        danh_gia: danhGia,
+        nhan_xet: resModal.reason || (isOk ? "Đạt yêu cầu chuyên môn" : ""),
+      }),
+    });
+    showToast(isOk ? `Đã chấm Đạt cho bài nộp #${id}.` : `Đã gửi yêu cầu sửa cho bài nộp #${id}.`, "ok");
+    await onChanged();
+  } catch (e) {
+    showToast(e.message, "err");
+  }
+}
+
+async function xuLyYKienGvGiaHan(id, dongThuan, onChanged) {
+  const resModal = await openConfirmModal({
+    title: dongThuan ? `GVHD đồng thuận gia hạn #${id}` : `GVHD không đồng thuận gia hạn #${id}`,
+    message: dongThuan
+      ? "Ghi chú thêm về tiến độ sinh viên (tùy chọn) để Thư ký/Chủ tịch HĐ tham khảo:"
+      : "Vui lòng nêu rõ lý do không đồng thuận:",
+    requireReason: !dongThuan,
+    confirmText: dongThuan ? "Gửi ý kiến Đồng thuận" : "Gửi ý kiến Không đồng thuận",
+    danger: !dongThuan,
+  });
+  if (!resModal.ok) return;
+  try {
+    await apiFetch(`/api/gia-han/${id}/y-kien-gv`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        dong_thuan: dongThuan,
+        ghi_chu: resModal.reason || (dongThuan ? "GVHD xác nhận tiến độ, đồng thuận gia hạn" : ""),
+      }),
+    });
+    showToast(`Đã ghi nhận ý kiến GVHD cho đơn #${id}.`, "ok");
+    await onChanged();
+  } catch (e) {
+    showToast(e.message, "err");
+  }
+}
+
+export async function taiBaiNopPhuTrach(onChanged) {
+  const card = $("#gv-submissions-card");
+  const role = store.user?.vai_tro;
+  if (!card || (role !== "giang_vien" && role !== "thu_ky_khoa")) {
+    card?.classList.add("hidden");
+    return;
+  }
+  card.classList.remove("hidden");
+  const moc = $("#filter-moc-gv")?.value || "";
+  const url = moc ? `/api/nop-bai/phu-trach?ma_moc=${encodeURIComponent(moc)}` : "/api/nop-bai/phu-trach";
+  const data = await apiFetch(url);
+  store.nopBaiGv = data.danh_sach || [];
+
+  $("#tbl-nop-bai-gv tbody").innerHTML = store.nopBaiGv.length
+    ? store.nopBaiGv
+        .map(
+          (n) => `
+          <tr>
+            <td class="mono">${esc(n.ma_sv)}<div class="ck-hint" style="margin:0">${esc(n.ho_ten_sv)}</div></td>
+            <td><span class="ck-mono-pill">${esc(n.ma_de_tai)}</span> ${esc(n.ten_de_tai)}</td>
+            <td><span class="ck-mono-pill">${esc(n.ma_moc)}</span> ${statusTag(n.trang_thai)}</td>
+            <td>${n.ten_tep ? `${esc(n.ten_tep)} (${n.dat_chuan_docx ? "Đạt" : `${n.tong_loi_docx} lỗi`})` : esc(n.ghi_chu || "-")}</td>
+            <td>${statusTag(n.danh_gia_gv)}${n.nhan_xet_gv ? `<div class="ck-hint" style="margin:2px 0 0">${esc(n.nhan_xet_gv)}</div>` : ""}</td>
+            <td>
+              <div class="ck-btn-row">
+                <button class="ck-btn ck-btn--success ck-btn--sm nb-gv-act" data-id="${n.id}" data-dg="dat">Đạt</button>
+                <button class="ck-btn ck-btn--danger ck-btn--sm nb-gv-act" data-id="${n.id}" data-dg="yeu_cau_sua">Yêu cầu sửa</button>
+              </div>
+            </td>
+          </tr>`
+        )
+        .join("")
+    : `<tr><td colspan="6" class="ck-empty-state">Chưa có bài nộp mốc nào trong phạm vi phụ trách.</td></tr>`;
+
+  $$(".nb-gv-act").forEach((b) => {
+    b.addEventListener("click", () => xuLyDanhGiaNopBai(Number(b.dataset.id), b.dataset.dg, onChanged));
+  });
+}
+
 function renderGiaHanInbox(onChanged) {
   const box = $("#gh-inbox-card");
   if (!box) return;
-  if (store.user?.vai_tro !== "thu_ky_khoa") {
+  const role = store.user?.vai_tro;
+  if (role !== "thu_ky_khoa" && role !== "chu_tich_hd") {
     box.classList.add("hidden");
     return;
   }
@@ -122,6 +224,10 @@ function renderGiaHanInbox(onChanged) {
     .join("");
 
   const cur = pending.find((g) => g.id === store.selectedGiaHanId) || pending[0];
+  const mcHtml = cur.tep_minh_chung
+    ? `<p class="ck-hint"><b>Minh chứng đính kèm:</b> ${esc(cur.tep_minh_chung)} · <code>SHA256: ${esc((cur.sha256_minh_chung || "").slice(0, 12))}...</code></p>`
+    : "";
+  const gvOpHtml = `<p class="ck-hint"><b>Ý kiến GVHD:</b> ${statusTag(cur.y_kien_gv || "chua_co_y_kien")} ${cur.ghi_chu_gv ? `· "${esc(cur.ghi_chu_gv)}"` : ""}</p>`;
   detailEl.innerHTML = `
     <div class="ck-card__head">
       <div><span class="ck-mono-pill">#${cur.id}</span> <strong style="margin-left:8px">${esc(cur.ma_sv)} · Mốc ${esc(cur.ma_moc)}</strong></div>
@@ -129,6 +235,8 @@ function renderGiaHanInbox(onChanged) {
     </div>
     <p class="ck-hint"><b>Mã đề tài:</b> <span class="mono">${esc(cur.ma_de_tai)}</span> · <b>Số ngày xin:</b> ${cur.so_ngay_xin} ngày (quy định 1–7 ngày)</p>
     <p style="font-size:13px;margin:8px 0"><b>Lý do chính đáng:</b> ${esc(cur.ly_do)}</p>
+    ${mcHtml}
+    ${gvOpHtml}
     <div class="ck-btn-row" style="margin-top:12px">
       <button type="button" class="ck-btn ck-btn--success gh-inbox-act" data-id="${cur.id}" data-ok="1">Phê duyệt &amp; Cộng +${cur.so_ngay_xin} ngày</button>
       <button type="button" class="ck-btn ck-btn--danger gh-inbox-act" data-id="${cur.id}" data-ok="0">Từ chối</button>
@@ -159,20 +267,30 @@ export async function taiNhacMocVaGiaHan(onChanged) {
 
   $("#tbl-gia-han tbody").innerHTML = store.giaHan
     .map((g) => {
-      const canReview = g.trang_thai === "cho_duyet" && store.user?.vai_tro === "thu_ky_khoa";
-      const actions = canReview
-        ? `<div class="ck-btn-row"><button class="ck-btn ck-btn--success ck-btn--sm gh-act" data-id="${g.id}" data-ok="1">Duyệt</button><button class="ck-btn ck-btn--danger ck-btn--sm gh-act" data-id="${g.id}" data-ok="0">Từ chối</button></div>`
-        : esc(g.nguoi_duyet || (g.trang_thai === "cho_duyet" ? "Chờ Thư ký" : "-"));
-      return `<tr><td class="mono">#${g.id}</td><td class="mono">${esc(g.ma_sv)}</td><td><span class="ck-mono-pill">${esc(g.ma_moc)}</span></td><td>${g.so_ngay_xin} ngày</td><td>${esc(g.ly_do)}</td><td>${statusTag(g.trang_thai)}</td><td>${actions}</td></tr>`;
+      const role = store.user?.vai_tro;
+      const canReview = g.trang_thai === "cho_duyet" && (role === "thu_ky_khoa" || role === "chu_tich_hd");
+      const canGvOpine = g.trang_thai === "cho_duyet" && role === "giang_vien";
+      let actions = esc(g.nguoi_duyet || (g.trang_thai === "cho_duyet" ? "Chờ phê duyệt" : "-"));
+      if (canReview) {
+        actions = `<div class="ck-btn-row"><button class="ck-btn ck-btn--success ck-btn--sm gh-act" data-id="${g.id}" data-ok="1">Duyệt</button><button class="ck-btn ck-btn--danger ck-btn--sm gh-act" data-id="${g.id}" data-ok="0">Từ chối</button></div>`;
+      } else if (canGvOpine) {
+        actions = `<div class="ck-btn-row"><button class="ck-btn ck-btn--success ck-btn--sm gh-gv-op" data-id="${g.id}" data-ok="1">Đồng thuận</button><button class="ck-btn ck-btn--danger ck-btn--sm gh-gv-op" data-id="${g.id}" data-ok="0">Không ĐT</button></div>`;
+      }
+      const mcNote = g.tep_minh_chung ? `<div class="ck-hint" style="margin:2px 0 0">Minh chứng: ${esc(g.tep_minh_chung)}</div>` : "";
+      const gvNote = g.y_kien_gv && g.y_kien_gv !== "chua_co_y_kien" ? `<div style="margin-top:4px">${statusTag(g.y_kien_gv)}</div>` : "";
+      return `<tr><td class="mono">#${g.id}</td><td class="mono">${esc(g.ma_sv)}</td><td><span class="ck-mono-pill">${esc(g.ma_moc)}</span></td><td>${g.so_ngay_xin} ngày</td><td>${esc(g.ly_do)}${mcNote}${gvNote}</td><td>${statusTag(g.trang_thai)}</td><td>${actions}</td></tr>`;
     })
     .join("");
 
   $$(".gh-act").forEach((b) => {
     b.addEventListener("click", () => xuLyDuyetGiaHan(Number(b.dataset.id), b.dataset.ok === "1", onChanged));
   });
+  $$(".gh-gv-op").forEach((b) => {
+    b.addEventListener("click", () => xuLyYKienGvGiaHan(Number(b.dataset.id), b.dataset.ok === "1", onChanged));
+  });
 
   renderGiaHanInbox(onChanged);
-  await taiTienDoSinhVien();
+  await Promise.all([taiTienDoSinhVien(), taiBaiNopPhuTrach(onChanged)]);
   capNhatSoDemThongBao();
 }
 
@@ -182,10 +300,16 @@ export async function taiAgentDeXuat(onChanged) {
 
   $("#tbl-de-xuat tbody").innerHTML = store.deXuat
     .map((d) => {
-      const canConfirm = d.trang_thai === "cho_xac_nhan" && store.user?.vai_tro === "thu_ky_khoa";
+      const role = store.user?.vai_tro;
+      const maLk = store.user?.ma_lien_ket;
+      const canSvConfirm =
+        role === "sinh_vien" &&
+        d.nguoi_yeu_cau === maLk &&
+        ["xin_gia_han", "dang_ky_de_tai"].includes(d.hanh_dong);
+      const canConfirm = d.trang_thai === "cho_xac_nhan" && (role === "thu_ky_khoa" || canSvConfirm);
       const btn = canConfirm
         ? `<div class="ck-btn-row"><button class="ck-btn ck-btn--success ck-btn--sm ag-cfm" data-id="${esc(d.ma_xac_nhan)}" data-ok="1">Xác nhận ghi</button><button class="ck-btn ck-btn--danger ck-btn--sm ag-cfm" data-id="${esc(d.ma_xac_nhan)}" data-ok="0">Hủy</button></div>`
-        : esc(d.nguoi_xu_ly || (d.trang_thai === "cho_xac_nhan" ? "Chờ Thư ký" : "-"));
+        : esc(d.nguoi_xu_ly || (d.trang_thai === "cho_xac_nhan" ? "Chờ xác nhận" : "-"));
       return `<tr><td><span class="ck-mono-pill">${esc(d.ma_xac_nhan)}</span></td><td>${esc(d.hanh_dong)}</td><td>${esc(d.mo_ta)}</td><td>${statusTag(d.trang_thai)}</td><td>${btn}</td></tr>`;
     })
     .join("");
@@ -293,22 +417,41 @@ export function bindExtensionAgentEvents(onChanged) {
     });
   });
 
+  $("#filter-moc-gv")?.addEventListener("change", () => taiBaiNopPhuTrach(onChanged));
+
   $("#form-gia-han")?.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const btn = ev.currentTarget.querySelector('button[type="submit"]');
     await withLoading(btn, "Đang gửi...", async () => {
       try {
-        await apiFetch("/api/gia-han", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+        const fileInput = $("#gh-file");
+        const f = fileInput?.files?.[0];
+        const ngayXin = $("#gh-ngay-xin")?.value || "";
+        if (f) {
+          const fd = new FormData();
+          fd.append("ma_sv", $("#gh-sv").value.trim());
+          fd.append("ma_moc", $("#gh-moc").value);
+          fd.append("so_ngay_xin", String(Number($("#gh-ngay").value)));
+          fd.append("ly_do", $("#gh-ly-do").value.trim());
+          if (ngayXin) fd.append("ngay_xin_tham_chieu", ngayXin);
+          fd.append("file", f);
+          await apiFetch("/api/gia-han", { method: "POST", body: fd });
+        } else {
+          const payload = {
             ma_sv: $("#gh-sv").value.trim(),
             ma_moc: $("#gh-moc").value,
             so_ngay_xin: Number($("#gh-ngay").value),
             ly_do: $("#gh-ly-do").value.trim(),
-          }),
-        });
+          };
+          if (ngayXin) payload.ngay_xin_tham_chieu = ngayXin;
+          await apiFetch("/api/gia-han", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+        }
         $("#gh-ly-do").value = "";
+        if (fileInput) fileInput.value = "";
         showToast("Đã gửi yêu cầu gia hạn vào hàng đợi chờ duyệt.", "ok");
         await onChanged();
       } catch (e) {

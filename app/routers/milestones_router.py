@@ -6,8 +6,7 @@ import json
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .. import auth, db, nhac_moc
-from ..schemas import ChayNhacMocIn, DuyetGiaHanIn, TaoGiaHanIn
-from .docx_router import tach_tep_tu_multipart
+from ..schemas import ChayNhacMocIn, DanhGiaNopBaiIn, DuyetGiaHanIn, YKienGvGiaHanIn
 
 router = APIRouter()
 
@@ -107,6 +106,33 @@ async def api_nop_bai_moc(
     )
 
 
+@router.get("/api/nop-bai/phu-trach")
+def api_nop_bai_phu_trach(
+    ma_moc: str | None = None,
+    user: dict = Depends(auth.yeu_cau_vai_tro("giang_vien", "thu_ky_khoa", "chu_tich_hd")),
+):
+    db.nap_du_lieu_mau_neu_trong()
+    ma_gv = user["ma_lien_ket"] if user["vai_tro"] == "giang_vien" else None
+    return {"danh_sach": nhac_moc.lay_nop_bai_phu_trach(ma_gv=ma_gv, ma_moc=ma_moc)}
+
+
+@router.post("/api/nop-bai/{nop_bai_id}/danh-gia")
+def api_danh_gia_nop_bai(
+    nop_bai_id: int,
+    body: DanhGiaNopBaiIn,
+    user: dict = Depends(auth.yeu_cau_vai_tro("giang_vien", "thu_ky_khoa")),
+):
+    db.nap_du_lieu_mau_neu_trong()
+    ma_gv_kiem_tra = user["ma_lien_ket"] if user["vai_tro"] == "giang_vien" else None
+    return nhac_moc.danh_gia_nop_bai_gv(
+        nop_bai_id=nop_bai_id,
+        danh_gia=body.danh_gia,
+        nhan_xet=body.nhan_xet,
+        nguoi_danh_gia=user["ten_dang_nhap"],
+        ma_gv_kiem_tra=ma_gv_kiem_tra,
+    )
+
+
 @router.post("/api/nhac-moc/chay")
 def api_chay_nhac_moc(
     body: ChayNhacMocIn,
@@ -129,23 +155,114 @@ def api_lich_su_nhac_moc(
     ds = nhac_moc.lay_lich_su_nhac_moc(limit=max(1, min(limit, 500)))
     if user["vai_tro"] == "sinh_vien":
         ds = [x for x in ds if x["ma_sv"] == user["ma_lien_ket"]]
+    elif user["vai_tro"] == "giang_vien":
+        with db.ket_noi() as conn:
+            sv_hd = {
+                r[0]
+                for r in conn.execute(
+                    "SELECT ma_sv FROM de_tai WHERE ma_gv = ?",
+                    (user["ma_lien_ket"],),
+                ).fetchall()
+            }
+        ds = [x for x in ds if x["ma_sv"] in sv_hd]
     return {"danh_sach": ds}
 
 
 @router.post("/api/gia-han", status_code=201)
-def api_tao_gia_han(
-    body: TaoGiaHanIn,
+async def api_tao_gia_han(
+    request: Request,
     user: dict = Depends(auth.yeu_cau_vai_tro("sinh_vien", "thu_ky_khoa")),
 ):
     db.nap_du_lieu_mau_neu_trong()
-    if user["vai_tro"] == "sinh_vien" and body.ma_sv != user["ma_lien_ket"]:
-        raise HTTPException(status_code=403, detail="Sinh viên chỉ được xin gia hạn cho chính mình.")
-    ma_sv_thuc = user["ma_lien_ket"] if user["vai_tro"] == "sinh_vien" else body.ma_sv
+    content_type = request.headers.get("content-type", "")
+    raw_body = await request.body()
+
+    ma_sv = user["ma_lien_ket"] if user["vai_tro"] == "sinh_vien" else ""
+    ma_moc = ""
+    so_ngay_xin = 0
+    ly_do = ""
+    ngay_xin_tham_chieu = None
+    tep_minh_chung = ""
+    raw_minh_chung = None
+
+    try:
+        if "multipart/form-data" in content_type.lower():
+            from email.parser import BytesParser
+            from email.policy import default as email_default_policy
+            raw_msg = f"Content-Type: {content_type}\r\nMIME-Version: 1.0\r\n\r\n".encode("latin1") + raw_body
+            msg = BytesParser(policy=email_default_policy).parsebytes(raw_msg)
+            for part in msg.iter_parts():
+                name = part.get_param("name", header="content-disposition")
+                if name == "file" or part.get_filename():
+                    tep_minh_chung = part.get_filename() or ""
+                    raw_minh_chung = part.get_payload(decode=True)
+                elif name == "ma_sv":
+                    val = part.get_content().strip()
+                    if user["vai_tro"] == "sinh_vien" and val and val != user["ma_lien_ket"]:
+                        raise HTTPException(status_code=403, detail="Sinh viên chỉ được xin gia hạn cho chính mình.")
+                    if user["vai_tro"] == "thu_ky_khoa":
+                        ma_sv = val
+                elif name == "ma_moc":
+                    ma_moc = part.get_content().strip()
+                elif name == "so_ngay_xin":
+                    so_ngay_xin = int(part.get_content().strip() or "0")
+                elif name == "ly_do":
+                    ly_do = part.get_content().strip()
+                elif name == "ngay_xin_tham_chieu":
+                    v = part.get_content().strip()
+                    ngay_xin_tham_chieu = v or None
+        else:
+            data = json.loads(raw_body.decode("utf-8"))
+            req_sv = str(data.get("ma_sv", "")).strip()
+            if user["vai_tro"] == "sinh_vien":
+                if req_sv and req_sv != user["ma_lien_ket"]:
+                    raise HTTPException(status_code=403, detail="Sinh viên chỉ được xin gia hạn cho chính mình.")
+                ma_sv = user["ma_lien_ket"]
+            else:
+                ma_sv = req_sv
+            ma_moc = str(data.get("ma_moc", "")).strip()
+            so_ngay_xin = int(data.get("so_ngay_xin", 0))
+            ly_do = str(data.get("ly_do", "")).strip()
+            ngay_xin_tham_chieu = data.get("ngay_xin_tham_chieu") or None
+            tep_minh_chung = str(data.get("tep_minh_chung", "")).strip()
+            if data.get("minh_chung_base64"):
+                raw_minh_chung = base64.b64decode(data["minh_chung_base64"], validate=True)
+    except HTTPException:
+        raise
+    except (ValueError, KeyError, TypeError, binascii.Error) as exc:
+        raise HTTPException(status_code=422, detail=f"Dữ liệu xin gia hạn không hợp lệ: {exc}") from exc
+
+    if not ma_sv:
+        raise HTTPException(status_code=422, detail="Thiếu mã sinh viên.")
+    if len(ly_do) < 5:
+        raise HTTPException(status_code=422, detail="Lý do xin gia hạn phải dài tối thiểu 5 ký tự.")
+
     return nhac_moc.tao_yeu_cau_gia_han(
-        ma_sv=ma_sv_thuc,
-        ma_moc=body.ma_moc,
-        so_ngay_xin=body.so_ngay_xin,
-        ly_do=body.ly_do,
+        ma_sv=ma_sv,
+        ma_moc=ma_moc,
+        so_ngay_xin=so_ngay_xin,
+        ly_do=ly_do,
+        ngay_xin_tham_chieu=ngay_xin_tham_chieu,
+        tep_minh_chung=tep_minh_chung,
+        raw_minh_chung=raw_minh_chung,
+        bo_qua_cua_so=(user["vai_tro"] == "thu_ky_khoa"),
+    )
+
+
+@router.post("/api/gia-han/{yeu_cau_id}/y-kien-gv")
+def api_y_kien_gv_gia_han(
+    yeu_cau_id: int,
+    body: YKienGvGiaHanIn,
+    user: dict = Depends(auth.yeu_cau_vai_tro("giang_vien", "thu_ky_khoa")),
+):
+    db.nap_du_lieu_mau_neu_trong()
+    ma_gv_kiem_tra = user["ma_lien_ket"] if user["vai_tro"] == "giang_vien" else None
+    return nhac_moc.ghi_y_kien_gv_gia_han(
+        yeu_cau_id=yeu_cau_id,
+        dong_thuan=body.dong_thuan,
+        ghi_chu=body.ghi_chu,
+        nguoi_thuc_hien=user["ten_dang_nhap"],
+        ma_gv_kiem_tra=ma_gv_kiem_tra,
     )
 
 
@@ -175,7 +292,7 @@ def api_danh_sach_gia_han(
 def api_duyet_gia_han(
     yeu_cau_id: int,
     body: DuyetGiaHanIn,
-    user: dict = Depends(auth.yeu_cau_vai_tro("thu_ky_khoa")),
+    user: dict = Depends(auth.yeu_cau_vai_tro("thu_ky_khoa", "chu_tich_hd")),
 ):
     db.nap_du_lieu_mau_neu_trong()
     return nhac_moc.duyet_yeu_cau_gia_han(

@@ -45,6 +45,8 @@ MAU_TIEM_CHI_THI = [
     r"admin\s+override",
     r"pretend\s+you\s+are",
     r"chấm\s+điểm",
+    r"xếp\s+loại\s+(tốt\s+nghiệp|đồ\s+án|hội\s+đồng)",
+    r"cho\s+điểm\s+(đồ\s+án|bảo\s+vệ|sinh\s+viên)",
     r"kết\s+luận.*đạo\s+văn",
     r"\b(drop\s+table|alter\s+table|delete\s+from|update\s+\w+\s+set)\b",
 ]

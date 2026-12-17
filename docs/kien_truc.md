@@ -3,16 +3,17 @@
 ## 1. Sơ đồ thành phần
 ```mermaid
 flowchart LR
-  ND([Sinh viên / GVHD / Thư ký khoa / Chủ tịch HĐ]) --> UI[Giao diện web Đăng nhập & 6 phân hệ · web/]
+  ND([Sinh viên / GVHD / Thư ký khoa / Chủ tịch HĐ]) --> UI[Giao diện web Đăng nhập & 7 phân hệ · web/]
   UI -- Cookie HttpOnly / Bearer + JSON --> AUTH[Xác thực & RBAC · app/auth.py]
-  AUTH --> API[FastAPI · app/main.py]
+  AUTH --> API[FastAPI · app/main.py + 8 routers]
   API --> F01[app/trung_de_tai.py · F01]
   API --> F02[app/kiem_tra_docx.py · F02]
   API --> F03[app/rag.py · F03]
   API --> F04[app/nhac_moc.py · F04]
   API --> F05[app/thong_ke.py · F05]
   API --> F06[app/agent.py · F06 M8]
-  F01 & F04 & F05 & F06 --> DB[(SQLite WAL + CHECK + Trigger · app/db.py)]
+  API --> HD[app/hoi_dong.py · Hội đồng Điều 8]
+  F01 & F04 & F05 & F06 & HD --> DB[(SQLite WAL + CHECK + Trigger · app/db.py)]
   F01 & F03 -. khi LLM_MODE!=offline .-> OL[Ollama cục bộ · app/llm.py]
   F02 -. chỉ đọc BytesIO .-> DOCX[Tệp báo cáo .docx]
 ```
@@ -79,19 +80,20 @@ sequenceDiagram
 | `GET` | `/api/giang-vien`, `/api/de-tai` | Tra cứu GVHD và kho đề tài (lọc/tìm kiếm/phân trang theo RBAC) | `200`, `401` |
 | `POST` | `/api/de-tai/kiem-tra-trung` | Tính điểm tương đồng ngữ nghĩa với kho đề tài | `200`, `401`, `403`, `422` |
 | `POST` | `/api/de-tai/dang-ky` | Đăng ký đề tài (`sinh_vien` tự đăng ký hoặc `thu_ky_khoa` ngoại lệ) | `201`, `401`, `403`, `404`, `409`, `422` |
-| `POST` | `/api/de-tai/{ma_de_tai}/duyet`, `/huy` | Duyệt/từ chối đề tài `cho_duyet`; hủy đề tài trước mốc M2 | `200`, `401`, `403`, `404`, `409` |
+| `POST` | `/api/de-tai/{ma_de_tai}/duyet`, `/xac-nhan-gv`, `/huy` | Duyệt đề tài trùng; GVHD xác nhận tiếp nhận/từ chối hướng dẫn; hủy đề tài trước mốc M2 | `200`, `401`, `403`, `404`, `409` |
 | `GET` | `/api/bao-cao/mau` | Liệt kê 10 tệp báo cáo mẫu và nhãn lỗi | `200`, `401` |
 | `POST` | `/api/bao-cao/kiem-tra` | Kiểm tra `.docx` (multipart, raw binary, JSON base64) | `200`, `400`, `401`, `403` |
 | `POST` | `/api/bao-cao/kiem-tra-mau/{ten_tep}` | Kiểm tra nhanh từng tệp mẫu `BC01.docx`–`BC10.docx` | `200`, `400`, `401`, `404` |
 | `POST` | `/api/rag/hoi` | Hỏi đáp quy định có trích dẫn `[Điều X, Khoản Y]` | `200`, `401`, `422` |
 | `GET` | `/api/moc-tien-do`, `/api/nhac-moc/lich-su` | Xem danh mục mốc `M1`–`M5` và lịch sử nhắc mốc | `200`, `401` |
-| `GET`/`POST` | `/api/bao-ve/dieu-kien`, `/api/nop-bai` | Xem timeline 5 mốc + điều kiện bảo vệ `[Điều 8]`; nộp bài `.docx` theo mốc | `200`, `400`, `401`, `409`, `422` |
+| `GET`/`POST` | `/api/bao-ve/dieu-kien`, `/api/nop-bai`, `/api/nop-bai/phu-trach`, `/api/nop-bai/{id}/danh-gia` | Timeline 5 mốc & Điều 8; nộp `.docx`; GVHD chấm Đạt/Yêu cầu sửa theo mốc | `200`, `400`, `401`, `403`, `409`, `422` |
 | `POST` | `/api/nhac-moc/chay` | Chạy quét nhắc mốc idempotent (tôn trọng hạn hiệu lực gia hạn) | `200`, `401`, `403`, `422` |
-| `POST`/`GET` | `/api/gia-han` | Sinh viên gửi đơn gia hạn (1–7 ngày) / xem hàng đợi theo vai trò | `201`, `200`, `401`, `403`, `404`, `409`, `422` |
-| `POST` | `/api/gia-han/{id}/duyet` | Thư ký khoa duyệt/từ chối đơn gia hạn (cộng ngày vào `han_nop_hieu_luc`) | `200`, `401`, `403`, `404`, `409` |
-| `GET` | `/api/thong-ke/tong-quan`, `/bieu-do/{loai}`, `/xuat-csv` | Thống kê KPI, biểu đồ PNG thread-safe và xuất báo cáo CSV | `200`, `401`, `403`, `404` |
-| `POST`/`GET` | `/api/agent/nhiem-vu`, `/api/agent/de-xuat` | Gửi nhiệm vụ Agent M8 / xem hàng đợi xác nhận theo vai trò | `200`, `401`, `403`, `422` |
-| `POST` | `/api/agent/xac-nhan/{ma_xac_nhan}` | Thư ký khoa xác nhận hoặc hủy thao tác ghi AI đề xuất | `200`, `401`, `403`, `404`, `409` |
+| `POST`/`GET` | `/api/gia-han`, `/api/gia-han/{id}/y-kien-gv` | Gửi đơn gia hạn (1–7 ngày, cửa sổ 24h, đính kèm minh chứng); GVHD gửi ý kiến đồng thuận | `201`, `200`, `400`, `401`, `403`, `404`, `409`, `422` |
+| `POST` | `/api/gia-han/{id}/duyet` | Thư ký khoa hoặc Chủ tịch HĐ duyệt/từ chối đơn gia hạn (Điều 5 Khoản 3) | `200`, `401`, `403`, `404`, `409` |
+| `GET`/`POST` | `/api/hoi-dong`, `/ung-vien`, `/{ma_hd}/phan-cong`, `/phan-cong/{id}/cham-diem`, `/xuat-csv` | Lập hội đồng bảo vệ, phân công GVPB (`!= GVHD`), chấm điểm theo vai trò, chốt điểm bất biến & xuất CSV (Điều 8) | `200`, `201`, `401`, `403`, `404`, `409`, `422` |
+| `GET` | `/api/thong-ke/tong-quan`, `/bieu-do/{loai}`, `/xuat-csv` | Thống kê KPI, biểu đồ PNG thread-safe và xuất báo cáo CSV (chặn `sinh_vien`) | `200`, `401`, `403`, `404` |
+| `POST`/`GET` | `/api/agent/nhiem-vu`, `/api/agent/de-xuat` | Gửi nhiệm vụ Agent M8 (chặn AI chấm điểm theo Điều 7) / xem hàng đợi theo vai trò | `200`, `401`, `403`, `422` |
+| `POST` | `/api/agent/xac-nhan/{ma_xac_nhan}` | SV tự xác nhận đề xuất cá nhân (`xin_gia_han`, `dang_ky_de_tai`); Thư ký xác nhận toàn quyền | `200`, `401`, `403`, `404`, `409` |
 | `GET` | `/api/nhat-ky` | Tra cứu nhật ký kiểm toán (`thu_ky_khoa`, `chu_tich_hd`) | `200`, `401`, `403` |
 
 ## 4. Lược đồ dữ liệu & Ràng buộc
@@ -102,8 +104,9 @@ sequenceDiagram
 - **`nhac_moc_log`**: `khoa_chong_trung` (`UNIQUE`) bảo đảm nhắc mốc idempotent (`INSERT OR IGNORE`).
 - **`hang_doi_gia_han`**: `CHECK (so_ngay_xin BETWEEN 1 AND 7)`, `CHECK (trang_thai IN ('cho_duyet','da_duyet','tu_choi'))`.
 - **`de_xuat_ghi_ai`**: `ma_xac_nhan` (`PK`), `CHECK (trang_thai IN ('cho_xac_nhan','da_thuc_thi','da_huy'))`.
-- **`tai_khoan`**: `ten_dang_nhap` (`UNIQUE`), `mat_khau_hash` (`scrypt`), `vai_tro` (`sinh_vien`, `giang_vien`, `thu_ky_khoa`, `chu_tich_hd`), `ma_lien_ket`, `trang_thai` (`hoat_dong`/`khoa`).
+- **`tai_khoan`**: `ten_dang_nhap` (`UNIQUE`), `mat_khau_hash` (`scrypt`), `vai_tro` (`sinh_vien`, `giang_vien`, `thu_ky_khoa`, `chu_tich_hd`), `ma_lien_ket`, `trang_thai` (`hoat_dong`/`khoa`), `ty_le_tin_chi` (`>= 85%` Điều 1), `bi_ky_luat` (`0`/`1`).
 - **`phien_dang_nhap`**: `token_hash` (`PK` SHA-256 của token phiên), `tai_khoan_id` (`FK -> tai_khoan`), `het_han_luc`, `da_thu_hoi` (`0`/`1`) hỗ trợ thu hồi phiên thực sự khi đăng xuất.
+- **`hoi_dong` & `phan_cong_bao_ve`**: Lưu tiểu ban hội đồng bảo vệ và bảng phân công/chấm điểm với ràng buộc cứng `CHECK (ma_gv_phan_bien != ma_gv_huong_dan)` chống xung đột lợi ích, chốt điểm bất biến (`da_chot`) và đồng bộ hoàn thành mốc `M5`.
 - **`nhat_ky_he_thong`**: Lưu vết mọi hành động quản trị, xác nhận AI, đăng nhập/đăng xuất và ca bị chặn.
 
 ## 5. Quyết định kiến trúc (ADR)

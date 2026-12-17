@@ -44,7 +44,9 @@ CREATE TABLE IF NOT EXISTS de_tai (
     de_tai_trung_ma TEXT NOT NULL DEFAULT '',
     ly_do_canh_bao TEXT NOT NULL DEFAULT '',
     ngay_dang_ky TEXT NOT NULL,
-    dot TEXT NOT NULL DEFAULT '2026-HK2'
+    dot TEXT NOT NULL DEFAULT '2026-HK2',
+    xac_nhan_gv TEXT NOT NULL DEFAULT 'da_nhan',
+    ghi_chu_gv TEXT NOT NULL DEFAULT ''
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_de_tai_sv_hoat_dong
@@ -83,6 +85,9 @@ CREATE TABLE IF NOT EXISTS nop_bai (
     dat_chuan_docx INTEGER NOT NULL DEFAULT 0 CHECK (dat_chuan_docx IN (0, 1)),
     tong_loi_docx INTEGER NOT NULL DEFAULT 0,
     han_nop_hieu_luc TEXT NOT NULL DEFAULT '',
+    danh_gia_gv TEXT NOT NULL DEFAULT 'chua_danh_gia',
+    nhan_xet_gv TEXT NOT NULL DEFAULT '',
+    ngay_danh_gia_gv TEXT NOT NULL DEFAULT '',
     UNIQUE (ma_sv, ma_moc)
 );
 
@@ -107,7 +112,13 @@ CREATE TABLE IF NOT EXISTS hang_doi_gia_han (
     nguoi_duyet TEXT NOT NULL DEFAULT '',
     ghi_chu_duyet TEXT NOT NULL DEFAULT '',
     ngay_tao TEXT NOT NULL,
-    ngay_duyet TEXT NOT NULL DEFAULT ''
+    ngay_duyet TEXT NOT NULL DEFAULT '',
+    y_kien_gv TEXT NOT NULL DEFAULT 'chua_co_y_kien',
+    ghi_chu_gv TEXT NOT NULL DEFAULT '',
+    nguoi_y_kien_gv TEXT NOT NULL DEFAULT '',
+    tep_minh_chung TEXT NOT NULL DEFAULT '',
+    sha256_minh_chung TEXT NOT NULL DEFAULT '',
+    ngay_xin_tham_chieu TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS de_xuat_ghi_ai (
@@ -140,6 +151,8 @@ CREATE TABLE IF NOT EXISTS tai_khoan (
     vai_tro TEXT NOT NULL CHECK (vai_tro IN ('sinh_vien', 'giang_vien', 'thu_ky_khoa', 'chu_tich_hd')),
     ma_lien_ket TEXT NOT NULL DEFAULT '',
     trang_thai TEXT NOT NULL DEFAULT 'hoat_dong' CHECK (trang_thai IN ('hoat_dong', 'khoa')),
+    ty_le_tin_chi REAL NOT NULL DEFAULT 90.0,
+    bi_ky_luat INTEGER NOT NULL DEFAULT 0 CHECK (bi_ky_luat IN (0, 1)),
     ngay_tao TEXT NOT NULL
 );
 
@@ -151,11 +164,47 @@ CREATE TABLE IF NOT EXISTS phien_dang_nhap (
     tao_luc TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS hoi_dong (
+    ma_hd TEXT PRIMARY KEY,
+    ten_hoi_dong TEXT NOT NULL,
+    nganh TEXT NOT NULL,
+    ngay_bao_ve TEXT NOT NULL,
+    phong TEXT NOT NULL DEFAULT '',
+    chu_tich TEXT NOT NULL,
+    thu_ky_hd TEXT NOT NULL DEFAULT '',
+    uy_vien_json TEXT NOT NULL DEFAULT '[]',
+    trang_thai TEXT NOT NULL DEFAULT 'du_kien' CHECK (trang_thai IN ('du_kien', 'dang_dien_ra', 'da_chot')),
+    dot TEXT NOT NULL DEFAULT '2026-HK2',
+    ngay_tao TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS phan_cong_bao_ve (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ma_hd TEXT NOT NULL REFERENCES hoi_dong(ma_hd) ON DELETE CASCADE,
+    ma_de_tai TEXT UNIQUE NOT NULL REFERENCES de_tai(ma_de_tai),
+    ma_sv TEXT NOT NULL,
+    ma_gv_huong_dan TEXT NOT NULL REFERENCES giang_vien(ma_gv),
+    ma_gv_phan_bien TEXT NOT NULL REFERENCES giang_vien(ma_gv),
+    diem_gvhd REAL CHECK (diem_gvhd IS NULL OR (diem_gvhd >= 0 AND diem_gvhd <= 10)),
+    diem_gvpb REAL CHECK (diem_gvpb IS NULL OR (diem_gvpb >= 0 AND diem_gvpb <= 10)),
+    diem_hoi_dong REAL CHECK (diem_hoi_dong IS NULL OR (diem_hoi_dong >= 0 AND diem_hoi_dong <= 10)),
+    diem_tong_ket REAL,
+    xep_loai TEXT NOT NULL DEFAULT '',
+    nhan_xet_hd TEXT NOT NULL DEFAULT '',
+    trang_thai TEXT NOT NULL DEFAULT 'da_phan_cong' CHECK (trang_thai IN ('da_phan_cong', 'da_cham', 'da_chot')),
+    nguoi_phan_cong TEXT NOT NULL,
+    ngay_tao TEXT NOT NULL,
+    ngay_chot TEXT NOT NULL DEFAULT '',
+    CHECK (ma_gv_phan_bien != ma_gv_huong_dan)
+);
+
 CREATE INDEX IF NOT EXISTS idx_de_tai_gv_tt ON de_tai(ma_gv, trang_thai);
 CREATE INDEX IF NOT EXISTS idx_nop_bai_dt ON nop_bai(ma_de_tai);
 CREATE INDEX IF NOT EXISTS idx_gia_han_sv_moc_tt ON hang_doi_gia_han(ma_sv, ma_moc, trang_thai);
 CREATE INDEX IF NOT EXISTS idx_phien_tk ON phien_dang_nhap(tai_khoan_id);
 CREATE INDEX IF NOT EXISTS idx_nhat_ky_tg ON nhat_ky_he_thong(thoi_gian DESC);
+CREATE INDEX IF NOT EXISTS idx_pcbv_hd ON phan_cong_bao_ve(ma_hd);
+CREATE INDEX IF NOT EXISTS idx_pcbv_gvpb ON phan_cong_bao_ve(ma_gv_phan_bien);
 """
 
 
@@ -199,18 +248,63 @@ def ket_noi(db_path: str | None = None):
 
 
 def _dam_bao_cot_mo_rong(conn: sqlite3.Connection) -> None:
-    """Nâng cấp an toàn cột mới cho bảng nop_bai trên CSDL cũ nếu chưa có."""
-    cot_hien_co = {r[1] for r in conn.execute("PRAGMA table_info(nop_bai)").fetchall()}
-    cac_cot = [
-        ("ten_tep", "TEXT NOT NULL DEFAULT ''"),
-        ("sha256_tep", "TEXT NOT NULL DEFAULT ''"),
-        ("dat_chuan_docx", "INTEGER NOT NULL DEFAULT 0"),
-        ("tong_loi_docx", "INTEGER NOT NULL DEFAULT 0"),
-        ("han_nop_hieu_luc", "TEXT NOT NULL DEFAULT ''"),
-    ]
-    for ten_cot, kieu in cac_cot:
-        if ten_cot not in cot_hien_co:
-            conn.execute(f"ALTER TABLE nop_bai ADD COLUMN {ten_cot} {kieu}")
+    """Nâng cấp an toàn cột mới cho các bảng hiện có trên CSDL cũ nếu chưa có."""
+    bo_sung = {
+        "nop_bai": [
+            ("ten_tep", "TEXT NOT NULL DEFAULT ''"),
+            ("sha256_tep", "TEXT NOT NULL DEFAULT ''"),
+            ("dat_chuan_docx", "INTEGER NOT NULL DEFAULT 0"),
+            ("tong_loi_docx", "INTEGER NOT NULL DEFAULT 0"),
+            ("han_nop_hieu_luc", "TEXT NOT NULL DEFAULT ''"),
+            ("danh_gia_gv", "TEXT NOT NULL DEFAULT 'chua_danh_gia'"),
+            ("nhan_xet_gv", "TEXT NOT NULL DEFAULT ''"),
+            ("ngay_danh_gia_gv", "TEXT NOT NULL DEFAULT ''"),
+        ],
+        "tai_khoan": [
+            ("ty_le_tin_chi", "REAL NOT NULL DEFAULT 90.0"),
+            ("bi_ky_luat", "INTEGER NOT NULL DEFAULT 0"),
+        ],
+        "de_tai": [
+            ("xac_nhan_gv", "TEXT NOT NULL DEFAULT 'da_nhan'"),
+            ("ghi_chu_gv", "TEXT NOT NULL DEFAULT ''"),
+        ],
+        "hang_doi_gia_han": [
+            ("y_kien_gv", "TEXT NOT NULL DEFAULT 'chua_co_y_kien'"),
+            ("ghi_chu_gv", "TEXT NOT NULL DEFAULT ''"),
+            ("nguoi_y_kien_gv", "TEXT NOT NULL DEFAULT ''"),
+            ("tep_minh_chung", "TEXT NOT NULL DEFAULT ''"),
+            ("sha256_minh_chung", "TEXT NOT NULL DEFAULT ''"),
+            ("ngay_xin_tham_chieu", "TEXT NOT NULL DEFAULT ''"),
+        ],
+    }
+    for bang, cac_cot in bo_sung.items():
+        cot_hien_co = {r[1] for r in conn.execute(f"PRAGMA table_info({bang})").fetchall()}
+        for ten_cot, kieu in cac_cot:
+            if ten_cot not in cot_hien_co:
+                conn.execute(f"ALTER TABLE {bang} ADD COLUMN {ten_cot} {kieu}")
+
+
+def kiem_tra_dieu_kien_sv(conn: sqlite3.Connection, ma_sv: str) -> None:
+    """Kiểm tra điều kiện học vụ đầu vào theo [Điều 1, Khoản 2]: >= 85% tín chỉ & không bị kỷ luật."""
+    row = conn.execute(
+        "SELECT ty_le_tin_chi, bi_ky_luat FROM tai_khoan WHERE ma_lien_ket = ? AND vai_tro = 'sinh_vien' LIMIT 1",
+        (ma_sv,),
+    ).fetchone()
+    if row is None:
+        return
+    if int(row["bi_ky_luat"]) == 1:
+        raise LoiNghiepVu(
+            403,
+            "SV_BI_KY_LUAT",
+            f"Sinh viên {ma_sv} đang trong thời gian bị kỷ luật đình chỉ học tập ([Điều 1, Khoản 2]).",
+        )
+    if float(row["ty_le_tin_chi"]) < 85.0:
+        raise LoiNghiepVu(
+            403,
+            "KHONG_DU_TIN_CHI",
+            f"Sinh viên {ma_sv} mới tích lũy {float(row['ty_le_tin_chi']):.1f}% tín chỉ (yêu cầu tối thiểu 85% theo [Điều 1, Khoản 2]).",
+            {"ty_le_tin_chi": float(row["ty_le_tin_chi"]), "nguong_toi_thieu": 85.0},
+        )
 
 
 def khoi_tao_csdl(db_path: str | None = None) -> None:
@@ -379,6 +473,8 @@ def dang_ky_de_tai_nguyen_tu(
         try:
             conn.execute("BEGIN IMMEDIATE")
             try:
+                kiem_tra_dieu_kien_sv(conn, ma_sv)
+
                 sv_ton_tai = conn.execute(
                     "SELECT ma_de_tai FROM de_tai WHERE ma_sv = ? AND trang_thai IN ('da_duyet', 'cho_duyet')",
                     (ma_sv,),
@@ -419,12 +515,12 @@ def dang_ky_de_tai_nguyen_tu(
 
                 conn.execute(
                     "INSERT INTO de_tai (ma_de_tai, ten_de_tai, tom_tat, tu_khoa, nganh, ma_sv, ho_ten_sv, "
-                    "ma_gv, trang_thai, diem_trung_max, de_tai_trung_ma, ly_do_canh_bao, ngay_dang_ky, dot) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "ma_gv, trang_thai, diem_trung_max, de_tai_trung_ma, ly_do_canh_bao, ngay_dang_ky, dot, xac_nhan_gv) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (
                         ma_de_tai, ten_de_tai, tom_tat, tu_khoa, nganh, ma_sv, ho_ten_sv,
                         ma_gv, trang_thai, round(float(diem_trung_max), 4),
-                        de_tai_trung_ma, ly_do_canh_bao, ngay_hom_nay, config.DOT_HIEN_TAI,
+                        de_tai_trung_ma, ly_do_canh_bao, ngay_hom_nay, config.DOT_HIEN_TAI, "cho_xac_nhan",
                     ),
                 )
 
@@ -613,6 +709,91 @@ def huy_de_tai_truoc_m2(
                     "ma_gv": row["ma_gv"],
                     "trang_thai": "tu_choi",
                     "ly_do": ly_do_sach,
+                }
+            except Exception:
+                conn.execute("ROLLBACK")
+                raise
+        except sqlite3.OperationalError as exc:
+            if "locked" in str(exc).lower() and lan < 29:
+                time.sleep(random.uniform(0.005, 0.03))
+                continue
+            raise
+        finally:
+            conn.close()
+
+    raise LoiNghiepVu(503, "CSDL_BAN", "Cơ sở dữ liệu đang bận, vui lòng thử lại.")
+
+
+def xac_nhan_gv_de_tai(
+    ma_de_tai: str,
+    dong_y: bool,
+    nguoi_thuc_hien: str,
+    ghi_chu: str = "",
+    ma_gv_kiem_tra: str | None = None,
+    db_path: str | None = None,
+) -> dict:
+    """GVHD phụ trách (hoặc Thư ký) xác nhận tiếp nhận hướng dẫn hoặc từ chối kèm hoàn trả slot nguyên tử."""
+    ma_dt = ma_de_tai.strip().upper()
+    ghi_chu_sach = (ghi_chu or "").strip()
+    if not dong_y and len(ghi_chu_sach) < 3:
+        raise LoiNghiepVu(422, "THIEU_LY_DO", "Vui lòng nêu rõ lý do khi từ chối nhận hướng dẫn đề tài.")
+
+    for lan in range(30):
+        conn = _mo_ket_noi(db_path, autocommit=True)
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = conn.execute(
+                    "SELECT ma_de_tai, ma_sv, ma_gv, trang_thai, xac_nhan_gv FROM de_tai WHERE ma_de_tai = ?",
+                    (ma_dt,),
+                ).fetchone()
+                if row is None:
+                    raise LoiNghiepVu(404, "KHONG_TIM_THAY_DE_TAI", f"Không tìm thấy đề tài {ma_dt}.")
+                if ma_gv_kiem_tra and row["ma_gv"] != ma_gv_kiem_tra:
+                    raise LoiNghiepVu(403, "KHONG_CO_QUYEN", f"Giảng viên {ma_gv_kiem_tra} không phụ trách đề tài {ma_dt}.")
+                if row["trang_thai"] not in ("da_duyet", "cho_duyet"):
+                    raise LoiNghiepVu(
+                        409,
+                        "DA_XU_LY",
+                        f"Đề tài {ma_dt} đang ở trạng thái '{row['trang_thai']}', không thể xác nhận hướng dẫn.",
+                    )
+
+                if dong_y:
+                    conn.execute(
+                        "UPDATE de_tai SET xac_nhan_gv = 'da_nhan', ghi_chu_gv = ? WHERE ma_de_tai = ?",
+                        (ghi_chu_sach, ma_dt),
+                    )
+                    tt_sau = row["trang_thai"]
+                    xn_sau = "da_nhan"
+                else:
+                    cur = conn.execute(
+                        "UPDATE de_tai SET xac_nhan_gv = 'tu_choi', ghi_chu_gv = ?, trang_thai = 'tu_choi' "
+                        "WHERE ma_de_tai = ? AND trang_thai IN ('da_duyet', 'cho_duyet')",
+                        (ghi_chu_sach, ma_dt),
+                    )
+                    if cur.rowcount != 1:
+                        raise LoiNghiepVu(409, "DA_XU_LY", f"Đề tài {ma_dt} vừa được cập nhật trước đó.")
+                    conn.execute(
+                        "UPDATE giang_vien SET so_sv_hien_tai = MAX(0, so_sv_hien_tai - 1) WHERE ma_gv = ?",
+                        (row["ma_gv"],),
+                    )
+                    tt_sau = "tu_choi"
+                    xn_sau = "tu_choi"
+
+                ghi_nhat_ky(
+                    nguoi_thuc_hien,
+                    "gv_xac_nhan_de_tai",
+                    ma_dt,
+                    {"dong_y": dong_y, "xac_nhan_gv": xn_sau, "trang_thai": tt_sau, "ghi_chu": ghi_chu_sach},
+                    conn=conn,
+                )
+                conn.execute("COMMIT")
+                return {
+                    "ma_de_tai": ma_dt,
+                    "ma_gv": row["ma_gv"],
+                    "xac_nhan_gv": xn_sau,
+                    "trang_thai": tt_sau,
+                    "ghi_chu_gv": ghi_chu_sach,
                 }
             except Exception:
                 conn.execute("ROLLBACK")

@@ -72,6 +72,7 @@ def test_f05_bieu_do_png_va_giao_dien_web():
         "/static/js/rbac.js",
         "/static/js/loginCanvas.js",
         "/static/js/views/topics.js",
+        "/static/js/views/defense.js",
     ):
         assert client.get(asset).status_code == 200
     r_js = client.get("/static/app.js")

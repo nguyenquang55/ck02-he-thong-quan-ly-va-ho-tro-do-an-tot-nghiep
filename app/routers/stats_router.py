@@ -7,13 +7,18 @@ router = APIRouter()
 
 
 @router.get("/api/thong-ke/tong-quan")
-def api_thong_ke_tong_quan(_user: dict = Depends(auth.nguoi_dung_hien_tai)):
+def api_thong_ke_tong_quan(
+    _user: dict = Depends(auth.yeu_cau_vai_tro("giang_vien", "thu_ky_khoa", "chu_tich_hd")),
+):
     db.nap_du_lieu_mau_neu_trong()
     return thong_ke.thong_ke_tong_quan()
 
 
 @router.get("/api/thong-ke/bieu-do/{loai}")
-def api_bieu_do(loai: str, _user: dict = Depends(auth.nguoi_dung_hien_tai)):
+def api_bieu_do(
+    loai: str,
+    _user: dict = Depends(auth.yeu_cau_vai_tro("giang_vien", "thu_ky_khoa", "chu_tich_hd")),
+):
     db.nap_du_lieu_mau_neu_trong()
     png_bytes = thong_ke.ve_bieu_do(loai)
     return Response(content=png_bytes, media_type="image/png")

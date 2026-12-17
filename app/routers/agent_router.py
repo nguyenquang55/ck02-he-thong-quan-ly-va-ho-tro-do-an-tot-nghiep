@@ -34,7 +34,7 @@ def api_agent_nhiem_vu(
 def api_agent_de_xuat(user: dict = Depends(auth.nguoi_dung_hien_tai)):
     db.nap_du_lieu_mau_neu_trong()
     ds = agent.lay_danh_sach_de_xuat()
-    if user["vai_tro"] == "sinh_vien":
+    if user["vai_tro"] in ("sinh_vien", "giang_vien"):
         ds = [d for d in ds if d["nguoi_yeu_cau"] == user["ma_lien_ket"]]
     return {"danh_sach": ds}
 
@@ -43,13 +43,32 @@ def api_agent_de_xuat(user: dict = Depends(auth.nguoi_dung_hien_tai)):
 def api_agent_xac_nhan(
     ma_xac_nhan: str,
     body: XacNhanAgentIn,
-    user: dict = Depends(auth.yeu_cau_vai_tro("thu_ky_khoa")),
+    user: dict = Depends(auth.yeu_cau_vai_tro("sinh_vien", "thu_ky_khoa")),
 ):
     db.nap_du_lieu_mau_neu_trong()
+    if user["vai_tro"] == "sinh_vien":
+        with db.ket_noi() as conn:
+            row = conn.execute(
+                "SELECT nguoi_yeu_cau, hanh_dong FROM de_xuat_ghi_ai WHERE ma_xac_nhan = ?",
+                (ma_xac_nhan,),
+            ).fetchone()
+        if (
+            row is None
+            or row["nguoi_yeu_cau"] != user["ma_lien_ket"]
+            or row["hanh_dong"] not in ("xin_gia_han", "dang_ky_de_tai")
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail="Sinh viên chỉ được xác nhận đề xuất cá nhân thuộc thẩm quyền của mình.",
+            )
+        nguoi_xn = user["ma_lien_ket"]
+    else:
+        nguoi_xn = user["ten_dang_nhap"]
+
     return agent.xac_nhan_de_xuat(
         ma_xac_nhan=ma_xac_nhan,
         chap_nhan=body.chap_nhan,
-        nguoi_xac_nhan=user["ten_dang_nhap"],
+        nguoi_xac_nhan=nguoi_xn,
     )
 
 

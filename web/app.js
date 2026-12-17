@@ -6,6 +6,7 @@ import { ICONS } from "./js/icons.js";
 import { initLoginCanvas } from "./js/loginCanvas.js";
 import { apDungPhanQuyen, chonTab } from "./js/rbac.js";
 import { bindDashboardEvents, taiThongKe } from "./js/views/dashboard.js";
+import { bindDefenseEvents, taiHoiDong } from "./js/views/defense.js";
 import { bindDocxRagEvents, taiBaoCaoMau } from "./js/views/docxRag.js";
 import {
   bindExtensionAgentEvents,
@@ -79,10 +80,15 @@ async function taiSucKhoe() {
 async function taiDuLieuSauDangNhap() {
   if (!store.user) return;
   const r = store.user.vai_tro;
-  const jobs = [taiGiangVien(), taiDeTai(taiDuLieuSauDangNhap)];
+  const jobs = [
+    taiGiangVien(),
+    taiDeTai(taiDuLieuSauDangNhap),
+    taiNhacMocVaGiaHan(taiDuLieuSauDangNhap),
+    taiHoiDong(taiDuLieuSauDangNhap),
+  ];
   if (r !== "sinh_vien") jobs.push(taiThongKe());
-  if (r !== "chu_tich_hd") jobs.push(taiBaoCaoMau(), taiNhacMocVaGiaHan(taiDuLieuSauDangNhap));
-  if (r === "sinh_vien" || r === "thu_ky_khoa") jobs.push(taiAgentDeXuat(taiDuLieuSauDangNhap));
+  if (r !== "chu_tich_hd") jobs.push(taiBaoCaoMau());
+  if (r === "sinh_vien" || r === "giang_vien" || r === "thu_ky_khoa") jobs.push(taiAgentDeXuat(taiDuLieuSauDangNhap));
   if (r === "thu_ky_khoa" || r === "chu_tich_hd") jobs.push(taiNhatKy());
   await Promise.all(jobs);
 }
@@ -144,6 +150,7 @@ bindDashboardEvents();
 bindTopicEvents(taiDuLieuSauDangNhap);
 bindDocxRagEvents(taiDuLieuSauDangNhap);
 bindExtensionAgentEvents(taiDuLieuSauDangNhap);
+bindDefenseEvents(taiDuLieuSauDangNhap);
 bindOverlayEvents();
 
 (async () => {
