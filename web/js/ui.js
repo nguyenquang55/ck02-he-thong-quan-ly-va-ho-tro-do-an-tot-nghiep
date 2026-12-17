@@ -1,7 +1,38 @@
 /**
  * Reusable UI Feedback Layer: Toasts, Reason Confirm Modal, Citation Viewer & Loading Button.
  */
-import { $, esc } from "./api.js";
+import { $, $$, esc } from "./api.js";
+
+export function closeAllFormDrawers() {
+  $$(".ck-drawer--form").forEach((el) => el.classList.add("hidden"));
+  $("#grading-modal")?.classList.add("hidden");
+  const anyOtherOpen = [
+    "#notif-drawer",
+    "#quick-search-modal",
+    "#confirm-modal",
+    "#citation-modal",
+    "#password-modal",
+  ].some((sel) => {
+    const el = $(sel);
+    return el && !el.classList.contains("hidden");
+  });
+  if (!anyOtherOpen) {
+    $("#overlay-backdrop")?.classList.add("hidden");
+  }
+}
+
+export function openFormDrawer(drawerId) {
+  $$(".ck-drawer--form").forEach((el) => el.classList.add("hidden"));
+  $("#notif-drawer")?.classList.add("hidden");
+  $("#quick-search-modal")?.classList.add("hidden");
+  $("#grading-modal")?.classList.add("hidden");
+  const el = $(`#${drawerId}`);
+  if (!el) return;
+  $("#overlay-backdrop")?.classList.remove("hidden");
+  el.classList.remove("hidden");
+  const firstInput = el.querySelector("input:not([readonly]):not([type='hidden']), textarea, select");
+  if (firstInput) setTimeout(() => firstInput.focus(), 20);
+}
 
 export function showToast(msg, kind = "info") {
   const host = $("#toast-host");

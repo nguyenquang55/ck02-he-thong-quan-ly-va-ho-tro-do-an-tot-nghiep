@@ -3,7 +3,7 @@
  */
 import { $, $$, apiFetch, esc, statusTag, store } from "../api.js";
 import { chonTab, ROLE_LABELS } from "../rbac.js";
-import { showToast, withLoading } from "../ui.js";
+import { closeAllFormDrawers, showToast, withLoading } from "../ui.js";
 
 function closeAllOverlays() {
   $("#overlay-backdrop")?.classList.add("hidden");
@@ -11,9 +11,9 @@ function closeAllOverlays() {
   $("#quick-search-modal")?.classList.add("hidden");
   $("#user-dropdown")?.classList.add("hidden");
   $("#password-modal")?.classList.add("hidden");
-  $("#accounts-modal")?.classList.add("hidden");
   $("#confirm-modal")?.classList.add("hidden");
   $("#citation-modal")?.classList.add("hidden");
+  closeAllFormDrawers();
 }
 
 function renderNotifDrawer() {
@@ -27,6 +27,7 @@ function renderNotifDrawer() {
   for (const d of dtPending.slice(0, 8)) {
     items.push({
       tab: "dang-ky",
+      sub: "duyet",
       code: d.ma_de_tai,
       title: `Đề tài chờ duyệt: ${d.ten_de_tai}`,
       meta: `SV ${d.ma_sv} · GV ${d.ma_gv} · Trùng ${Number(d.diem_trung_max || 0).toFixed(2)}`,
@@ -37,7 +38,8 @@ function renderNotifDrawer() {
   if (role === "thu_ky_khoa" || role === "chu_tich_hd") {
     for (const k of store.khieuNai.filter((x) => ["moi_tiep_nhan", "dang_xu_ly"].includes(x.trang_thai)).slice(0, 8)) {
       items.push({
-        tab: "van-hanh",
+        tab: "khieu-nai",
+        sub: "",
         code: k.ma_khieu_nai,
         title: `Khiếu nại (${k.qua_han_sla ? "QUÁ HẠN SLA 48h" : `còn ${Number(k.con_lai_gio || 0).toFixed(1)}h`}): ${k.tieu_de}`,
         meta: `${k.nguoi_gui} · Hạn: ${k.han_phan_hoi.slice(0, 16).replace("T", " ")}`,
@@ -46,7 +48,8 @@ function renderNotifDrawer() {
     }
     for (const g of store.giaHan.filter((x) => x.trang_thai === "cho_duyet").slice(0, 8)) {
       items.push({
-        tab: "nhac-moc",
+        tab: "tien-do",
+        sub: "gia-han",
         code: `#${g.id}`,
         title: `Xin gia hạn ${g.ma_moc} (+${g.so_ngay_xin} ngày)`,
         meta: `SV ${g.ma_sv} · ${g.ly_do}`,
@@ -57,7 +60,8 @@ function renderNotifDrawer() {
   if (role === "thu_ky_khoa") {
     for (const a of store.deXuat.filter((x) => x.trang_thai === "cho_xac_nhan").slice(0, 8)) {
       items.push({
-        tab: "agent",
+        tab: "tro-ly-ai",
+        sub: "agent",
         code: a.ma_xac_nhan,
         title: `Cổng Trợ lý AI: ${a.hanh_dong}`,
         meta: a.mo_ta,
@@ -67,7 +71,8 @@ function renderNotifDrawer() {
   } else if (role === "sinh_vien") {
     for (const n of store.nhacMoc.slice(0, 8)) {
       items.push({
-        tab: "nhac-moc",
+        tab: "tien-do",
+        sub: "nhac-moc",
         code: n.ma_moc,
         title: n.noi_dung,
         meta: `${n.loai_nhac} · ${n.ngay_gui}`,
@@ -84,7 +89,7 @@ function renderNotifDrawer() {
   body.innerHTML = items
     .map(
       (it) => `
-      <button type="button" class="ck-inbox__item notif-jump" data-tab="${esc(it.tab)}">
+      <button type="button" class="ck-inbox__item notif-jump" data-tab="${esc(it.tab)}" data-sub="${esc(it.sub || "")}">
         <div class="ck-inbox__item-top">
           <span class="ck-mono-pill">${esc(it.code)}</span>
           ${statusTag(it.tag)}
@@ -97,7 +102,7 @@ function renderNotifDrawer() {
 
   body.querySelectorAll(".notif-jump").forEach((btn) => {
     btn.addEventListener("click", () => {
-      chonTab(btn.dataset.tab);
+      chonTab(btn.dataset.tab, btn.dataset.sub || null);
       closeAllOverlays();
     });
   });
@@ -149,17 +154,19 @@ function renderQuickSearchResults(raw) {
 
   resEl.querySelectorAll(".ck-search-hit").forEach((btn) => {
     btn.addEventListener("click", () => {
-      chonTab(btn.dataset.tab);
+      chonTab(btn.dataset.tab, "kho");
       closeAllOverlays();
     });
   });
 }
 
-async function taiDanhSachTaiKhoan() {
+export async function taiDanhSachTaiKhoan() {
+  const tbody = $("#tbl-accounts tbody");
+  if (!tbody) return;
   const q = $("#acc-search")?.value.trim() || "";
   const url = q ? `/api/admin/tai-khoan?q=${encodeURIComponent(q)}&limit=60` : "/api/admin/tai-khoan?limit=60";
   const data = await apiFetch(url);
-  $("#tbl-accounts tbody").innerHTML = (data.danh_sach || [])
+  tbody.innerHTML = (data.danh_sach || [])
     .map((u) => {
       const active = u.trang_thai === "hoat_dong";
       const next = active ? "khoa" : "hoat_dong";
@@ -241,8 +248,7 @@ export function bindOverlayEvents() {
 
   $("#btn-open-accounts")?.addEventListener("click", async () => {
     closeAllOverlays();
-    $("#overlay-backdrop").classList.remove("hidden");
-    $("#accounts-modal").classList.remove("hidden");
+    chonTab("quan-tri", "tai-khoan");
     await taiDanhSachTaiKhoan();
   });
   $("#btn-acc-refresh")?.addEventListener("click", taiDanhSachTaiKhoan);

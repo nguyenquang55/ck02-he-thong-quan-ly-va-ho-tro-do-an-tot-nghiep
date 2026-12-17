@@ -1,10 +1,11 @@
 /**
- * Thesis Management System — Entry Script (Enterprise Shell + 4-Role RBAC + Full Lifecycle).
+ * Thesis Management System — Entry Script (Enterprise Shell + 4-Role Adaptive Home + Sub-tabs + Form Drawers).
  */
 import { $, $$, apiFetch, esc, showBox, store } from "./js/api.js";
 import { ICONS } from "./js/icons.js";
 import { initLoginCanvas } from "./js/loginCanvas.js";
-import { apDungPhanQuyen, chonTab } from "./js/rbac.js";
+import { apDungPhanQuyen, chonSubTab, chonTab } from "./js/rbac.js";
+import { closeAllFormDrawers, openFormDrawer } from "./js/ui.js";
 import { bindDashboardEvents, taiThongKe } from "./js/views/dashboard.js";
 import { bindDefenseEvents, taiHoiDong } from "./js/views/defense.js";
 import { bindDocxRagEvents, taiBaoCaoMau } from "./js/views/docxRag.js";
@@ -14,8 +15,9 @@ import {
   taiNhacMocVaGiaHan,
   taiNhatKy,
 } from "./js/views/extensionsAgent.js";
+import { taiTrangChuTheoVaiTro } from "./js/views/home.js";
 import { bindOperationEvents, taiVanHanhVaNganHang } from "./js/views/operations.js";
-import { bindOverlayEvents } from "./js/views/overlays.js";
+import { bindOverlayEvents, taiDanhSachTaiKhoan } from "./js/views/overlays.js";
 import { bindTopicEvents, taiDeTai, taiGiangVien } from "./js/views/topics.js";
 
 function ganIconShell() {
@@ -36,6 +38,7 @@ function ganIconShell() {
 
 function hienThiManHinhDangNhap(thongBao = "") {
   store.user = null;
+  closeAllFormDrawers();
   $("#auth-view").classList.remove("hidden");
   $("#app-shell").classList.add("hidden");
   $("#user-dropdown")?.classList.add("hidden");
@@ -88,16 +91,33 @@ async function taiDuLieuSauDangNhap() {
     taiHoiDong(taiDuLieuSauDangNhap),
     taiVanHanhVaNganHang(taiDuLieuSauDangNhap),
   ];
-  if (r !== "sinh_vien") jobs.push(taiThongKe());
+  if (r === "thu_ky_khoa" || r === "chu_tich_hd") jobs.push(taiThongKe(), taiNhatKy());
+  if (r === "thu_ky_khoa") jobs.push(taiDanhSachTaiKhoan());
   if (r !== "chu_tich_hd") jobs.push(taiBaoCaoMau());
   if (r === "sinh_vien" || r === "giang_vien" || r === "thu_ky_khoa") jobs.push(taiAgentDeXuat(taiDuLieuSauDangNhap));
-  if (r === "thu_ky_khoa" || r === "chu_tich_hd") jobs.push(taiNhatKy());
   await Promise.all(jobs);
+  await taiTrangChuTheoVaiTro();
 }
 
-// Sidebar & Tab navigation
+// Sidebar & Sub-tab navigation
 $$(".ck-nav-item").forEach((btn) => {
   btn.addEventListener("click", () => chonTab(btn.dataset.tab));
+});
+
+$$(".ck-subtab").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const sec = btn.closest(".ck-panel-view");
+    if (!sec) return;
+    chonSubTab(sec.id.replace(/^tab-/, ""), btn.dataset.sub);
+  });
+});
+
+// Slide-over Form Drawer triggers
+$$("[data-open-drawer]").forEach((btn) => {
+  btn.addEventListener("click", () => openFormDrawer(btn.dataset.openDrawer));
+});
+$$("[data-close-drawer]").forEach((btn) => {
+  btn.addEventListener("click", closeAllFormDrawers);
 });
 
 $("#btn-toggle-sider")?.addEventListener("click", () => {

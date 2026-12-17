@@ -113,6 +113,21 @@
 .ck-breadcrumb__home { display: inline-flex; align-items: center; gap: 5px; color: var(--ck-text-muted); }
 .ck-breadcrumb__current { font-weight: 600; color: var(--ck-text-strong); }
 
+.ck-term-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--ck-primary-bg);
+  border: 1px solid var(--ck-primary-border);
+  color: var(--ck-primary);
+  font-family: var(--ck-font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .ck-header__right {
   margin-left: auto;
   display: flex;
@@ -365,6 +380,6 @@
 }
 
 @media (max-width: 640px) {
-  .ck-brand__wordmark, .ck-user-btn__text, .ck-quick-search__text, .ck-kbd { display: none; }
+  .ck-brand__wordmark, .ck-user-btn__text, .ck-quick-search__text, .ck-kbd, .ck-term-pill { display: none; }
   .ck-quick-search { width: 36px; padding: 0; justify-content: center; }
 }

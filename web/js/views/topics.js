@@ -3,7 +3,7 @@
  */
 import { $, $$, apiFetch, esc, showBox, statusTag, store } from "../api.js";
 import { capNhatSoDemThongBao } from "../rbac.js";
-import { openConfirmModal, showToast, withLoading } from "../ui.js";
+import { openConfirmModal, showToast, withLoading, closeAllFormDrawers } from "../ui.js";
 
 let dtPage = 1;
 const DT_PAGE_SIZE = 20;
@@ -323,6 +323,7 @@ export function bindTopicEvents(onChanged) {
           kind
         );
         showToast(`Đã đăng ký đề tài ${res.ma_de_tai} (${res.trang_thai}).`, "ok");
+        closeAllFormDrawers();
         await onChanged();
       } catch (e) {
         showBox(box, `<b>Từ chối đăng ký (${esc(e.payload?.ma_loi || e.status)}):</b> ${esc(e.message)}`, "ck-result-err");

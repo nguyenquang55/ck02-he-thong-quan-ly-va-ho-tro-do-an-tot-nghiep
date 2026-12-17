@@ -2,7 +2,15 @@
  * Docx Format Validation + Milestone Submission & RAG Conversation Thread with Clickable Citations.
  */
 import { $, $$, apiFetch, esc, showBox } from "../api.js";
+import { chonTab } from "../rbac.js";
 import { openCitationModal, showToast, withLoading } from "../ui.js";
+
+export function moNopBaiChoMoc(maMoc) {
+  chonTab("tien-do", "nop-bai");
+  const sel = $("#nop-moc-select");
+  if (sel && maMoc) sel.value = maMoc;
+  $("#docx-file")?.focus();
+}
 
 function renderDocxResult(res, extraMsg = "") {
   const box = $("#docx-summary");

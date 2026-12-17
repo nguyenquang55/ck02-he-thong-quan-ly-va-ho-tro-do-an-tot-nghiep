@@ -1,8 +1,11 @@
 /**
- * Defense Councils, Independent Reviewer Assignment (GVPB != GVHD), Role-scoped Grading & CSV Export.
+ * Defense Councils, Reviewer Assignment (GVPB != GVHD), Clean 6-Column Table & Smart Grading Modal (20/30/50%).
  */
 import { $, $$, apiFetch, esc, statusTag, store } from "../api.js";
-import { openConfirmModal, showToast, withLoading } from "../ui.js";
+import { closeAllFormDrawers, openConfirmModal, showToast, withLoading } from "../ui.js";
+
+let activePc = null;
+let onDefenseChanged = null;
 
 function capNhatDropdownPhanBien() {
   const dtSel = $("#pc-dt");
@@ -57,26 +60,86 @@ function renderUngVienTable() {
     : `<tr><td colspan="6" class="ck-empty-state">Chưa có đề tài đã duyệt trong đợt hiện tại.</td></tr>`;
 }
 
-async function xuLyChamDiem(pcId, rowEl, chotDiem, onChanged) {
+function capNhatPreviewDiem() {
+  const parse = (id) => {
+    const v = $(id)?.value;
+    if (v === "" || v == null) return null;
+    const n = Number(v);
+    return Number.isNaN(n) ? null : n;
+  };
+  const d1 = parse("#gm-gvhd");
+  const d2 = parse("#gm-gvpb");
+  const d3 = parse("#gm-hd");
+  const numEl = $("#gm-preview-num");
+  const xlEl = $("#gm-preview-xl");
+  if (!numEl || !xlEl) return;
+
+  if (d1 === null || d2 === null || d3 === null) {
+    numEl.textContent = "-";
+    xlEl.textContent = "Chưa đủ cả 3 đầu điểm để tính tổng kết";
+    return;
+  }
+  const tong = Math.round((0.2 * d1 + 0.3 * d2 + 0.5 * d3) * 100) / 100;
+  const xl = tong >= 9 ? "Xuất sắc" : tong >= 8 ? "Giỏi" : tong >= 7 ? "Khá" : tong >= 5.5 ? "Trung bình" : "Không đạt";
+  numEl.textContent = tong.toFixed(2);
+  xlEl.textContent = `Xếp loại dự kiến: ${xl}`;
+}
+
+function moModalChamDiem(pc) {
+  activePc = pc;
   const role = store.user?.vai_tro;
-  const readNum = (sel) => {
-    const inp = rowEl.querySelector(sel);
-    if (!inp || inp.disabled || inp.value === "") return null;
-    const v = Number(inp.value);
-    return Number.isNaN(v) ? null : v;
+  const maLk = store.user?.ma_lien_ket;
+  const isCt = role === "chu_tich_hd";
+  const isGvhd = role === "giang_vien" && maLk === pc.ma_gv_huong_dan;
+  const isGvpb = role === "giang_vien" && maLk === pc.ma_gv_phan_bien;
+
+  $("#gm-title").textContent = `Chấm điểm ${pc.ma_de_tai} · ${pc.ma_sv}`;
+  $("#gm-meta").textContent = `${pc.ten_de_tai} | GVHD: ${pc.ma_gv_huong_dan} (${pc.ten_gv_huong_dan}) · Phản biện: ${pc.ma_gv_phan_bien} (${pc.ten_gv_phan_bien})`;
+
+  const setField = (id, val, editable) => {
+    const el = $(id);
+    if (!el) return;
+    el.value = val ?? "";
+    el.disabled = !editable;
+  };
+  setField("#gm-gvhd", pc.diem_gvhd, isCt || isGvhd);
+  setField("#gm-gvpb", pc.diem_gvpb, isCt || isGvpb);
+  setField("#gm-hd", pc.diem_hoi_dong, isCt);
+  const nxEl = $("#gm-nx");
+  if (nxEl) {
+    nxEl.value = pc.nhan_xet_hd || "";
+    nxEl.disabled = !(isCt || isGvhd || isGvpb);
+  }
+  $("#gm-btn-chot")?.classList.toggle("hidden", !isCt);
+  capNhatPreviewDiem();
+
+  closeAllFormDrawers();
+  $("#overlay-backdrop")?.classList.remove("hidden");
+  $("#grading-modal")?.classList.remove("hidden");
+}
+
+async function submitChamDiem(chotDiem) {
+  if (!activePc) return;
+  const pcId = activePc.id;
+  const readNum = (id) => {
+    const el = $(id);
+    if (!el || el.disabled || el.value === "") return null;
+    const n = Number(el.value);
+    return Number.isNaN(n) ? null : n;
   };
   const payload = {
-    diem_gvhd: readNum(".pc-d-gvhd"),
-    diem_gvpb: readNum(".pc-d-gvpb"),
-    diem_hoi_dong: readNum(".pc-d-hd"),
-    nhan_xet_hd: rowEl.querySelector(".pc-nx")?.value?.trim() || null,
+    diem_gvhd: readNum("#gm-gvhd"),
+    diem_gvpb: readNum("#gm-gvpb"),
+    diem_hoi_dong: readNum("#gm-hd"),
+    nhan_xet_hd: $("#gm-nx")?.value?.trim() || null,
     chot_diem: Boolean(chotDiem),
   };
 
   if (chotDiem) {
+    $("#grading-modal")?.classList.add("hidden");
     const resModal = await openConfirmModal({
-      title: `Chốt điểm bảo vệ #${pcId}`,
-      message: "Sau khi chốt chính thức, bảng điểm bảo vệ sẽ bị khóa bất biến và đồng bộ hoàn thành mốc M5 cho sinh viên. Xác nhận chốt?",
+      title: `Chốt điểm chính thức cho ${activePc.ma_de_tai}`,
+      message: "Sau khi chốt, bảng điểm sẽ bị khóa bất biến và đồng bộ hoàn thành mốc M5 cho sinh viên. Xác nhận chốt?",
       requireReason: false,
       confirmText: "Chốt điểm chính thức",
     });
@@ -89,86 +152,70 @@ async function xuLyChamDiem(pcId, rowEl, chotDiem, onChanged) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    showToast(
-      chotDiem
-        ? `Đã chốt điểm chính thức cho phân công #${pcId}.`
-        : role === "giang_vien"
-          ? `Đã lưu điểm thành phần của giảng viên.`
-          : `Đã lưu bảng điểm bảo vệ #${pcId}.`,
-      "ok"
-    );
-    await onChanged();
+    closeAllFormDrawers();
+    showToast(chotDiem ? `Đã chốt điểm chính thức cho ${activePc.ma_de_tai}.` : `Đã lưu bảng điểm cho ${activePc.ma_de_tai}.`, "ok");
+    if (onDefenseChanged) await onDefenseChanged();
   } catch (e) {
     showToast(e.message, "err");
   }
 }
 
-function renderHoiDongList(onChanged) {
+function renderHoiDongList() {
   const container = $("#hd-list-container");
   if (!container) return;
   const role = store.user?.vai_tro;
   const maLk = store.user?.ma_lien_ket;
 
   if (!store.hoiDong.length) {
-    container.innerHTML = `<div class="ck-empty-state">${
+    container.innerHTML = `<div class="ck-card"><div class="ck-empty-state">${
       role === "sinh_vien"
         ? "Bạn chưa được phân công vào tiểu ban Hội đồng bảo vệ nào."
         : role === "giang_vien"
           ? "Chưa có sinh viên hướng dẫn hoặc phản biện nào của bạn được phân công bảo vệ."
-          : "Chưa có tiểu ban Hội đồng bảo vệ nào. Hãy tạo tiểu ban ở biểu mẫu phía trên."
-    }</div>`;
+          : "Chưa có tiểu ban Hội đồng bảo vệ nào. Bấm '+ Tạo Hội đồng' ở góc trên phải để khởi tạo."
+    }</div></div>`;
     return;
   }
 
+  const pcLookup = new Map();
   container.innerHTML = store.hoiDong
     .map((hd) => {
       const uyVien = (hd.uy_vien || []).join(", ") || "-";
       const rowsHtml = (hd.phan_cong || []).length
         ? hd.phan_cong
             .map((pc) => {
+              pcLookup.set(pc.id, pc);
               const locked = pc.trang_thai === "da_chot";
               const isCt = role === "chu_tich_hd";
               const isGvhd = role === "giang_vien" && maLk === pc.ma_gv_huong_dan;
               const isGvpb = role === "giang_vien" && maLk === pc.ma_gv_phan_bien;
+              const canGrade = !locked && (isCt || isGvhd || isGvpb);
 
-              const cellInput = (cls, val, canEdit) =>
-                canEdit && !locked
-                  ? `<input type="number" step="0.1" min="0" max="10" class="ck-inline-input ${cls}" style="width:68px" value="${val ?? ""}" placeholder="0–10" />`
-                  : `<span class="mono">${val ?? "-"}</span>`;
-
-              let actionHtml = "-";
-              if (!locked && (isCt || isGvhd || isGvpb)) {
-                actionHtml = `<div class="ck-btn-row">
-                  <button type="button" class="ck-btn ck-btn--sm pc-save-btn" data-id="${pc.id}" data-chot="0">Lưu điểm</button>
-                  ${isCt ? `<button type="button" class="ck-btn ck-btn--success ck-btn--sm pc-save-btn" data-id="${pc.id}" data-chot="1">Chốt điểm</button>` : ""}
-                </div>`;
-              } else if (locked) {
-                actionHtml = `<span class="ck-tag ck-tag--ok">Đã khóa</span>`;
-              }
-
-              const nxCell =
-                !locked && (isCt || isGvhd || isGvpb)
-                  ? `<input type="text" class="ck-inline-input pc-nx" style="width:140px" value="${esc(pc.nhan_xet_hd || "")}" placeholder="Nhận xét..." />`
-                  : esc(pc.nhan_xet_hd || "-");
+              const actionHtml = canGrade
+                ? `<button type="button" class="ck-btn ck-btn--sm ck-btn--primary pc-open-grade" data-id="${pc.id}">Chấm điểm</button>`
+                : locked
+                  ? `<span class="ck-tag ck-tag--ok">Đã khóa</span>`
+                  : "-";
+              const scorePill = `HD: <b>${pc.diem_gvhd ?? "-"}</b> · PB: <b>${pc.diem_gvpb ?? "-"}</b> · HĐ: <b>${pc.diem_hoi_dong ?? "-"}</b>`;
+              const totalCell = pc.diem_tong_ket != null
+                ? `<span class="mono" style="font-size:14px;font-weight:700;color:var(--ck-primary)">${pc.diem_tong_ket}</span> <span class="ck-tag ck-tag--ok">${esc(pc.xep_loai)}</span>`
+                : `<span class="ck-hint" style="margin:0">Chưa đủ 3 điểm</span>`;
 
               return `
-                <tr data-pc-id="${pc.id}">
-                  <td><span class="ck-mono-pill">${esc(pc.ma_de_tai)}</span><div class="ck-hint" style="margin:2px 0 0">${esc(pc.ma_sv)} · ${esc(pc.ho_ten_sv)}</div></td>
-                  <td><div>HD: <span class="mono">${esc(pc.ma_gv_huong_dan)}</span></div><div>PB: <span class="mono">${esc(pc.ma_gv_phan_bien)}</span></div></td>
-                  <td>${cellInput("pc-d-gvhd", pc.diem_gvhd, isCt || isGvhd)}</td>
-                  <td>${cellInput("pc-d-gvpb", pc.diem_gvpb, isCt || isGvpb)}</td>
-                  <td>${cellInput("pc-d-hd", pc.diem_hoi_dong, isCt)}</td>
-                  <td class="mono"><b>${pc.diem_tong_ket ?? "-"}</b>${pc.xep_loai ? `<div class="ck-hint" style="margin:2px 0 0">${esc(pc.xep_loai)}</div>` : ""}</td>
-                  <td>${nxCell}</td>
+                <tr>
+                  <td><span class="ck-mono-pill">${esc(pc.ma_de_tai)}</span> <b>${esc(pc.ma_sv)}</b><div class="ck-hint" style="margin:2px 0 0">${esc(pc.ho_ten_sv)} · ${esc(pc.ten_de_tai)}</div></td>
+                  <td><div class="mono">HD: ${esc(pc.ma_gv_huong_dan)}</div><div class="mono">PB: ${esc(pc.ma_gv_phan_bien)}</div></td>
+                  <td class="mono">${scorePill}${pc.nhan_xet_hd ? `<div class="ck-hint" style="margin:2px 0 0">${esc(pc.nhan_xet_hd)}</div>` : ""}</td>
+                  <td>${totalCell}</td>
                   <td>${statusTag(pc.trang_thai)}</td>
                   <td>${actionHtml}</td>
                 </tr>`;
             })
             .join("")
-        : `<tr><td colspan="9" class="ck-empty-state">Chưa phân công đề tài nào vào hội đồng này.</td></tr>`;
+        : `<tr><td colspan="6" class="ck-empty-state">Chưa phân công đề tài nào vào hội đồng này.</td></tr>`;
 
       return `
-        <div class="ck-card" style="margin-bottom:14px;background:var(--ck-surface-subtle, #fafbfc)">
+        <div class="ck-card">
           <div class="ck-card__head">
             <div>
               <span class="ck-mono-pill">${esc(hd.ma_hd)}</span>
@@ -178,9 +225,9 @@ function renderHoiDongList(onChanged) {
             ${statusTag(hd.trang_thai)}
           </div>
           <p class="ck-hint" style="margin:0 0 10px"><b>Chủ tịch:</b> ${esc(hd.chu_tich)} · <b>Thư ký HĐ:</b> ${esc(hd.thu_ky_hd || "-")} · <b>Ủy viên:</b> ${esc(uyVien)}</p>
-          <div class="ck-table-wrap">
+          <div class="ck-table-wrap--flow">
             <table class="ck-table">
-              <thead><tr><th>Đề tài / SV</th><th>GVHD / GVPB</th><th>GVHD (20%)</th><th>GVPB (30%)</th><th>HĐ (50%)</th><th>Tổng kết</th><th>Nhận xét</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+              <thead><tr><th>Đề tài &amp; Sinh viên</th><th>GVHD / Phản biện</th><th>Điểm thành phần</th><th>Tổng kết &amp; Xếp loại</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
               <tbody>${rowsHtml}</tbody>
             </table>
           </div>
@@ -188,15 +235,16 @@ function renderHoiDongList(onChanged) {
     })
     .join("");
 
-  $$(".pc-save-btn").forEach((b) => {
+  $$(".pc-open-grade").forEach((b) => {
     b.addEventListener("click", () => {
-      const rowEl = b.closest("tr");
-      xuLyChamDiem(Number(b.dataset.id), rowEl, b.dataset.chot === "1", onChanged);
+      const pc = pcLookup.get(Number(b.dataset.id));
+      if (pc) moModalChamDiem(pc);
     });
   });
 }
 
 export async function taiHoiDong(onChanged) {
+  onDefenseChanged = onChanged;
   const role = store.user?.vai_tro;
   const hdRes = await apiFetch("/api/hoi-dong");
   store.hoiDong = hdRes.danh_sach || [];
@@ -207,12 +255,19 @@ export async function taiHoiDong(onChanged) {
     renderUngVienTable();
     renderPhanCongForm();
   }
-  renderHoiDongList(onChanged);
+  renderHoiDongList();
 }
 
 export function bindDefenseEvents(onChanged) {
+  onDefenseChanged = onChanged;
   $("#pc-dt")?.addEventListener("change", capNhatDropdownPhanBien);
   $("#btn-reload-hd")?.addEventListener("click", () => taiHoiDong(onChanged));
+
+  ["#gm-gvhd", "#gm-gvpb", "#gm-hd"].forEach((id) => {
+    $(id)?.addEventListener("input", capNhatPreviewDiem);
+  });
+  $("#gm-btn-save")?.addEventListener("click", () => submitChamDiem(false));
+  $("#gm-btn-chot")?.addEventListener("click", () => submitChamDiem(true));
 
   $("#form-tao-hd")?.addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -235,6 +290,7 @@ export function bindDefenseEvents(onChanged) {
           }),
         });
         $("#hd-ten").value = "";
+        closeAllFormDrawers();
         showToast(`Đã tạo tiểu ban hội đồng ${res.ma_hd}.`, "ok");
         await onChanged();
       } catch (e) {
@@ -259,6 +315,7 @@ export function bindDefenseEvents(onChanged) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ma_de_tai: maDt, ma_gv_phan_bien: maGvpb }),
         });
+        closeAllFormDrawers();
         showToast(`Đã phân công ${maDt} vào ${maHd} (GVPB: ${maGvpb}).`, "ok");
         await onChanged();
       } catch (e) {

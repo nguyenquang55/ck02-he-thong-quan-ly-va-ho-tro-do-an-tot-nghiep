@@ -6,7 +6,7 @@
  */
 import { $, $$, apiFetch, esc, statusTag, store } from "../api.js";
 import { capNhatSoDemThongBao } from "../rbac.js";
-import { openConfirmModal, showToast, withLoading } from "../ui.js";
+import { closeAllFormDrawers, openConfirmModal, showToast, withLoading } from "../ui.js";
 
 function slaBadge(k) {
   if (!["moi_tiep_nhan", "dang_xu_ly"].includes(k.trang_thai)) {
@@ -240,6 +240,8 @@ export async function taiQuanTriDot(onChanged) {
 
   const badge = $("#term-active-badge");
   if (badge) badge.textContent = `Đợt hiện tại: ${store.dotHienTai || "-"}`;
+  const pill = $("#header-term-pill");
+  if (pill) pill.textContent = `Đợt: ${store.dotHienTai || "-"}`;
 
   const role = store.user?.vai_tro;
   const isTk = role === "thu_ky_khoa";
@@ -366,6 +368,7 @@ export function bindOperationEvents(onChanged) {
         });
         $("#gy-ten").value = "";
         $("#gy-tom-tat").value = "";
+        closeAllFormDrawers();
         showToast(`Đã đăng đề tài gợi ý ${res.ma_goi_y} vào Ngân hàng đề tài.`, "ok");
         await onChanged();
       } catch (e) {
@@ -391,6 +394,7 @@ export function bindOperationEvents(onChanged) {
         $("#kn-tieu-de").value = "";
         $("#kn-noi-dung").value = "";
         $("#kn-doi-tuong").value = "";
+        closeAllFormDrawers();
         showToast(`Đã gửi khiếu nại ${res.ma_khieu_nai} (hạn SLA 48h: ${res.han_phan_hoi}).`, "ok");
         await onChanged();
       } catch (e) {
@@ -416,6 +420,7 @@ export function bindOperationEvents(onChanged) {
         });
         $("#dot-ma").value = "";
         $("#dot-ten").value = "";
+        closeAllFormDrawers();
         showToast(`Đã tạo đợt mới ${res.ma_dot} và đặt làm đợt hiện tại.`, "ok");
         await onChanged();
       } catch (e) {

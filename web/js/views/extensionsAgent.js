@@ -3,7 +3,7 @@
  */
 import { $, $$, apiFetch, esc, showBox, statusTag, store } from "../api.js";
 import { capNhatSoDemThongBao } from "../rbac.js";
-import { openConfirmModal, showToast, withLoading } from "../ui.js";
+import { closeAllFormDrawers, openConfirmModal, showToast, withLoading } from "../ui.js";
 
 let logPage = 1;
 const LOG_PAGE_SIZE = 20;
@@ -290,7 +290,7 @@ export async function taiNhacMocVaGiaHan(onChanged) {
   });
 
   renderGiaHanInbox(onChanged);
-  await Promise.all([taiTienDoSinhVien(), taiBaiNopPhuTrach(onChanged)]);
+  await taiBaiNopPhuTrach(onChanged);
   capNhatSoDemThongBao();
 }
 
@@ -452,6 +452,7 @@ export function bindExtensionAgentEvents(onChanged) {
         }
         $("#gh-ly-do").value = "";
         if (fileInput) fileInput.value = "";
+        closeAllFormDrawers();
         showToast("Đã gửi yêu cầu gia hạn vào hàng đợi chờ duyệt.", "ok");
         await onChanged();
       } catch (e) {
