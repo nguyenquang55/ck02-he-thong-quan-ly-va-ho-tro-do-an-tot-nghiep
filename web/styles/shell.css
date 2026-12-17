@@ -360,8 +360,8 @@
 .ck-health-pill--warn { background: var(--ck-status-warn-bg); color: var(--ck-status-warn); border: 1px solid var(--ck-status-warn-border); }
 .ck-health-pill--down { background: var(--ck-status-err-bg); color: var(--ck-status-err); border: 1px solid var(--ck-status-err-border); }
 
-.ck-main { flex: 1; min-width: 0; padding: 22px 24px; }
-.ck-main__inner { max-width: 1560px; margin: 0 auto; }
+.ck-main { flex: 1; min-width: 0; padding: 22px 28px; }
+.ck-main__inner { max-width: 1640px; margin: 0; }
 
 @media (max-width: 992px) {
   .ck-header__brand { min-width: auto; border-right: none; padding-right: 0; }

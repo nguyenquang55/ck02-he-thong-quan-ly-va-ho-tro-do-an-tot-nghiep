@@ -1,41 +1,152 @@
 /**
- * Docx Format Validation + Milestone Submission & RAG Conversation Thread with Clickable Citations.
+ * Docx Format Validation + Milestone Submission (Custom Dropzone, Live Điều 6 Checklist, History Strip) & RAG Chat.
  */
-import { $, $$, apiFetch, esc, showBox } from "../api.js";
+import { $, $$, apiFetch, esc, showBox, statusTag } from "../api.js";
+import { ICONS } from "../icons.js";
 import { chonTab } from "../rbac.js";
 import { openCitationModal, showToast, withLoading } from "../ui.js";
+
+const SPEC_ERROR_MAP = {
+  le_trang: ["le_trang", "kho_giay"],
+  phong_co: ["phong_chu", "co_chu"],
+  gian_dong: ["gian_dong"],
+  thieu_muc: ["thieu_muc"],
+  trich_dan: ["trich_dan_thieu_nguon", "khong_co_trich_dan"],
+};
 
 export function moNopBaiChoMoc(maMoc) {
   chonTab("tien-do", "nop-bai");
   const sel = $("#nop-moc-select");
   if (sel && maMoc) sel.value = maMoc;
-  $("#docx-file")?.focus();
+  $("#docx-dropzone")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+export function renderSvNopBaiStrip(data) {
+  const tbody = $("#tbl-sv-nop-bai tbody");
+  const tag = $("#sv-strip-defense-tag");
+  if (!tbody || !data) return;
+
+  if (tag) {
+    tag.className = data.du_dieu_kien_bao_ve ? "ck-tag ck-tag--ok" : "ck-tag ck-tag--warn";
+    tag.textContent = data.du_dieu_kien_bao_ve
+      ? "Đủ điều kiện bảo vệ (Điều 8)"
+      : `Còn thiếu ${data.ly_do_thieu?.length || 0} mục (Điều 8)`;
+  }
+
+  const dt = data.de_tai;
+  const rows = data.cac_moc || [];
+  tbody.innerHTML = rows.length
+    ? rows
+        .map((m) => {
+          const ext = m.han_hieu_luc !== m.han_goc ? `<div class="ck-hint" style="margin:2px 0 0">Gia hạn từ ${esc(m.han_goc)}</div>` : "";
+          const fileCell = m.ten_tep
+            ? `<b>${esc(m.ten_tep)}</b> <span class="ck-tag ${m.dat_chuan_docx ? "ck-tag--ok" : "ck-tag--err"}">${m.dat_chuan_docx ? "Đạt chuẩn" : `${m.tong_loi_docx} lỗi`}</span>${m.sha256_tep ? `<div class="ck-hint mono" style="margin:2px 0 0">SHA: ${esc(m.sha256_tep.slice(0, 12))}…</div>` : ""}`
+            : `<span class="ck-hint" style="margin:0">Chưa có tệp</span>`;
+          const gvCell =
+            m.danh_gia_gv && m.danh_gia_gv !== "chua_danh_gia"
+              ? `${statusTag(m.danh_gia_gv)}${m.nhan_xet_gv ? `<div class="ck-hint" style="margin:2px 0 0">${esc(m.nhan_xet_gv)}</div>` : ""}`
+              : `<span class="ck-hint" style="margin:0">-</span>`;
+          const canPick = dt && dt.trang_thai === "da_duyet";
+          const btn = canPick
+            ? `<button type="button" class="ck-btn ck-btn--sm sv-pick-moc" data-moc="${esc(m.ma_moc)}">${m.trang_thai === "da_nop" ? "Nộp lại" : "Chọn nộp"}</button>`
+            : `<span class="ck-hint" style="margin:0">Cần có ĐT duyệt</span>`;
+          return `
+            <tr>
+              <td><span class="ck-mono-pill">${esc(m.ma_moc)}</span></td>
+              <td><b>${esc(m.ten_moc)}</b></td>
+              <td class="mono">${esc(m.han_hieu_luc)}${ext}</td>
+              <td>${statusTag(m.trang_thai)}</td>
+              <td>${fileCell}</td>
+              <td>${gvCell}</td>
+              <td>${btn}</td>
+            </tr>`;
+        })
+        .join("")
+    : `<tr><td colspan="7" class="ck-empty-state">Chưa có dữ liệu mốc tiến độ.</td></tr>`;
+
+  $$(".sv-pick-moc").forEach((b) => {
+    b.addEventListener("click", () => {
+      const sel = $("#nop-moc-select");
+      if (sel) sel.value = b.dataset.moc;
+      $("#docx-dropzone")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      showToast(`Đã chọn mốc ${b.dataset.moc}. Hãy chọn tệp .docx để nộp.`, "info");
+    });
+  });
+}
+
+function capNhatFileChip(file) {
+  const chip = $("#docx-file-chip");
+  if (!chip) return;
+  if (!file) {
+    chip.classList.add("hidden");
+    return;
+  }
+  const kb = Math.max(1, Math.round(file.size / 1024));
+  $("#docx-file-name").textContent = file.name;
+  $("#docx-file-size").textContent = `${kb} KB · Sẵn sàng kiểm định hoặc nộp mốc`;
+  chip.classList.remove("hidden");
+}
+
+function capNhatChecklistDieu6(loiList) {
+  const errorTypes = new Set((loiList || []).map((l) => l.loai_loi));
+  $$("#docx-spec-grid .ck-spec-item").forEach((el) => {
+    const key = el.dataset.spec;
+    const matchTypes = SPEC_ERROR_MAP[key] || [];
+    const hasErr = matchTypes.some((t) => errorTypes.has(t));
+    el.classList.remove("ck-spec-item--ok", "ck-spec-item--err");
+    el.classList.add(hasErr ? "ck-spec-item--err" : "ck-spec-item--ok");
+    const badge = el.querySelector(".ck-spec-badge");
+    if (badge) badge.textContent = hasErr ? "✕ Lỗi" : "✓ Đạt";
+  });
 }
 
 function renderDocxResult(res, extraMsg = "") {
   const box = $("#docx-summary");
+  const pill = $("#docx-status-pill");
+  const wrap = $("#docx-errors-wrap");
+  const emptyHint = $("#docx-empty-hint");
+  const loiList = res.chi_tiet_loi || [];
+
+  capNhatChecklistDieu6(loiList);
+  if (pill) {
+    pill.className = res.dat_chuan ? "ck-tag ck-tag--ok" : "ck-tag ck-tag--err";
+    pill.textContent = res.dat_chuan ? "Đạt chuẩn (0 lỗi)" : `Phát hiện ${res.tong_loi} lỗi`;
+  }
+
   const kind = res.dat_chuan ? "ck-result-ok" : "ck-result-warn";
   showBox(
     box,
     `${extraMsg}<b>Tệp:</b> ${esc(res.ten_tep)} · <b>Kết luận:</b> ${res.dat_chuan ? "ĐẠT CHUẨN (0 lỗi)" : `CẦN SỬA (${res.tong_loi} lỗi)`}\n<b>SHA-256 (không sửa tệp gốc):</b> <code>${esc(res.sha256)}</code>`,
     kind
   );
-  $("#tbl-docx-errors tbody").innerHTML = (res.chi_tiet_loi || []).length
-    ? res.chi_tiet_loi
-        .map(
-          (l) =>
-            `<tr><td><span class="ck-mono-pill">${esc(l.loai_loi)}</span></td><td>${esc(l.vi_tri)}</td><td>${esc(l.hien_tai)}</td><td>${esc(l.yeu_cau)}</td><td>${esc(l.dieu_khoan)}</td></tr>`
-        )
-        .join("")
-    : `<tr><td colspan="5">Không phát hiện lỗi định dạng nào.</td></tr>`;
+
+  if (loiList.length) {
+    emptyHint?.classList.add("hidden");
+    wrap?.classList.remove("hidden");
+    $("#tbl-docx-errors tbody").innerHTML = loiList
+      .map(
+        (l) =>
+          `<tr><td><span class="ck-mono-pill">${esc(l.loai_loi)}</span></td><td>${esc(l.vi_tri)}</td><td>${esc(l.hien_tai)}</td><td>${esc(l.yeu_cau)}</td><td>${esc(l.dieu_khoan)}</td></tr>`
+      )
+      .join("");
+  } else {
+    wrap?.classList.add("hidden");
+    if (emptyHint) {
+      emptyHint.classList.remove("hidden");
+      emptyHint.innerHTML = `<span class="ck-tag ck-tag--ok">Tuyệt vời</span> Báo cáo đạt đủ 5 nhóm tiêu chuẩn Điều 6, sẵn sàng nộp mốc!`;
+    }
+  }
 }
 
 export async function taiBaoCaoMau() {
   const data = await apiFetch("/api/bao-cao/mau");
+  const iconHolder = $("#docx-dropzone-icon");
+  if (iconHolder) iconHolder.innerHTML = ICONS.fileCheck(22);
+
   $("#sample-docx-list").innerHTML = (data.danh_sach || [])
     .map(
       (item) =>
-        `<button type="button" class="ck-btn ck-btn--sm sample-docx-btn" data-file="${esc(item.ten_tep)}" title="${esc(item.mo_ta || "")}">${esc(item.ten_tep)}</button>`
+        `<button type="button" class="ck-btn ck-btn--sm sample-docx-btn" data-file="${esc(item.ten_tep)}" title="${esc(item.mo_ta || "")}">${esc(item.ten_tep.replace(".docx", ""))}</button>`
     )
     .join("");
   $$(".sample-docx-btn").forEach((b) => {
@@ -64,6 +175,7 @@ export function bindDocxRagEvents(onChanged) {
   const drop = $("#docx-dropzone");
   const fileInp = $("#docx-file");
   if (drop && fileInp) {
+    fileInp.addEventListener("change", () => capNhatFileChip(fileInp.files?.[0] || null));
     drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("is-dragover"); });
     drop.addEventListener("dragleave", () => drop.classList.remove("is-dragover"));
     drop.addEventListener("drop", (e) => {
@@ -71,15 +183,22 @@ export function bindDocxRagEvents(onChanged) {
       drop.classList.remove("is-dragover");
       if (e.dataTransfer?.files?.length) {
         fileInp.files = e.dataTransfer.files;
+        capNhatFileChip(e.dataTransfer.files[0]);
         showToast(`Đã chọn tệp: ${e.dataTransfer.files[0].name}`, "info");
       }
     });
   }
 
+  $("#btn-clear-docx")?.addEventListener("click", () => {
+    if (fileInp) fileInp.value = "";
+    capNhatFileChip(null);
+    fileInp?.click();
+  });
+
   $("#btn-check-docx")?.addEventListener("click", async (ev) => {
     const file = $("#docx-file").files[0];
     if (!file) {
-      showBox($("#docx-summary"), "Vui lòng chọn một tệp .docx trước.", "ck-result-err");
+      showToast("Vui lòng chọn hoặc kéo thả một tệp .docx trước.", "warn");
       return;
     }
     const fd = new FormData();

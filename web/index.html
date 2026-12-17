@@ -470,10 +470,10 @@
                   <h1 class="ck-page-title">Tiến độ, Kiểm định .docx &amp; Gia hạn</h1>
                   <span class="ck-rule-tag">Điều 4 · Điều 5 · Điều 6</span>
                 </div>
-                <p class="ck-page-sub">Kiểm định định dạng `.docx` không sửa tệp gốc, nộp bài theo mốc M1–M5, đánh giá chuyên môn của GVHD và phê duyệt gia hạn 1–7 ngày.</p>
+                <p class="ck-page-sub">Kiểm định định dạng <code>.docx</code> chỉ đọc (giữ nguyên SHA-256 tệp gốc), nộp bài theo mốc M1–M5, đánh giá chuyên môn và quản lý gia hạn 1–7 ngày.</p>
               </div>
               <div class="ck-btn-row">
-                <button type="button" class="ck-btn ck-btn--primary" data-roles="sinh_vien,thu_ky_khoa" data-open-drawer="drawer-gia-han">+ Gửi đơn gia hạn</button>
+                <button type="button" class="ck-btn" data-roles="sinh_vien,thu_ky_khoa" data-open-drawer="drawer-gia-han">+ Gửi đơn gia hạn</button>
               </div>
             </div>
 
@@ -505,36 +505,103 @@
                 </div>
               </div>
 
-              <div class="ck-grid-2" data-roles="sinh_vien,giang_vien,thu_ky_khoa">
-                <div class="ck-card">
-                  <div class="ck-card__head"><h2 class="ck-card__title">Tải tệp .docx để kiểm định hoặc nộp mốc</h2></div>
-                  <div id="docx-dropzone" class="ck-upload-box">
-                    <input id="docx-file" type="file" accept=".docx" />
-                    <button id="btn-check-docx" type="button" class="ck-btn">Chỉ kiểm tra .docx</button>
-                    <div class="ck-btn-row" data-roles="sinh_vien,thu_ky_khoa">
-                      <select id="nop-moc-select" class="ck-inline-input" aria-label="Chọn mốc nộp">
-                        <option value="M1">M1 · Đề cương</option>
-                        <option value="M2">M2 · Tiến độ đợt 1</option>
-                        <option value="M3">M3 · Tiến độ đợt 2</option>
-                        <option value="M4" selected>M4 · Bản thảo hoàn chỉnh</option>
-                        <option value="M5">M5 · Quyển bảo vệ</option>
+              <div class="ck-docx-layout" data-roles="sinh_vien,giang_vien,thu_ky_khoa">
+                <div class="ck-card" style="margin-bottom:0">
+                  <div class="ck-card__head">
+                    <h2 class="ck-card__title">1. Chọn tệp báo cáo &amp; Mốc nộp</h2>
+                    <span class="ck-tag ck-tag--info">Chỉ đọc · SHA-256</span>
+                  </div>
+
+                  <div id="docx-dropzone" class="ck-dropzone">
+                    <input id="docx-file" class="ck-dropzone__input" type="file" accept=".docx" aria-label="Chọn tệp báo cáo .docx" />
+                    <span id="docx-dropzone-icon" class="ck-dropzone__icon"></span>
+                    <div class="ck-dropzone__title">Kéo thả tệp .docx vào đây hoặc bấm để chọn</div>
+                    <div class="ck-dropzone__sub">Chỉ chấp nhận định dạng Word <code>.docx</code>. Hệ thống kiểm tra trong bộ nhớ, tuyệt đối không sửa tệp gốc.</div>
+                  </div>
+
+                  <div id="docx-file-chip" class="ck-file-chip hidden">
+                    <div class="ck-file-chip__meta">
+                      <span id="docx-file-name" class="ck-file-chip__name">-</span>
+                      <span id="docx-file-size" class="ck-file-chip__size">-</span>
+                    </div>
+                    <button id="btn-clear-docx" type="button" class="ck-btn ck-btn--sm">Đổi tệp</button>
+                  </div>
+
+                  <div class="ck-form">
+                    <label data-roles="sinh_vien,thu_ky_khoa">Chọn mốc tiến độ muốn nộp (Điều 4)
+                      <select id="nop-moc-select" aria-label="Chọn mốc nộp">
+                        <option value="M1">M1 · Đăng ký &amp; duyệt đề cương</option>
+                        <option value="M2">M2 · Báo cáo tiến độ đợt 1</option>
+                        <option value="M3">M3 · Báo cáo tiến độ đợt 2</option>
+                        <option value="M4" selected>M4 · Nộp bản thảo hoàn chỉnh</option>
+                        <option value="M5">M5 · Nộp quyển &amp; bảo vệ hội đồng</option>
                       </select>
-                      <button id="btn-submit-docx" type="button" class="ck-btn ck-btn--primary">Nộp bài lên mốc</button>
+                    </label>
+                    <div class="ck-docx-actions">
+                      <button id="btn-check-docx" type="button" class="ck-btn">Chỉ kiểm tra lỗi</button>
+                      <button id="btn-submit-docx" type="button" class="ck-btn ck-btn--primary" data-roles="sinh_vien,thu_ky_khoa">Nộp bài lên mốc</button>
                     </div>
                   </div>
-                  <div class="ck-hint">Hoặc kiểm thử nhanh 10 tệp báo cáo mẫu (<code>BC01–BC10</code>):</div>
-                  <div id="sample-docx-list" class="ck-sample-pills"></div>
-                  <div id="docx-summary" class="ck-result-box hidden"></div>
+
+                  <details class="ck-sample-collapse" open>
+                    <summary>Thử nhanh với 10 báo cáo mẫu kiểm chuẩn (BC01–BC10)</summary>
+                    <div id="sample-docx-list" class="ck-sample-grid-5"></div>
+                  </details>
                 </div>
 
-                <div class="ck-card">
-                  <div class="ck-card__head"><h2 class="ck-card__title">Chi tiết lỗi định dạng (Điều 6)</h2></div>
-                  <div class="ck-table-wrap ck-scroll-md">
+                <div class="ck-card" style="margin-bottom:0">
+                  <div class="ck-card__head">
+                    <h2 class="ck-card__title">2. Kết quả Kiểm định &amp; Tiêu chuẩn Điều 6</h2>
+                    <span id="docx-status-pill" class="ck-tag ck-tag--info">Chờ kiểm tra tệp</span>
+                  </div>
+
+                  <div id="docx-spec-grid" class="ck-spec-grid">
+                    <div class="ck-spec-item" data-spec="le_trang">
+                      <div class="ck-spec-item__head"><span>Khổ A4 &amp; Lề trang</span><span class="ck-spec-badge">•</span></div>
+                      <div class="ck-spec-item__desc">Trái 3.5cm · Phải 2.0cm · Trên/Dưới 2.5cm</div>
+                    </div>
+                    <div class="ck-spec-item" data-spec="phong_co">
+                      <div class="ck-spec-item__head"><span>Phông &amp; Cỡ chữ</span><span class="ck-spec-badge">•</span></div>
+                      <div class="ck-spec-item__desc">Times New Roman · Cỡ chữ nội dung 13pt</div>
+                    </div>
+                    <div class="ck-spec-item" data-spec="gian_dong">
+                      <div class="ck-spec-item__head"><span>Giãn dòng</span><span class="ck-spec-badge">•</span></div>
+                      <div class="ck-spec-item__desc">Đúng chuẩn 1.5 lines toàn văn bản</div>
+                    </div>
+                    <div class="ck-spec-item" data-spec="thieu_muc">
+                      <div class="ck-spec-item__head"><span>6 Mục bắt buộc</span><span class="ck-spec-badge">•</span></div>
+                      <div class="ck-spec-item__desc">Cam đoan, Tóm tắt, Mục lục, Mở đầu, Kết luận, TLTK</div>
+                    </div>
+                    <div class="ck-spec-item" data-spec="trich_dan">
+                      <div class="ck-spec-item__head"><span>Trích dẫn [k]</span><span class="ck-spec-badge">•</span></div>
+                      <div class="ck-spec-item__desc">Mọi mã [1], [2]... đều khớp Tài liệu tham khảo</div>
+                    </div>
+                  </div>
+
+                  <div id="docx-summary" class="ck-result-box hidden" style="margin:0 0 12px"></div>
+
+                  <div id="docx-errors-wrap" class="ck-table-wrap--flow hidden">
                     <table id="tbl-docx-errors" class="ck-table">
                       <thead><tr><th>Loại lỗi</th><th>Vị trí</th><th>Hiện tại</th><th>Yêu cầu</th><th>Điều khoản</th></tr></thead>
-                      <tbody><tr><td colspan="5" class="ck-empty-state">Chưa chọn báo cáo để kiểm tra.</td></tr></tbody>
+                      <tbody></tbody>
                     </table>
                   </div>
+                  <div id="docx-empty-hint" class="ck-empty-state" style="padding:18px 12px">
+                    Chọn một tệp <code>.docx</code> hoặc bấm thử một tệp mẫu <code>BC01–BC10</code> bên trái để xem báo cáo kiểm định chi tiết kèm mã băm SHA-256.
+                  </div>
+                </div>
+              </div>
+
+              <div id="sv-submissions-strip" class="ck-card" data-roles="sinh_vien">
+                <div class="ck-card__head">
+                  <h2 class="ck-card__title">Lịch sử &amp; Trạng thái nộp 5 mốc M1–M5 của bạn</h2>
+                  <span id="sv-strip-defense-tag" class="ck-tag ck-tag--info">Theo dõi tiến độ</span>
+                </div>
+                <div class="ck-table-wrap--flow">
+                  <table id="tbl-sv-nop-bai" class="ck-table">
+                    <thead><tr><th>Mốc</th><th>Nội dung mốc</th><th>Hạn hiệu lực</th><th>Trạng thái</th><th>Tệp &amp; Kiểm định .docx</th><th>Nhận xét GVHD</th><th>Thao tác</th></tr></thead>
+                    <tbody><tr><td colspan="7" class="ck-empty-state">Đang tải tiến độ nộp bài...</td></tr></tbody>
+                  </table>
                 </div>
               </div>
             </div>

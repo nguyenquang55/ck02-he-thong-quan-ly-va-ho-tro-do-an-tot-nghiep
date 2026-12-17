@@ -5,7 +5,7 @@ import { $, $$, apiFetch, esc, statusTag, store } from "../api.js";
 import { ICONS } from "../icons.js";
 import { chonTab } from "../rbac.js";
 import { openFormDrawer } from "../ui.js";
-import { moNopBaiChoMoc } from "./docxRag.js";
+import { moNopBaiChoMoc, renderSvNopBaiStrip } from "./docxRag.js";
 
 async function renderStudentHome() {
   const hero = $("#sv-home-hero");
@@ -16,6 +16,7 @@ async function renderStudentHome() {
   if (!hero || !timeline) return;
 
   const data = await apiFetch("/api/bao-ve/dieu-kien");
+  renderSvNopBaiStrip(data);
   const dt = data.de_tai;
 
   if (dt) {
