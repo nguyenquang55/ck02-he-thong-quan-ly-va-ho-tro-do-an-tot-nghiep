@@ -360,6 +360,9 @@
 .ck-health-pill--warn { background: var(--ck-status-warn-bg); color: var(--ck-status-warn); border: 1px solid var(--ck-status-warn-border); }
 .ck-health-pill--down { background: var(--ck-status-err-bg); color: var(--ck-status-err); border: 1px solid var(--ck-status-err-border); }
 
+/* ------------------------------------------------------------------ Global Scrollbar Stability */
+html { scrollbar-gutter: stable; }
+
 .ck-main { flex: 1; min-width: 0; padding: 22px 28px; }
 .ck-main__inner { max-width: 1640px; margin: 0; }
 

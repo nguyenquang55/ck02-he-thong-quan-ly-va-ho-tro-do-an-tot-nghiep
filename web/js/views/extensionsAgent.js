@@ -361,7 +361,7 @@ export async function taiNhatKy() {
     ? rows
         .map(
           (l) =>
-            `<tr><td class="mono">${esc(l.thoi_gian)}</td><td><b>${esc(l.nguoi_thuc_hien)}</b></td><td><span class="ck-mono-pill">${esc(l.hanh_dong)}</span></td><td>${esc(l.doi_tuong)}</td><td><code>${esc(l.chi_tiet_json)}</code></td></tr>`
+            `<tr><td class="mono">${esc(l.thoi_gian)}</td><td><b>${esc(l.nguoi_thuc_hien)}</b></td><td><span class="ck-mono-pill">${esc(l.hanh_dong)}</span></td><td>${esc(l.doi_tuong)}</td><td><code class="ck-cell-code">${esc(l.chi_tiet_json)}</code></td></tr>`
         )
         .join("")
     : `<tr><td colspan="5" class="ck-empty-state">Không có bản ghi nhật ký phù hợp.</td></tr>`;
@@ -381,6 +381,7 @@ export async function taiNhatKy() {
 
 function appendAgentMessage(role, html) {
   const thread = $("#ag-thread");
+  $("#ag-empty-placeholder")?.remove();
   thread.classList.remove("hidden");
   const msg = document.createElement("div");
   msg.className = `ck-chat-msg ck-chat-msg--${role}`;

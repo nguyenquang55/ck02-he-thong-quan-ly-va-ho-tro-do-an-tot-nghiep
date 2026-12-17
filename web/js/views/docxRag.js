@@ -129,11 +129,12 @@ function renderDocxResult(res, extraMsg = "") {
           `<tr><td><span class="ck-mono-pill">${esc(l.loai_loi)}</span></td><td>${esc(l.vi_tri)}</td><td>${esc(l.hien_tai)}</td><td>${esc(l.yeu_cau)}</td><td>${esc(l.dieu_khoan)}</td></tr>`
       )
       .join("");
+    if (wrap) wrap.scrollTop = 0;
   } else {
     wrap?.classList.add("hidden");
     if (emptyHint) {
       emptyHint.classList.remove("hidden");
-      emptyHint.innerHTML = `<span class="ck-tag ck-tag--ok">Tuyệt vời</span> Báo cáo đạt đủ 5 nhóm tiêu chuẩn Điều 6, sẵn sàng nộp mốc!`;
+      emptyHint.innerHTML = `<span><span class="ck-tag ck-tag--ok">Tuyệt vời</span> Báo cáo đạt đủ 5 nhóm tiêu chuẩn Điều 6, sẵn sàng nộp mốc!</span>`;
     }
   }
 }
@@ -151,6 +152,8 @@ export async function taiBaoCaoMau() {
     .join("");
   $$(".sample-docx-btn").forEach((b) => {
     b.addEventListener("click", async () => {
+      $$(".sample-docx-btn").forEach((x) => x.classList.remove("is-selected"));
+      b.classList.add("is-selected");
       try {
         const res = await apiFetch(`/api/bao-cao/kiem-tra-mau/${encodeURIComponent(b.dataset.file)}`, { method: "POST" });
         renderDocxResult(res);
@@ -163,6 +166,7 @@ export async function taiBaoCaoMau() {
 
 function appendRagMessage(role, html) {
   const thread = $("#rag-thread");
+  $("#rag-empty-placeholder")?.remove();
   thread.classList.remove("hidden");
   const msg = document.createElement("div");
   msg.className = `ck-chat-msg ck-chat-msg--${role}`;

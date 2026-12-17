@@ -225,7 +225,7 @@ function renderHoiDongList() {
             ${statusTag(hd.trang_thai)}
           </div>
           <p class="ck-hint" style="margin:0 0 10px"><b>Chủ tịch:</b> ${esc(hd.chu_tich)} · <b>Thư ký HĐ:</b> ${esc(hd.thu_ky_hd || "-")} · <b>Ủy viên:</b> ${esc(uyVien)}</p>
-          <div class="ck-table-wrap--flow">
+          <div class="ck-table-scroll ck-table-scroll--md">
             <table class="ck-table">
               <thead><tr><th>Đề tài &amp; Sinh viên</th><th>GVHD / Phản biện</th><th>Điểm thành phần</th><th>Tổng kết &amp; Xếp loại</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
               <tbody>${rowsHtml}</tbody>

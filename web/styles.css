@@ -1,4 +1,4 @@
-@import './styles/tokens.css';
-@import './styles/shell.css';
-@import './styles/components.css';
-@import './styles/login.css';
+@import './styles/tokens.css?v=20261218c';
+@import './styles/shell.css?v=20261218c';
+@import './styles/components.css?v=20261218c';
+@import './styles/login.css?v=20261218c';

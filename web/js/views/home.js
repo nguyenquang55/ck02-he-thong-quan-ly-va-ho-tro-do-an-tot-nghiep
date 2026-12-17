@@ -80,7 +80,7 @@ async function renderStudentHome() {
           : "";
       const canSubmit = dt && dt.trang_thai === "da_duyet" && (m.trang_thai !== "da_nop" || m.danh_gia_gv === "yeu_cau_sua");
       const btnSubmit = canSubmit
-        ? `<div style="margin-top:8px"><button type="button" class="ck-btn ck-btn--sm sv-step-submit" data-moc="${esc(m.ma_moc)}">Nộp .docx</button></div>`
+        ? `<div class="ck-step__foot"><button type="button" class="ck-btn ck-btn--sm sv-step-submit" data-moc="${esc(m.ma_moc)}">Nộp .docx</button></div>`
         : "";
       return `
         <div class="ck-step ${cls}">
