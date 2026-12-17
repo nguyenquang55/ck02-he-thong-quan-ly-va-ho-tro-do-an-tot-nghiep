@@ -124,3 +124,47 @@ class NhiemVuAgentIn(BaseModel):
 class XacNhanAgentIn(BaseModel):
     chap_nhan: bool
     nguoi_xac_nhan: str = Field(default="nguoi_dung", min_length=2, max_length=80)
+
+
+class TaoDotMoiIn(BaseModel):
+    ma_dot: str = Field(..., min_length=4, max_length=30)
+    ten_dot: str = Field(..., min_length=4, max_length=160)
+    ngay_bat_dau: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    ngay_ket_thuc: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    dat_lam_hien_tai: bool = True
+
+
+class CapNhatMocIn(BaseModel):
+    han_nop: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    ten_moc: str | None = Field(default=None, max_length=120)
+    mo_ta: str | None = Field(default=None, max_length=400)
+
+
+class DongHocKyIn(BaseModel):
+    ghi_chu: str = Field(default="", max_length=500)
+
+
+class TaoKhieuNaiIn(BaseModel):
+    loai_khieu_nai: str = Field(..., pattern="^(trung_de_tai|gia_han|danh_gia_moc|hoi_dong|khac)$")
+    doi_tuong: str = Field(default="", max_length=60)
+    tieu_de: str = Field(..., min_length=5, max_length=200)
+    noi_dung: str = Field(..., min_length=10, max_length=2000)
+
+
+class XuLyKhieuNaiIn(BaseModel):
+    trang_thai: str = Field(..., pattern="^(dang_xu_ly|da_giai_quyet|tu_choi)$")
+    phan_hoi: str = Field(..., min_length=5, max_length=2000)
+
+
+class TaoDeTaiGoiYIn(BaseModel):
+    ten_de_tai: str = Field(..., min_length=5, max_length=300)
+    tom_tat: str = Field(..., min_length=10, max_length=2000)
+    tu_khoa: str = Field(default="", max_length=300)
+    nganh: str = Field(..., min_length=2, max_length=20)
+    yeu_cau_ky_nang: str = Field(default="", max_length=400)
+    ma_gv: str | None = Field(default=None, max_length=20)
+    so_suat: int = Field(default=1, ge=1, le=5)
+
+
+class CapNhatTrangThaiGoiYIn(BaseModel):
+    trang_thai: str = Field(..., pattern="^(mo|dong)$")

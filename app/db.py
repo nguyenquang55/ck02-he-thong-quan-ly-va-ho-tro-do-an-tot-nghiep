@@ -198,6 +198,50 @@ CREATE TABLE IF NOT EXISTS phan_cong_bao_ve (
     CHECK (ma_gv_phan_bien != ma_gv_huong_dan)
 );
 
+CREATE TABLE IF NOT EXISTS dot_do_an (
+    ma_dot TEXT PRIMARY KEY,
+    ten_dot TEXT NOT NULL,
+    ngay_bat_dau TEXT NOT NULL,
+    ngay_ket_thuc TEXT NOT NULL,
+    trang_thai TEXT NOT NULL DEFAULT 'dang_mo' CHECK (trang_thai IN ('dang_mo', 'da_dong')),
+    la_dot_hien_tai INTEGER NOT NULL DEFAULT 0 CHECK (la_dot_hien_tai IN (0, 1)),
+    ngay_tao TEXT NOT NULL,
+    ngay_dong TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS khieu_nai (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ma_khieu_nai TEXT UNIQUE NOT NULL,
+    nguoi_gui TEXT NOT NULL,
+    vai_tro_gui TEXT NOT NULL CHECK (vai_tro_gui IN ('sinh_vien', 'giang_vien')),
+    loai_khieu_nai TEXT NOT NULL CHECK (loai_khieu_nai IN ('trung_de_tai', 'gia_han', 'danh_gia_moc', 'hoi_dong', 'khac')),
+    doi_tuong TEXT NOT NULL DEFAULT '',
+    tieu_de TEXT NOT NULL,
+    noi_dung TEXT NOT NULL,
+    trang_thai TEXT NOT NULL DEFAULT 'moi_tiep_nhan' CHECK (trang_thai IN ('moi_tiep_nhan', 'dang_xu_ly', 'da_giai_quyet', 'tu_choi')),
+    han_phan_hoi TEXT NOT NULL,
+    nguoi_xu_ly TEXT NOT NULL DEFAULT '',
+    phan_hoi TEXT NOT NULL DEFAULT '',
+    ngay_tao TEXT NOT NULL,
+    ngay_xu_ly TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS de_tai_goi_y (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ma_goi_y TEXT UNIQUE NOT NULL,
+    ten_de_tai TEXT NOT NULL,
+    tom_tat TEXT NOT NULL,
+    tu_khoa TEXT NOT NULL DEFAULT '',
+    nganh TEXT NOT NULL,
+    yeu_cau_ky_nang TEXT NOT NULL DEFAULT '',
+    ma_gv TEXT NOT NULL REFERENCES giang_vien(ma_gv),
+    so_suat INTEGER NOT NULL DEFAULT 1 CHECK (so_suat BETWEEN 1 AND 5),
+    da_nhan_suat INTEGER NOT NULL DEFAULT 0 CHECK (da_nhan_suat >= 0 AND da_nhan_suat <= so_suat),
+    trang_thai TEXT NOT NULL DEFAULT 'mo' CHECK (trang_thai IN ('mo', 'da_du', 'dong')),
+    dot TEXT NOT NULL DEFAULT '2026-HK2',
+    ngay_tao TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_de_tai_gv_tt ON de_tai(ma_gv, trang_thai);
 CREATE INDEX IF NOT EXISTS idx_nop_bai_dt ON nop_bai(ma_de_tai);
 CREATE INDEX IF NOT EXISTS idx_gia_han_sv_moc_tt ON hang_doi_gia_han(ma_sv, ma_moc, trang_thai);
@@ -205,6 +249,8 @@ CREATE INDEX IF NOT EXISTS idx_phien_tk ON phien_dang_nhap(tai_khoan_id);
 CREATE INDEX IF NOT EXISTS idx_nhat_ky_tg ON nhat_ky_he_thong(thoi_gian DESC);
 CREATE INDEX IF NOT EXISTS idx_pcbv_hd ON phan_cong_bao_ve(ma_hd);
 CREATE INDEX IF NOT EXISTS idx_pcbv_gvpb ON phan_cong_bao_ve(ma_gv_phan_bien);
+CREATE INDEX IF NOT EXISTS idx_khieu_nai_tt ON khieu_nai(trang_thai, han_phan_hoi);
+CREATE INDEX IF NOT EXISTS idx_goi_y_nganh_tt ON de_tai_goi_y(nganh, trang_thai);
 """
 
 
@@ -283,6 +329,29 @@ def _dam_bao_cot_mo_rong(conn: sqlite3.Connection) -> None:
             if ten_cot not in cot_hien_co:
                 conn.execute(f"ALTER TABLE {bang} ADD COLUMN {ten_cot} {kieu}")
 
+    # Bảo đảm luôn có ít nhất 1 đợt đồ án mặc định trên CSDL cũ/mới
+    da_co_dot = conn.execute("SELECT COUNT(*) FROM dot_do_an").fetchone()[0]
+    if da_co_dot == 0:
+        conn.execute(
+            "INSERT OR IGNORE INTO dot_do_an (ma_dot, ten_dot, ngay_bat_dau, ngay_ket_thuc, trang_thai, la_dot_hien_tai, ngay_tao) "
+            "VALUES (?, ?, '2026-03-01', '2026-06-30', 'dang_mo', 1, ?)",
+            (config.DOT_HIEN_TAI, f"Đợt Đồ án Tốt nghiệp {config.DOT_HIEN_TAI}", _now_iso()),
+        )
+
+
+def lay_dot_hien_tai(conn: sqlite3.Connection | None = None, db_path: str | None = None) -> str:
+    """Lấy mã đợt đồ án đang kích hoạt hiện tại trong CSDL (fallback config.DOT_HIEN_TAI)."""
+    if conn is not None:
+        row = conn.execute(
+            "SELECT ma_dot FROM dot_do_an WHERE la_dot_hien_tai = 1 ORDER BY ngay_tao DESC LIMIT 1"
+        ).fetchone()
+        return row["ma_dot"] if row else config.DOT_HIEN_TAI
+    with ket_noi(db_path) as c:
+        row = c.execute(
+            "SELECT ma_dot FROM dot_do_an WHERE la_dot_hien_tai = 1 ORDER BY ngay_tao DESC LIMIT 1"
+        ).fetchone()
+    return row["ma_dot"] if row else config.DOT_HIEN_TAI
+
 
 def kiem_tra_dieu_kien_sv(conn: sqlite3.Connection, ma_sv: str) -> None:
     """Kiểm tra điều kiện học vụ đầu vào theo [Điều 1, Khoản 2]: >= 85% tín chỉ & không bị kỷ luật."""
@@ -358,6 +427,7 @@ def nap_du_lieu_mau_neu_trong(db_path: str | None = None, data_dir: Path | None 
     with ket_noi(db_path) as conn:
         da_co = conn.execute("SELECT COUNT(*) FROM giang_vien").fetchone()[0]
         if da_co > 0:
+            _nap_goi_y_mac_dinh_neu_trong(conn)
             _da_nap_csdl.add(khoa_cache)
             return False
 
@@ -429,12 +499,43 @@ def nap_du_lieu_mau_neu_trong(db_path: str | None = None, data_dir: Path | None 
                         ),
                     )
 
+        _nap_goi_y_mac_dinh_neu_trong(conn)
         ghi_nhat_ky(
             "he_thong", "nap_du_lieu_mau", "csdl",
             {"nguon": str(thu_muc)}, conn=conn,
         )
     _da_nap_csdl.add(khoa_cache)
     return True
+
+
+def _nap_goi_y_mac_dinh_neu_trong(conn: sqlite3.Connection) -> None:
+    """Nạp 5 đề tài gợi ý mẫu (1 đề tài/ngành) nếu bảng de_tai_goi_y trống (không chiếm slot GVHD)."""
+    if conn.execute("SELECT COUNT(*) FROM de_tai_goi_y").fetchone()[0] > 0:
+        return
+    mau = [
+        ("GY001", "CNTT", "Nền tảng giám sát chất lượng không khí đô thị theo thời gian thực qua cảm biến LoRaWAN", "Thu thập, chuẩn hóa và trực quan hóa dữ liệu PM2.5, CO2 theo cụm trạm IoT với cảnh báo ngưỡng tự động.", "LoRaWAN, IoT, giám sát môi trường", "Python, MQTT, FastAPI"),
+        ("GY002", "KHMT", "Phát hiện sớm sâu bệnh lá cà phê trên thiết bị biên bằng mạng nơ-ron gọn nhẹ", "Huấn luyện và lượng tử hóa mô hình thị giác máy tính chạy offline trên điện thoại phục vụ nông dân.", "thị giác máy tính, lượng tử hóa, nông nghiệp", "PyTorch, ONNX, Mobile"),
+        ("GY003", "HTTT", "Hệ thống truy xuất nguồn gốc chuỗi cung ứng nông sản sạch ứng dụng sổ cái bất biến", "Quản lý lô hàng từ trang trại tới siêu thị với mã QR xác thực chống làm giả chứng từ kiểm định.", "chuỗi cung ứng, truy xuất nguồn gốc, QR", "SQL, REST API, React/JS"),
+        ("GY004", "KTPM", "Công cụ tự động phân tích độ phủ kiểm thử đột biến và sinh ca biên cho microservice", "Tích hợp vào luồng CI giúp phát hiện điểm mù kiểm thử và đánh giá độ ổn định giao diện API.", "mutation testing, CI/CD, microservice", "Python/Java, Pytest, Docker"),
+        ("GY005", "ATTT", "Hệ thống phát hiện tấn công leo thang đặc quyền trong cụm Kubernetes bằng phân tích eBPF", "Giám sát lời gọi hệ thống cấp nhân Linux theo thời gian thực và cảnh báo hành vi bất thường container.", "eBPF, Kubernetes, phát hiện xâm nhập", "Linux, Go/Python, Security"),
+    ]
+    dot_ht = lay_dot_hien_tai(conn=conn)
+    ngay_tao = _now_iso()
+    for ma_gy, nganh, ten, tom_tat, tu_khoa, ky_nang in mau:
+        gv = conn.execute(
+            "SELECT ma_gv FROM giang_vien WHERE nganh = ? AND so_sv_hien_tai < han_muc ORDER BY (han_muc - so_sv_hien_tai) DESC, ma_gv ASC LIMIT 1",
+            (nganh,),
+        ).fetchone()
+        if not gv:
+            gv = conn.execute("SELECT ma_gv FROM giang_vien ORDER BY ma_gv ASC LIMIT 1").fetchone()
+        if not gv:
+            continue
+        conn.execute(
+            "INSERT OR IGNORE INTO de_tai_goi_y "
+            "(ma_goi_y, ten_de_tai, tom_tat, tu_khoa, nganh, yeu_cau_ky_nang, ma_gv, so_suat, da_nhan_suat, trang_thai, dot, ngay_tao) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, 2, 0, 'mo', ?, ?)",
+            (ma_gy, ten, tom_tat, tu_khoa, nganh, ky_nang, gv["ma_gv"], dot_ht, ngay_tao),
+        )
 
 
 def lay_danh_sach_de_tai_de_so_sanh(db_path: str | None = None) -> list[dict]:
@@ -513,6 +614,7 @@ def dang_ky_de_tai_nguyen_tu(
                     so_tiep += 1
                     ma_de_tai = f"DT{so_tiep:04d}"
 
+                dot_ht = lay_dot_hien_tai(conn=conn)
                 conn.execute(
                     "INSERT INTO de_tai (ma_de_tai, ten_de_tai, tom_tat, tu_khoa, nganh, ma_sv, ho_ten_sv, "
                     "ma_gv, trang_thai, diem_trung_max, de_tai_trung_ma, ly_do_canh_bao, ngay_dang_ky, dot, xac_nhan_gv) "
@@ -520,7 +622,7 @@ def dang_ky_de_tai_nguyen_tu(
                     (
                         ma_de_tai, ten_de_tai, tom_tat, tu_khoa, nganh, ma_sv, ho_ten_sv,
                         ma_gv, trang_thai, round(float(diem_trung_max), 4),
-                        de_tai_trung_ma, ly_do_canh_bao, ngay_hom_nay, config.DOT_HIEN_TAI, "cho_xac_nhan",
+                        de_tai_trung_ma, ly_do_canh_bao, ngay_hom_nay, dot_ht, "cho_xac_nhan",
                     ),
                 )
 

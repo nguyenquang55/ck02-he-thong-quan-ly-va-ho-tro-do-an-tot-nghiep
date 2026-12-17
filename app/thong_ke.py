@@ -9,30 +9,55 @@ from matplotlib.figure import Figure
 from . import db
 
 
-def thong_ke_tong_quan(db_path: str | None = None) -> dict:
+def thong_ke_tong_quan(db_path: str | None = None, dot: str | None = None) -> dict:
+    dot_loc = (dot or "").strip().upper() or None
     with db.ket_noi(db_path) as conn:
         tong_gv = conn.execute("SELECT COUNT(*) FROM giang_vien").fetchone()[0]
         tong_han_muc = conn.execute("SELECT COALESCE(SUM(han_muc), 0) FROM giang_vien").fetchone()[0]
         gv_day = conn.execute("SELECT COUNT(*) FROM giang_vien WHERE so_sv_hien_tai >= han_muc").fetchone()[0]
 
-        tong_dt_kho = conn.execute("SELECT COUNT(*) FROM de_tai").fetchone()[0]
-        dt_hoat_dong = conn.execute(
-            "SELECT COUNT(*) FROM de_tai WHERE trang_thai IN ('da_duyet', 'cho_duyet')"
-        ).fetchone()[0]
-        dt_cho_duyet = conn.execute(
-            "SELECT COUNT(*) FROM de_tai WHERE trang_thai = 'cho_duyet'"
-        ).fetchone()[0]
+        if dot_loc:
+            tong_dt_kho = conn.execute("SELECT COUNT(*) FROM de_tai WHERE dot = ?", (dot_loc,)).fetchone()[0]
+            dt_hoat_dong = conn.execute(
+                "SELECT COUNT(*) FROM de_tai WHERE dot = ? AND trang_thai IN ('da_duyet', 'cho_duyet')",
+                (dot_loc,),
+            ).fetchone()[0]
+            dt_cho_duyet = conn.execute(
+                "SELECT COUNT(*) FROM de_tai WHERE dot = ? AND trang_thai = 'cho_duyet'",
+                (dot_loc,),
+            ).fetchone()[0]
+            nop_stats = conn.execute(
+                """
+                SELECT
+                    COUNT(nb.id) AS tong_luot,
+                    SUM(CASE WHEN nb.trang_thai = 'da_nop' THEN 1 ELSE 0 END) AS da_nop,
+                    SUM(CASE WHEN nb.trang_thai = 'nop_tre' THEN 1 ELSE 0 END) AS nop_tre,
+                    SUM(CASE WHEN nb.trang_thai = 'chua_nop' THEN 1 ELSE 0 END) AS chua_nop
+                FROM nop_bai nb
+                JOIN de_tai dt ON dt.ma_de_tai = nb.ma_de_tai
+                WHERE dt.dot = ?
+                """,
+                (dot_loc,),
+            ).fetchone()
+        else:
+            tong_dt_kho = conn.execute("SELECT COUNT(*) FROM de_tai").fetchone()[0]
+            dt_hoat_dong = conn.execute(
+                "SELECT COUNT(*) FROM de_tai WHERE trang_thai IN ('da_duyet', 'cho_duyet')"
+            ).fetchone()[0]
+            dt_cho_duyet = conn.execute(
+                "SELECT COUNT(*) FROM de_tai WHERE trang_thai = 'cho_duyet'"
+            ).fetchone()[0]
+            nop_stats = conn.execute(
+                """
+                SELECT
+                    COUNT(*) AS tong_luot,
+                    SUM(CASE WHEN trang_thai = 'da_nop' THEN 1 ELSE 0 END) AS da_nop,
+                    SUM(CASE WHEN trang_thai = 'nop_tre' THEN 1 ELSE 0 END) AS nop_tre,
+                    SUM(CASE WHEN trang_thai = 'chua_nop' THEN 1 ELSE 0 END) AS chua_nop
+                FROM nop_bai
+                """
+            ).fetchone()
 
-        nop_stats = conn.execute(
-            """
-            SELECT
-                COUNT(*) AS tong_luot,
-                SUM(CASE WHEN trang_thai = 'da_nop' THEN 1 ELSE 0 END) AS da_nop,
-                SUM(CASE WHEN trang_thai = 'nop_tre' THEN 1 ELSE 0 END) AS nop_tre,
-                SUM(CASE WHEN trang_thai = 'chua_nop' THEN 1 ELSE 0 END) AS chua_nop
-            FROM nop_bai
-            """
-        ).fetchone()
         gia_han_cho = conn.execute(
             "SELECT COUNT(*) FROM hang_doi_gia_han WHERE trang_thai = 'cho_duyet'"
         ).fetchone()[0]
@@ -40,55 +65,108 @@ def thong_ke_tong_quan(db_path: str | None = None) -> dict:
             "SELECT COUNT(*) FROM de_xuat_ghi_ai WHERE trang_thai = 'cho_xac_nhan'"
         ).fetchone()[0]
 
-        theo_gv = conn.execute(
-            """
-            SELECT gv.ma_gv, gv.ho_ten, gv.hoc_vi, gv.nganh, gv.han_muc, gv.so_sv_hien_tai,
-                   ROUND(CAST(gv.so_sv_hien_tai AS REAL) * 100.0 / gv.han_muc, 1) AS ty_le_tai_pct,
-                   SUM(CASE WHEN nb.trang_thai = 'da_nop' THEN 1 ELSE 0 END) AS luot_da_nop,
-                   SUM(CASE WHEN nb.trang_thai = 'nop_tre' THEN 1 ELSE 0 END) AS luot_nop_tre
-            FROM giang_vien gv
-            LEFT JOIN de_tai dt ON dt.ma_gv = gv.ma_gv AND dt.trang_thai IN ('da_duyet', 'cho_duyet')
-            LEFT JOIN nop_bai nb ON nb.ma_de_tai = dt.ma_de_tai
-            GROUP BY gv.ma_gv
-            ORDER BY gv.ma_gv ASC
-            """
-        ).fetchall()
+        if dot_loc:
+            theo_gv = conn.execute(
+                """
+                SELECT gv.ma_gv, gv.ho_ten, gv.hoc_vi, gv.nganh, gv.han_muc, gv.so_sv_hien_tai,
+                       ROUND(CAST(gv.so_sv_hien_tai AS REAL) * 100.0 / gv.han_muc, 1) AS ty_le_tai_pct,
+                       SUM(CASE WHEN nb.trang_thai = 'da_nop' THEN 1 ELSE 0 END) AS luot_da_nop,
+                       SUM(CASE WHEN nb.trang_thai = 'nop_tre' THEN 1 ELSE 0 END) AS luot_nop_tre
+                FROM giang_vien gv
+                LEFT JOIN de_tai dt ON dt.ma_gv = gv.ma_gv AND dt.dot = ? AND dt.trang_thai IN ('da_duyet', 'cho_duyet', 'luu_tru')
+                LEFT JOIN nop_bai nb ON nb.ma_de_tai = dt.ma_de_tai
+                GROUP BY gv.ma_gv
+                ORDER BY gv.ma_gv ASC
+                """,
+                (dot_loc,),
+            ).fetchall()
+            theo_nganh = conn.execute(
+                """
+                SELECT dt.nganh,
+                       COUNT(DISTINCT dt.ma_de_tai) AS so_de_tai_hoat_dong,
+                       COUNT(nb.id) AS tong_luot_moc,
+                       SUM(CASE WHEN nb.trang_thai = 'da_nop' THEN 1 ELSE 0 END) AS da_nop,
+                       SUM(CASE WHEN nb.trang_thai = 'nop_tre' THEN 1 ELSE 0 END) AS nop_tre,
+                       SUM(CASE WHEN nb.trang_thai = 'chua_nop' THEN 1 ELSE 0 END) AS chua_nop,
+                       CASE WHEN COUNT(nb.id) > 0
+                            THEN ROUND(SUM(CASE WHEN nb.trang_thai = 'da_nop' THEN 1 ELSE 0 END) * 100.0 / COUNT(nb.id), 1)
+                            ELSE 0.0 END AS ty_le_hoan_thanh_pct
+                FROM de_tai dt
+                LEFT JOIN nop_bai nb ON nb.ma_de_tai = dt.ma_de_tai
+                WHERE dt.dot = ? AND dt.trang_thai IN ('da_duyet', 'cho_duyet', 'luu_tru')
+                GROUP BY dt.nganh
+                ORDER BY dt.nganh ASC
+                """,
+                (dot_loc,),
+            ).fetchall()
+            theo_moc = conn.execute(
+                """
+                SELECT m.ma_moc, m.ten_moc, m.han_nop, m.thu_tu,
+                       COUNT(nb.id) AS tong_sv,
+                       SUM(CASE WHEN nb.trang_thai = 'da_nop' THEN 1 ELSE 0 END) AS da_nop,
+                       SUM(CASE WHEN nb.trang_thai = 'nop_tre' THEN 1 ELSE 0 END) AS nop_tre,
+                       SUM(CASE WHEN nb.trang_thai = 'chua_nop' THEN 1 ELSE 0 END) AS chua_nop,
+                       CASE WHEN COUNT(nb.id) > 0
+                            THEN ROUND(SUM(CASE WHEN nb.trang_thai = 'da_nop' THEN 1 ELSE 0 END) * 100.0 / COUNT(nb.id), 1)
+                            ELSE 0.0 END AS ty_le_da_nop_pct
+                FROM moc_tien_do m
+                LEFT JOIN nop_bai nb ON nb.ma_moc = m.ma_moc
+                  AND nb.ma_de_tai IN (SELECT ma_de_tai FROM de_tai WHERE dot = ?)
+                GROUP BY m.ma_moc
+                ORDER BY m.thu_tu ASC
+                """,
+                (dot_loc,),
+            ).fetchall()
+        else:
+            theo_gv = conn.execute(
+                """
+                SELECT gv.ma_gv, gv.ho_ten, gv.hoc_vi, gv.nganh, gv.han_muc, gv.so_sv_hien_tai,
+                       ROUND(CAST(gv.so_sv_hien_tai AS REAL) * 100.0 / gv.han_muc, 1) AS ty_le_tai_pct,
+                       SUM(CASE WHEN nb.trang_thai = 'da_nop' THEN 1 ELSE 0 END) AS luot_da_nop,
+                       SUM(CASE WHEN nb.trang_thai = 'nop_tre' THEN 1 ELSE 0 END) AS luot_nop_tre
+                FROM giang_vien gv
+                LEFT JOIN de_tai dt ON dt.ma_gv = gv.ma_gv AND dt.trang_thai IN ('da_duyet', 'cho_duyet')
+                LEFT JOIN nop_bai nb ON nb.ma_de_tai = dt.ma_de_tai
+                GROUP BY gv.ma_gv
+                ORDER BY gv.ma_gv ASC
+                """
+            ).fetchall()
 
-        theo_nganh = conn.execute(
-            """
-            SELECT dt.nganh,
-                   COUNT(DISTINCT dt.ma_de_tai) AS so_de_tai_hoat_dong,
-                   COUNT(nb.id) AS tong_luot_moc,
-                   SUM(CASE WHEN nb.trang_thai = 'da_nop' THEN 1 ELSE 0 END) AS da_nop,
-                   SUM(CASE WHEN nb.trang_thai = 'nop_tre' THEN 1 ELSE 0 END) AS nop_tre,
-                   SUM(CASE WHEN nb.trang_thai = 'chua_nop' THEN 1 ELSE 0 END) AS chua_nop,
-                   CASE WHEN COUNT(nb.id) > 0
-                        THEN ROUND(SUM(CASE WHEN nb.trang_thai = 'da_nop' THEN 1 ELSE 0 END) * 100.0 / COUNT(nb.id), 1)
-                        ELSE 0.0 END AS ty_le_hoan_thanh_pct
-            FROM de_tai dt
-            LEFT JOIN nop_bai nb ON nb.ma_de_tai = dt.ma_de_tai
-            WHERE dt.trang_thai IN ('da_duyet', 'cho_duyet')
-            GROUP BY dt.nganh
-            ORDER BY dt.nganh ASC
-            """
-        ).fetchall()
+            theo_nganh = conn.execute(
+                """
+                SELECT dt.nganh,
+                       COUNT(DISTINCT dt.ma_de_tai) AS so_de_tai_hoat_dong,
+                       COUNT(nb.id) AS tong_luot_moc,
+                       SUM(CASE WHEN nb.trang_thai = 'da_nop' THEN 1 ELSE 0 END) AS da_nop,
+                       SUM(CASE WHEN nb.trang_thai = 'nop_tre' THEN 1 ELSE 0 END) AS nop_tre,
+                       SUM(CASE WHEN nb.trang_thai = 'chua_nop' THEN 1 ELSE 0 END) AS chua_nop,
+                       CASE WHEN COUNT(nb.id) > 0
+                            THEN ROUND(SUM(CASE WHEN nb.trang_thai = 'da_nop' THEN 1 ELSE 0 END) * 100.0 / COUNT(nb.id), 1)
+                            ELSE 0.0 END AS ty_le_hoan_thanh_pct
+                FROM de_tai dt
+                LEFT JOIN nop_bai nb ON nb.ma_de_tai = dt.ma_de_tai
+                WHERE dt.trang_thai IN ('da_duyet', 'cho_duyet')
+                GROUP BY dt.nganh
+                ORDER BY dt.nganh ASC
+                """
+            ).fetchall()
 
-        theo_moc = conn.execute(
-            """
-            SELECT m.ma_moc, m.ten_moc, m.han_nop, m.thu_tu,
-                   COUNT(nb.id) AS tong_sv,
-                   SUM(CASE WHEN nb.trang_thai = 'da_nop' THEN 1 ELSE 0 END) AS da_nop,
-                   SUM(CASE WHEN nb.trang_thai = 'nop_tre' THEN 1 ELSE 0 END) AS nop_tre,
-                   SUM(CASE WHEN nb.trang_thai = 'chua_nop' THEN 1 ELSE 0 END) AS chua_nop,
-                   CASE WHEN COUNT(nb.id) > 0
-                        THEN ROUND(SUM(CASE WHEN nb.trang_thai = 'da_nop' THEN 1 ELSE 0 END) * 100.0 / COUNT(nb.id), 1)
-                        ELSE 0.0 END AS ty_le_da_nop_pct
-            FROM moc_tien_do m
-            LEFT JOIN nop_bai nb ON nb.ma_moc = m.ma_moc
-            GROUP BY m.ma_moc
-            ORDER BY m.thu_tu ASC
-            """
-        ).fetchall()
+            theo_moc = conn.execute(
+                """
+                SELECT m.ma_moc, m.ten_moc, m.han_nop, m.thu_tu,
+                       COUNT(nb.id) AS tong_sv,
+                       SUM(CASE WHEN nb.trang_thai = 'da_nop' THEN 1 ELSE 0 END) AS da_nop,
+                       SUM(CASE WHEN nb.trang_thai = 'nop_tre' THEN 1 ELSE 0 END) AS nop_tre,
+                       SUM(CASE WHEN nb.trang_thai = 'chua_nop' THEN 1 ELSE 0 END) AS chua_nop,
+                       CASE WHEN COUNT(nb.id) > 0
+                            THEN ROUND(SUM(CASE WHEN nb.trang_thai = 'da_nop' THEN 1 ELSE 0 END) * 100.0 / COUNT(nb.id), 1)
+                            ELSE 0.0 END AS ty_le_da_nop_pct
+                FROM moc_tien_do m
+                LEFT JOIN nop_bai nb ON nb.ma_moc = m.ma_moc
+                GROUP BY m.ma_moc
+                ORDER BY m.thu_tu ASC
+                """
+            ).fetchall()
 
     tong_luot = nop_stats["tong_luot"] or 0
     da_nop = nop_stats["da_nop"] or 0

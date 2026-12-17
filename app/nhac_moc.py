@@ -34,6 +34,7 @@ def chay_nhac_moc(
     ngay_dt = _parse_date(ngay_chuan)
 
     with db.ket_noi(db_path) as conn:
+        dot_ht = db.lay_dot_hien_tai(conn=conn)
         rows = conn.execute(
             """
             SELECT dt.ma_sv, dt.ho_ten_sv, dt.ma_de_tai, dt.ma_gv,
@@ -48,7 +49,7 @@ def chay_nhac_moc(
               AND COALESCE(nb.trang_thai, 'chua_nop') IN ('chua_nop', 'nop_tre')
             ORDER BY m.thu_tu ASC, dt.ma_sv ASC
             """,
-            (config.DOT_HIEN_TAI,),
+            (dot_ht,),
         ).fetchall()
 
         so_gui_moi = 0

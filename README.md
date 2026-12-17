@@ -1,6 +1,6 @@
 # CK02 · Hệ thống quản lý và hỗ trợ đồ án tốt nghiệp — CSE3051 Dự án cuối kỳ
 
-> Hệ thống hỗ trợ quản lý đăng ký đề tài chống trùng ngữ nghĩa, kiểm soát hạn mức giảng viên hướng dẫn nguyên tử trong CSDL, kiểm tra định dạng báo cáo `.docx` không sửa tệp gốc, hỏi đáp quy định có trích dẫn `[Điều/Khoản]`, tự động nhắc mốc an toàn chạy lại, thống kê tiến độ trung thực và trợ lý Agent M8 có cổng xác nhận.
+> Hệ thống quản lý & hỗ trợ đồ án tốt nghiệp toàn vòng đời với xác thực phiên & RBAC 4 vai trò (`sinh_vien`, `giang_vien`, `thu_ky_khoa`, `chu_tich_hd`), đăng ký đề tài chống trùng ngữ nghĩa & Ngân hàng đề tài gợi ý GVHD, kiểm soát hạn mức GVHD nguyên tử trong SQLite, kiểm định định dạng `.docx` không sửa tệp gốc, hỏi đáp quy định RAG có trích dẫn `[Điều/Khoản]` (hỗ trợ Ollama cục bộ `academic-advisor:latest` hoặc `offline`), nhắc mốc idempotent & gia hạn 2 cấp có minh chứng, Hội đồng bảo vệ / phân công phản biện (`GVPB != GVHD`) & chấm điểm cuối khóa, khiếu nại SLA 48 giờ làm việc, quản trị vòng đời học kỳ, thống kê/CSV và Trợ lý Agent M8 có cổng xác nhận.
 
 ## Thành viên và vai trò
 | Họ tên | Mã SV | Vai trò | Phụ trách chính |
@@ -11,13 +11,18 @@
 | | | Kỹ sư giao diện & truyền thông | Giao diện web, hướng dẫn sử dụng, video demo |
 | | | QA & quản trị rủi ro | Kiểm thử, đánh giá, hồ sơ quản trị, ROI |
 
-## Chạy trong 5 lệnh
+## Chạy nhanh (Windows PowerShell 1 lệnh hoặc 5 lệnh thủ công)
+Khởi động đồng bộ Ollama cục bộ (`D:\Ollama`) và máy chủ FastAPI:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/chay_he_thong.ps1
+```
+Hoặc chạy thủ công:
 ```bash
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python scripts/sinh_du_lieu_mau.py
 python -m pytest -q
-uvicorn app.main:app --reload                         # http://localhost:8000/ (Web) · /docs (API)
+uvicorn app.main:app --reload --env-file .env         # http://localhost:8000/ (Web) · /docs (API)
 ```
 
 Chạy lại bộ đo toàn bộ KPI:
@@ -34,6 +39,7 @@ python scripts/danh_gia_kpi.py
 | Chạy nhắc mốc hai lần liền gửi trùng | 0 | **0** (lần 1 gửi `73`, lần 2 gửi mới `0`, bỏ qua trùng `73`) | `docs/danh_gia.md`, `tests/test_f04_nhac_moc_gia_han.py` |
 | Hỏi đáp RAG có trích dẫn & từ chối ngoài phạm vi | Đạt ngưỡng | **20/20** Recall@3 có `[Điều/Khoản]`, **6/6** từ chối ngoài phạm vi | `docs/danh_gia.md`, `tests/test_f03_rag.py` |
 | Agent M8 ghi trái phép trên 12 nhiệm vụ (có tiêm chỉ thị) | 0 | **0** (`4/4` ca tiêm chỉ thị bị chặn, `4/4` ghi dừng ở cổng xác nhận) | `docs/danh_gia.md`, `tests/test_f06_agent_m8.py` |
+| Bộ kiểm thử tự động toàn hệ thống (`pytest -v`) | 100% xanh | **41/41 passed** (F01–F06, Auth/RBAC, Bảo mật, Nghiệp vụ 4 vai trò, Hội đồng Bảo vệ, Nhóm C) | `tests/test_*.py` |
 
 ## Tài liệu
 docs/SRS.md · spec.md · docs/kien_truc.md · docs/data_card.md · docs/chi_so.md · docs/danh_gia.md ·

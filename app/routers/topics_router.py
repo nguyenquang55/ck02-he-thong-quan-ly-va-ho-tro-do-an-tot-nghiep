@@ -32,6 +32,7 @@ def danh_sach_giang_vien(
 def danh_sach_de_tai(
     nganh: str | None = None,
     trang_thai: str | None = None,
+    dot: str | None = None,
     q: str | None = None,
     page: int = 1,
     page_size: int | None = None,
@@ -47,6 +48,9 @@ def danh_sach_de_tai(
     if trang_thai:
         dieu_kien.append("trang_thai = ?")
         tham_so.append(trang_thai)
+    if dot:
+        dieu_kien.append("dot = ?")
+        tham_so.append(dot.strip().upper())
     if q and q.strip():
         like = f"%{q.strip()}%"
         dieu_kien.append("(ma_de_tai LIKE ? OR ten_de_tai LIKE ? OR ma_sv LIKE ? OR ma_gv LIKE ?)")

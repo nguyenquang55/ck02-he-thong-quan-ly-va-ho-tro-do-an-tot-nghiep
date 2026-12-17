@@ -13,12 +13,15 @@ from fastapi.staticfiles import StaticFiles
 from . import auth, config, db
 from .routers import (
     agent_router,
+    appeals_router,
     auth_router,
     defense_router,
     docx_router,
     milestones_router,
     rag_router,
     stats_router,
+    terms_router,
+    topic_bank_router,
     topics_router,
 )
 
@@ -63,10 +66,13 @@ def _xu_ly_loi_nghiep_vu(_request: Request, exc: db.LoiNghiepVu):
 for _r in (
     auth_router.router,
     topics_router.router,
+    topic_bank_router.router,
     docx_router.router,
     rag_router.router,
     milestones_router.router,
     defense_router.router,
+    terms_router.router,
+    appeals_router.router,
     stats_router.router,
     agent_router.router,
 ):

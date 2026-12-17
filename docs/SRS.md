@@ -11,10 +11,10 @@
 ## 2. Người dùng và bên liên quan
 | Vai trò | Nhu cầu | Quyền trong hệ thống |
 |---|---|---|
-| Sinh viên năm cuối | Đăng ký đề tài, kiểm tra trùng đề tài, tra cứu quy định, kiểm tra định dạng báo cáo `.docx`, xin gia hạn | Đăng nhập bằng tài khoản SV; xem đề tài/GVHD (ẩn danh SV khác), đăng ký đề tài cho chính mình, kiểm định dạng `.docx`, hỏi RAG, gửi yêu cầu gia hạn cho chính mình |
-| Giảng viên hướng dẫn | Theo dõi sinh viên được phân công, nhận/duyệt đề tài theo hạn mức | Đăng nhập tài khoản GV; xem danh sách đề tài và đơn gia hạn của SV phụ trách, duyệt/từ chối đề tài `cho_duyet` thuộc phụ trách |
-| Thư ký khoa | Quản lý đợt đồ án, duyệt ngoại lệ gia hạn, theo dõi tiến độ toàn khoa, chạy nhắc mốc | Toàn quyền vận hành: xem toàn bộ dữ liệu, duyệt ngoại lệ trùng đề tài, duyệt đề tài/gia hạn, chạy nhắc mốc, xác nhận cổng Agent M8, xem nhật ký |
-| Chủ tịch hội đồng | Xem tổng quan tiến độ, phân công và số liệu theo ngành/giảng viên | Chỉ đọc giám sát: xem thống kê tổng quan, biểu đồ, danh sách đề tài, lịch sử nhắc mốc và nhật ký kiểm toán |
+| Sinh viên năm cuối | Đăng ký đề tài (hoặc chọn từ Ngân hàng gợi ý), nộp `.docx` theo mốc M1–M5, kiểm tra Điều 8, xin gia hạn có minh chứng, gửi khiếu nại SLA 48h, xem kết quả bảo vệ | Đăng nhập tài khoản SV; kiểm tra Điều 1 (`>= 85%` tín chỉ, không kỷ luật); xem đề tài (ẩn danh SV khác), chọn đề tài gợi ý hoặc tự đăng ký, tự hủy trước M2, kiểm định & nộp `.docx`, tự xác nhận đề xuất Agent cá nhân, gửi khiếu nại và xem điểm bảo vệ của chính mình |
+| Giảng viên hướng dẫn | Quản lý đề tài gợi ý, nhận hướng dẫn, chấm mốc M1–M5, góp ý gia hạn 2 cấp, chấm điểm GVHD/GVPB | Đăng nhập tài khoản GV; đăng/đóng đề tài gợi ý, xác nhận nhận/từ chối hướng dẫn, duyệt đề tài trùng, đánh giá Đạt/Yêu cầu sửa mốc `M1–M5`, gửi ý kiến đồng thuận gia hạn, tra cứu AI đọc, gửi khiếu nại và chấm điểm thành phần GVHD/GVPB |
+| Thư ký khoa | Điều phối toàn khoa, quản trị học kỳ & mốc M1–M5, duyệt gia hạn/ngoại lệ, xử lý khiếu nại SLA 48h, quản trị tài khoản | Toàn quyền điều phối: duyệt đề tài/ngoại lệ, chạy nhắc mốc, duyệt gia hạn, tạo/đóng học kỳ lưu trữ & sửa ngày 5 mốc, xử lý khiếu nại SLA 48h, hỗ trợ lập hội đồng, xác nhận cổng Agent M8, xuất CSV, khóa/mở tài khoản và xem nhật ký |
+| Chủ tịch hội đồng | Giám sát toàn khoa, duyệt gia hạn (Điều 5), xử lý khiếu nại, lập Hội đồng bảo vệ, phân công Phản biện & chốt điểm cuối khóa (Điều 8) | Xem thống kê, biểu đồ, danh sách đề tài, nhật ký kiểm toán & xuất CSV; duyệt gia hạn (Điều 5 Khoản 3); xử lý khiếu nại SLA 48h; lập Tiểu ban Hội đồng, phân công Phản biện (`GVPB != GVHD`) và chốt bảng điểm bảo vệ bất biến (Điều 8) |
 
 ## 3. Yêu cầu chức năng
 | Mã | Mô tả | Ưu tiên (Phải/Nên/Có thể) | Tiêu chí nghiệm thu | Buổi kiến thức |
@@ -24,7 +24,7 @@
 | F03 | Hỏi đáp quy định đồ án bằng RAG có trích dẫn `[Điều/khoản]` và câu từ chối cố định ngoài phạm vi | Phải | Recall@k trên ≥ 20 câu hỏi vàng đạt ngưỡng; câu ngoài phạm vi bị từ chối đúng | 1, 6 |
 | F04 | Tự động nhắc mốc, phát hiện nộp trễ, đưa ca xin gia hạn vào hàng đợi duyệt | Phải | Chạy nhắc mốc 2 lần liền gửi trùng = 0; ngoại lệ vào đúng hàng đợi duyệt | 9 |
 | F05 | Thống kê tiến độ theo giảng viên, ngành; biểu đồ trung thực (trục từ 0, có `n`, có định nghĩa) | Phải | SQL kiểm khớp đáp án tính tay trên tập nhỏ; hợp đồng chỉ số đầy đủ | 8 |
-| F06 | Thành phần mở rộng M7–M10 (chọn Agent M8 có cổng xác nhận và/hoặc Truyền thông M10) | Phải (đủ ≥ 3 thành phần M7–M10) | Nếu chọn M8: bộ ≥ 10 nhiệm vụ có ca tiêm chỉ thị, ghi trái phép = 0 | 7 hoặc 10, 11 |
+| F06 | Thành phần mở rộng M7–M10 (Agent M8 có cổng xác nhận, Hội đồng Bảo vệ Điều 8, Ngân hàng Đề tài gợi ý, Khiếu nại SLA 48h & Quản trị Học kỳ) | Phải (đủ ≥ 3 thành phần M7–M10) | Agent M8 ghi trái phép = 0 & chặn AI chấm điểm; GVPB ≠ GVHD cưỡng chế DB; đóng học kỳ giải phóng slot GVHD; SLA 48h loại cuối tuần | 7, 10, 11 |
 
 ## 4. Yêu cầu phi chức năng
 | Mã | Loại (an toàn, hiệu năng, riêng tư, khả dụng) | Yêu cầu đo được |

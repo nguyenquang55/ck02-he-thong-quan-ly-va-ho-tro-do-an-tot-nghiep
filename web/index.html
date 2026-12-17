@@ -201,6 +201,11 @@
               <span class="ck-nav-item__icon" data-icon="gavel"></span>
               <span class="ck-nav-item__label">Hội đồng &amp; Bảo vệ</span>
             </button>
+            <button class="ck-nav-item" data-tab="van-hanh" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">
+              <span class="ck-nav-item__icon" data-icon="layers"></span>
+              <span class="ck-nav-item__label">Học kỳ &amp; Khiếu nại</span>
+              <span id="nav-count-vh" class="ck-nav-count hidden">0</span>
+            </button>
           </div>
 
           <div class="ck-sider-group">
@@ -245,6 +250,9 @@
                 <p class="ck-page-sub">Thống kê trung thực từ CSDL (trục số luôn bắt đầu từ 0, ghi rõ cỡ mẫu n) phục vụ điều phối &amp; giám sát toàn khoa.</p>
               </div>
               <div class="ck-btn-row">
+                <select id="filter-dot-tk" class="ck-inline-input" aria-label="Lọc theo đợt">
+                  <option value="">Tất cả đợt</option>
+                </select>
                 <div class="ck-btn-row" data-roles="thu_ky_khoa,chu_tich_hd">
                   <select id="csv-type-select" class="ck-inline-input" aria-label="Loại báo cáo CSV">
                     <option value="giang_vien">CSV: GVHD</option>
@@ -380,6 +388,9 @@
                 <h2 class="ck-card__title">Danh sách đề tài gần đây</h2>
                 <div class="ck-btn-row">
                   <input id="filter-q-dt" type="text" class="ck-inline-input" placeholder="Tìm mã ĐT, tên, SV, GV..." />
+                  <select id="filter-dot-dt" class="ck-inline-input">
+                    <option value="">Tất cả đợt</option>
+                  </select>
                   <select id="filter-tt-dt" class="ck-inline-input">
                     <option value="">Mọi trạng thái</option>
                     <option value="cho_duyet">Chờ duyệt</option>
@@ -404,6 +415,46 @@
                 </table>
               </div>
               <div id="dt-pager" class="ck-pager"></div>
+            </div>
+
+            <div id="card-topic-bank" class="ck-card">
+              <div class="ck-card__head">
+                <div>
+                  <h2 class="ck-card__title">Ngân hàng Đề tài gợi ý của Giảng viên</h2>
+                  <p class="ck-hint" style="margin:2px 0 0">Sinh viên bấm "Chọn đăng ký" sẽ đi qua đầy đủ kiểm tra Điều 1 (≥85% TC), chống trùng ngữ nghĩa và khóa nguyên tử hạn mức GVHD.</p>
+                </div>
+                <div class="ck-btn-row">
+                  <select id="filter-tb-nganh" class="ck-inline-input">
+                    <option value="">Tất cả ngành</option>
+                    <option value="CNTT">CNTT</option>
+                    <option value="KHMT">KHMT</option>
+                    <option value="HTTT">HTTT</option>
+                    <option value="KTPM">KTPM</option>
+                    <option value="ATTT">ATTT</option>
+                  </select>
+                </div>
+              </div>
+              <form id="form-tao-goi-y" class="ck-form" data-roles="giang_vien,thu_ky_khoa" style="margin-bottom:14px">
+                <div class="ck-grid-tight">
+                  <label>Tên đề tài gợi ý <input id="gy-ten" type="text" required placeholder="VD: Xây dựng hệ thống giám sát IoT năng lượng sạch" /></label>
+                  <label>Ngành
+                    <select id="gy-nganh"><option value="CNTT">CNTT</option><option value="KHMT">KHMT</option><option value="HTTT">HTTT</option><option value="KTPM">KTPM</option><option value="ATTT">ATTT</option></select>
+                  </label>
+                </div>
+                <label>Tóm tắt nội dung <textarea id="gy-tom-tat" rows="2" required placeholder="Mô tả bài toán, phạm vi và kết quả dự kiến..."></textarea></label>
+                <div class="ck-grid-tight">
+                  <label>Yêu cầu kỹ năng <input id="gy-ky-nang" type="text" placeholder="VD: Python, SQL, Docker" /></label>
+                  <label>Số suất tối đa (1–5) <input id="gy-suat" type="number" min="1" max="5" value="2" required /></label>
+                  <label data-roles="thu_ky_khoa">GVHD (Thư ký đăng hộ) <input id="gy-gv" type="text" placeholder="VD: GV05" /></label>
+                </div>
+                <button id="btn-tao-goi-y" type="submit" class="ck-btn ck-btn--primary ck-btn--sm">Đăng đề tài gợi ý</button>
+              </form>
+              <div class="ck-table-wrap ck-scroll-md">
+                <table id="tbl-topic-bank" class="ck-table">
+                  <thead><tr><th>Mã</th><th>Tên đề tài gợi ý &amp; Kỹ năng</th><th>Ngành</th><th>GVHD (Slot)</th><th>Suất</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
             </div>
           </section>
 
@@ -646,6 +697,108 @@
                 <span class="ck-tag ck-tag--info">Chốt điểm là bất biến &amp; ghi nhật ký kiểm toán</span>
               </div>
               <div id="hd-list-container"></div>
+            </div>
+          </section>
+
+          <!-- TAB 8: TERM LIFECYCLE & APPEALS SLA 48H (Nhóm C) -->
+          <section id="tab-van-hanh" class="ck-panel-view">
+            <div class="ck-page-header">
+              <div>
+                <div class="ck-page-title-row">
+                  <h1 class="ck-page-title">Khiếu nại (SLA 48h) &amp; Quản trị Học kỳ</h1>
+                  <span class="ck-rule-tag">Điều 10 Khoản 2 · Điều 3 Khoản 3</span>
+                </div>
+                <p class="ck-page-sub">Tiếp nhận và giải quyết khiếu nại theo cam kết 48 giờ làm việc (bỏ Thứ 7/Chủ nhật); quản trị vòng đời đợt đồ án, cấu hình 5 mốc M1–M5 và đóng học kỳ lưu trữ.</p>
+              </div>
+            </div>
+
+            <div id="kn-inbox-card" class="ck-card hidden" data-roles="thu_ky_khoa,chu_tich_hd">
+              <div class="ck-card__head">
+                <h2 class="ck-card__title">Hộp thư Xử lý Khiếu nại (Master-Detail · SLA 48h làm việc)</h2>
+                <span class="ck-tag ck-tag--warn">Ưu tiên hiển thị ca sắp/quá hạn SLA</span>
+              </div>
+              <div class="ck-inbox">
+                <div id="kn-inbox-list" class="ck-inbox__list"></div>
+                <div id="kn-inbox-detail" class="ck-inbox__detail"></div>
+              </div>
+            </div>
+
+            <div class="ck-grid-2">
+              <div class="ck-card" data-roles="sinh_vien,giang_vien">
+                <div class="ck-card__head"><h2 class="ck-card__title">Gửi Khiếu nại / Giải trình chính thức</h2></div>
+                <form id="form-khieu-nai" class="ck-form">
+                  <div class="ck-grid-tight">
+                    <label>Phân loại
+                      <select id="kn-loai">
+                        <option value="trung_de_tai">Cảnh báo / Chặn trùng đề tài</option>
+                        <option value="gia_han">Đơn xin gia hạn</option>
+                        <option value="danh_gia_moc">Đánh giá mốc tiến độ</option>
+                        <option value="hoi_dong">Phân công / Hội đồng bảo vệ</option>
+                        <option value="khac">Nội dung học vụ khác</option>
+                      </select>
+                    </label>
+                    <label>Mã đối tượng (tùy chọn) <input id="kn-doi-tuong" type="text" placeholder="VD: DT0102, GH-3, M4" /></label>
+                  </div>
+                  <label>Tiêu đề khiếu nại <input id="kn-tieu-de" type="text" required placeholder="VD: Giải trình khác biệt phạm vi đề tài bị cảnh báo trùng" /></label>
+                  <label>Nội dung chi tiết <textarea id="kn-noi-dung" rows="3" required placeholder="Nêu rõ căn cứ, ngữ cảnh và đề xuất xem xét..."></textarea></label>
+                  <button id="btn-gui-kn" type="submit" class="ck-btn ck-btn--primary">Gửi khiếu nại (SLA 48h làm việc)</button>
+                </form>
+              </div>
+
+              <div class="ck-card">
+                <div class="ck-card__head">
+                  <h2 class="ck-card__title">Danh sách Khiếu nại &amp; Tiến độ SLA 48h</h2>
+                  <button id="btn-reload-kn" type="button" class="ck-btn ck-btn--sm">Làm mới</button>
+                </div>
+                <div class="ck-table-wrap ck-scroll-md">
+                  <table id="tbl-khieu-nai" class="ck-table">
+                    <thead><tr><th>Mã</th><th>Người gửi</th><th>Tiêu đề &amp; Đối tượng</th><th>SLA 48h</th><th>Trạng thái</th><th>Phản hồi</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div id="card-term-mgmt" class="ck-card" data-roles="thu_ky_khoa,chu_tich_hd">
+              <div class="ck-card__head">
+                <div>
+                  <h2 class="ck-card__title">Quản trị Vòng đời Học kỳ (Đợt Đồ án &amp; 5 Mốc M1–M5)</h2>
+                  <p class="ck-hint" style="margin:2px 0 0">Đóng học kỳ sẽ chuyển đề tài đã duyệt sang <code>luu_tru</code> (giữ lại để chống trùng 3 kỳ) và giải phóng hạn mức GVHD về đúng thực tế hoạt động.</p>
+                </div>
+                <span id="term-active-badge" class="ck-tag ck-tag--ok">Đợt hiện tại: ...</span>
+              </div>
+
+              <div class="ck-grid-2">
+                <div>
+                  <form id="form-tao-dot" class="ck-form" data-roles="thu_ky_khoa" style="margin-bottom:14px">
+                    <div class="ck-grid-tight">
+                      <label>Mã đợt mới <input id="dot-ma" type="text" required placeholder="VD: 2026-HK3" /></label>
+                      <label>Tên học kỳ <input id="dot-ten" type="text" required placeholder="VD: Đợt ĐATN Học kỳ 3 - 2026" /></label>
+                    </div>
+                    <div class="ck-grid-tight">
+                      <label>Ngày bắt đầu <input id="dot-start" type="date" value="2026-09-01" required /></label>
+                      <label>Ngày kết thúc <input id="dot-end" type="date" value="2026-12-25" required /></label>
+                    </div>
+                    <button id="btn-tao-dot" type="submit" class="ck-btn ck-btn--primary ck-btn--sm">Tạo đợt mới &amp; Đặt làm hiện tại</button>
+                  </form>
+                  <div class="ck-table-wrap ck-scroll-sm">
+                    <table id="tbl-dot-do-an" class="ck-table">
+                      <thead><tr><th>Mã đợt</th><th>Thời gian</th><th>Hoạt động / Lưu trữ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 style="margin:0 0 8px;font-size:14px">Cấu hình ngày hạn 5 Mốc tiến độ (M1 &lt; M2 &lt; M3 &lt; M4 &lt; M5)</h3>
+                  <div class="ck-table-wrap ck-scroll-md">
+                    <table id="tbl-cau-hinh-moc" class="ck-table">
+                      <thead><tr><th>Mốc</th><th>Tên mốc</th><th>Hạn nộp</th><th>Lưu</th></tr></thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
             </div>
           </section>
 

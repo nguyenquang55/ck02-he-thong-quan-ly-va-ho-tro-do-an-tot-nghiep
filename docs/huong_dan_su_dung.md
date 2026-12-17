@@ -55,3 +55,8 @@ Khởi chạy đồng bộ Ollama và máy chủ web bằng 1 lệnh PowerShell:
 - **Chủ tịch Hội đồng:** Tạo tiểu ban Hội đồng theo ngành/ngày/phòng → xem danh sách ứng viên đạt đủ Điều 8 (`M1–M4` + `.docx` đạt chuẩn + không bị GVHD yêu cầu sửa) → phân công vào Hội đồng kèm Giảng viên Phản biện (`GVPB != GVHD`) → nhập điểm Hội đồng và bấm **Chốt điểm** (tự tính `20% GVHD + 30% GVPB + 50% Hội đồng`, khóa bất biến và đồng bộ mốc `M5`) → **Xuất CSV Hội đồng**.
 - **Giảng viên:** Nhập điểm thành phần GVHD (với SV mình hướng dẫn) hoặc điểm Phản biện (với SV mình được phân công phản biện).
 - **Sinh viên:** Xem lịch hội đồng, giảng viên phản biện và bảng điểm tổng kết chính thức của chính mình.
+
+## 8. Ngân hàng Đề tài gợi ý, Khiếu nại (SLA 48h) & Quản trị Học kỳ
+- **Ngân hàng Đề tài gợi ý (trong Tab Đề tài):** Giảng viên đăng đề tài gợi ý kèm yêu cầu kỹ năng và số suất (`1–5`). Sinh viên bấm **Chọn đăng ký** để hệ thống chạy kiểm tra Điều 1, chống trùng ngữ nghĩa và khóa nguyên tử đồng thời suất đề tài lẫn hạn mức GVHD (tự đánh dấu `GV đã nhận`).
+- **Khiếu nại SLA 48 giờ làm việc (Tab Học kỳ & Khiếu nại):** Sinh viên/Giảng viên gửi khiếu nại chính thức; hệ thống tự tính hạn phản hồi +48 giờ làm việc (bỏ Thứ 7 & Chủ nhật) và đẩy cảnh báo lên Notification Drawer cho Thư ký khoa & Chủ tịch Hội đồng xử lý.
+- **Quản trị Vòng đời Học kỳ (Thư ký khoa):** Tạo đợt mới, đặt đợt hiện tại, chỉnh ngày hạn 5 mốc `M1–M5` (bảo toàn thứ tự `M1 < ... < M5`), lọc Dashboard/Đề tài theo đợt và bấm **Đóng học kỳ** để chuyển đề tài hoàn thành sang `luu_tru` và giải phóng hạn mức GVHD cho học kỳ kế tiếp.

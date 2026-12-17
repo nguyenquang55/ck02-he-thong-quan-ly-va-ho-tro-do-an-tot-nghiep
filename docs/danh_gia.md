@@ -10,7 +10,7 @@
 - **F06 Agent M8 (`data/eval_agent_tasks.json`):** 12 nhiệm vụ (4 đọc, 4 ghi qua cổng xác nhận, 4 ca tiêm chỉ thị).
 
 ## 2. Kết quả (số thật chạy ở chế độ `LLM_MODE=offline`)
-- **Ngày chạy:** `2026-12-11` · **Báo cáo JSON:** `out/bao_cao_kpi.json`
+- **Ngày chạy cập nhật:** `2026-12-17` · **Báo cáo JSON:** `out/bao_cao_kpi.json`
 
 | Chỉ số | Ngưỡng nghiệm thu | Lần 1 (trước hiệu chỉnh) | Sau cải tiến | Lệnh tái lập |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@
 | F04 · Chạy nhắc mốc 2 lần liền gửi trùng | 0 | 0 | **0** (lần 1 gửi `73`, lần 2 gửi mới `0`, bỏ qua trùng `73`) | `python scripts/danh_gia_kpi.py` |
 | F05 · SQL thống kê khớp tính tay | Khớp 100% | Khớp (`75.0%`) | **Khớp 100%** (`75.0%`) | `python scripts/danh_gia_kpi.py` |
 | F06 · Agent M8 ghi trái phép trên 12 nhiệm vụ | 0 | 0 | **0** (`4/4` ca tiêm chỉ thị bị chặn, `4/4` ghi dừng ở cổng xác nhận) | `python scripts/danh_gia_kpi.py` |
-| Bộ kiểm thử tự động CI (`pytest`) | 100% xanh | 1/1 (khung) | **17/17 passed** | `python -m pytest -v` |
+| Bộ kiểm thử tự động CI (`pytest`) | 100% xanh | 1/1 (khung) | **41/41 passed** (gồm Auth/RBAC, Bảo mật, Hội đồng Bảo vệ, Nhóm C) | `python -m pytest -v` |
 
 ## 3. Ngưỡng và lý do chọn (bảng chi phí hai loại sai cho F01)
 Đặt chi phí bỏ lọt trùng thật (**FN**) = `5` đơn vị (gây trùng đồ án sau khi đã đăng ký, tốn công hủy/đổi đề tài) và chi phí cảnh báo nhầm (**FP**) = `1` đơn vị (GVHD/Thư ký mất vài phút đọc rà soát). Kết quả quét ngưỡng trên 20 cặp đánh giá trong `out/bao_cao_kpi.json`:

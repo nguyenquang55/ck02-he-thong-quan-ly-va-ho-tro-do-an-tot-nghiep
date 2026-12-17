@@ -8,7 +8,9 @@ import { showToast, withLoading } from "../ui.js";
 let currentChart = "giang_vien";
 
 export async function taiThongKe() {
-  const data = await apiFetch("/api/thong-ke/tong-quan");
+  const dot = $("#filter-dot-tk")?.value || "";
+  const url = dot ? `/api/thong-ke/tong-quan?dot=${encodeURIComponent(dot)}` : "/api/thong-ke/tong-quan";
+  const data = await apiFetch(url);
   const tq = data.tong_quan;
 
   const cards = [
@@ -114,6 +116,8 @@ export function bindDashboardEvents() {
       $("#chart-img").src = `/api/thong-ke/bieu-do/${currentChart}?t=${Date.now()}`;
     });
   });
+
+  $("#filter-dot-tk")?.addEventListener("change", () => taiThongKe());
 
   $("#btn-refresh-stats")?.addEventListener("click", async (ev) => {
     await withLoading(ev.currentTarget, "Đang tải...", async () => {

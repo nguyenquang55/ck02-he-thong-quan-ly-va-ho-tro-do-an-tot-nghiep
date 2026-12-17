@@ -189,10 +189,12 @@ function renderTopicInbox(onChanged) {
 
 export async function taiDeTai(onChanged) {
   const nganh = $("#filter-nganh-dt")?.value || "";
+  const dot = $("#filter-dot-dt")?.value || "";
   const tt = $("#filter-tt-dt")?.value || "";
   const qVal = $("#filter-q-dt")?.value.trim() || "";
   const params = new URLSearchParams({ page: String(dtPage), page_size: String(DT_PAGE_SIZE) });
   if (nganh) params.set("nganh", nganh);
+  if (dot) params.set("dot", dot);
   if (tt) params.set("trang_thai", tt);
   if (qVal) params.set("q", qVal);
 
@@ -263,6 +265,7 @@ export function bindTopicEvents(onChanged) {
   $("#btn-reload-gv")?.addEventListener("click", taiGiangVien);
   const resetAndReload = () => { dtPage = 1; taiDeTai(onChanged); };
   $("#filter-nganh-dt")?.addEventListener("change", resetAndReload);
+  $("#filter-dot-dt")?.addEventListener("change", resetAndReload);
   $("#filter-tt-dt")?.addEventListener("change", resetAndReload);
   let tId = null;
   $("#filter-q-dt")?.addEventListener("input", () => {

@@ -14,6 +14,7 @@ import {
   taiNhacMocVaGiaHan,
   taiNhatKy,
 } from "./js/views/extensionsAgent.js";
+import { bindOperationEvents, taiVanHanhVaNganHang } from "./js/views/operations.js";
 import { bindOverlayEvents } from "./js/views/overlays.js";
 import { bindTopicEvents, taiDeTai, taiGiangVien } from "./js/views/topics.js";
 
@@ -85,6 +86,7 @@ async function taiDuLieuSauDangNhap() {
     taiDeTai(taiDuLieuSauDangNhap),
     taiNhacMocVaGiaHan(taiDuLieuSauDangNhap),
     taiHoiDong(taiDuLieuSauDangNhap),
+    taiVanHanhVaNganHang(taiDuLieuSauDangNhap),
   ];
   if (r !== "sinh_vien") jobs.push(taiThongKe());
   if (r !== "chu_tich_hd") jobs.push(taiBaoCaoMau());
@@ -151,6 +153,7 @@ bindTopicEvents(taiDuLieuSauDangNhap);
 bindDocxRagEvents(taiDuLieuSauDangNhap);
 bindExtensionAgentEvents(taiDuLieuSauDangNhap);
 bindDefenseEvents(taiDuLieuSauDangNhap);
+bindOperationEvents(taiDuLieuSauDangNhap);
 bindOverlayEvents();
 
 (async () => {

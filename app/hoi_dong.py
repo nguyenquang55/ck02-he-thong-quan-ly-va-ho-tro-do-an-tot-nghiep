@@ -64,6 +64,7 @@ def tao_hoi_dong(
                     so_tiep += 1
                     ma_hd = f"HD{so_tiep:02d}"
 
+                dot_ht = db.lay_dot_hien_tai(conn=conn)
                 conn.execute(
                     "INSERT INTO hoi_dong "
                     "(ma_hd, ten_hoi_dong, nganh, ngay_bao_ve, phong, chu_tich, thu_ky_hd, uy_vien_json, trang_thai, dot, ngay_tao) "
@@ -77,7 +78,7 @@ def tao_hoi_dong(
                         chu_tich_thuc,
                         thu_ky_hd.strip(),
                         json.dumps(uy_vien_sach, ensure_ascii=False),
-                        config.DOT_HIEN_TAI,
+                        dot_ht,
                         ngay_tao,
                     ),
                 )
@@ -110,19 +111,20 @@ def tao_hoi_dong(
 def lay_ung_vien_bao_ve(nganh: str | None = None, db_path: str | None = None) -> list[dict]:
     """Liệt kê sinh viên có đề tài đã duyệt trong đợt hiện tại kèm kết quả xét Điều 8 và trạng thái phân công."""
     with db.ket_noi(db_path) as conn:
+        dot_ht = db.lay_dot_hien_tai(conn=conn)
         if nganh:
             dt_rows = conn.execute(
                 "SELECT dt.ma_de_tai, dt.ten_de_tai, dt.nganh, dt.ma_sv, dt.ho_ten_sv, dt.ma_gv, gv.ho_ten AS ten_gv "
                 "FROM de_tai dt JOIN giang_vien gv ON gv.ma_gv = dt.ma_gv "
                 "WHERE dt.trang_thai = 'da_duyet' AND dt.dot = ? AND dt.nganh = ? ORDER BY dt.ma_sv ASC",
-                (config.DOT_HIEN_TAI, nganh.strip().upper()),
+                (dot_ht, nganh.strip().upper()),
             ).fetchall()
         else:
             dt_rows = conn.execute(
                 "SELECT dt.ma_de_tai, dt.ten_de_tai, dt.nganh, dt.ma_sv, dt.ho_ten_sv, dt.ma_gv, gv.ho_ten AS ten_gv "
                 "FROM de_tai dt JOIN giang_vien gv ON gv.ma_gv = dt.ma_gv "
                 "WHERE dt.trang_thai = 'da_duyet' AND dt.dot = ? ORDER BY dt.ma_sv ASC",
-                (config.DOT_HIEN_TAI,),
+                (dot_ht,),
             ).fetchall()
 
         pc_map = {

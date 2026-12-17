@@ -34,7 +34,16 @@ function renderNotifDrawer() {
     });
   }
 
-  if (role === "thu_ky_khoa") {
+  if (role === "thu_ky_khoa" || role === "chu_tich_hd") {
+    for (const k of store.khieuNai.filter((x) => ["moi_tiep_nhan", "dang_xu_ly"].includes(x.trang_thai)).slice(0, 8)) {
+      items.push({
+        tab: "van-hanh",
+        code: k.ma_khieu_nai,
+        title: `Khiếu nại (${k.qua_han_sla ? "QUÁ HẠN SLA 48h" : `còn ${Number(k.con_lai_gio || 0).toFixed(1)}h`}): ${k.tieu_de}`,
+        meta: `${k.nguoi_gui} · Hạn: ${k.han_phan_hoi.slice(0, 16).replace("T", " ")}`,
+        tag: k.qua_han_sla ? "nop_tre" : k.trang_thai,
+      });
+    }
     for (const g of store.giaHan.filter((x) => x.trang_thai === "cho_duyet").slice(0, 8)) {
       items.push({
         tab: "nhac-moc",
@@ -44,6 +53,8 @@ function renderNotifDrawer() {
         tag: g.trang_thai,
       });
     }
+  }
+  if (role === "thu_ky_khoa") {
     for (const a of store.deXuat.filter((x) => x.trang_thai === "cho_xac_nhan").slice(0, 8)) {
       items.push({
         tab: "agent",

@@ -13,27 +13,31 @@ export const ROLE_LABELS = {
 
 const ROLE_TAB_TITLES = {
   sinh_vien: {
-    "dang-ky": "Đăng ký đề tài",
+    "dang-ky": "Đăng ký & Đề tài gợi ý",
     "nhac-moc": "Tiến độ & Gia hạn",
     "hoi-dong": "Bảo vệ & Kết quả",
+    "van-hanh": "Khiếu nại (SLA 48h)",
     agent: "Trợ lý Agent của tôi",
   },
   giang_vien: {
-    "dang-ky": "Đề tài phụ trách & Nhận HD",
+    "dang-ky": "Đề tài & Ngân hàng gợi ý",
     "nhac-moc": "Chấm mốc & Ý kiến Gia hạn",
     "hoi-dong": "Chấm điểm & Phản biện",
+    "van-hanh": "Khiếu nại (SLA 48h)",
     agent: "Trợ lý AI (Tra cứu)",
   },
   chu_tich_hd: {
     "dang-ky": "Danh sách Đề tài (Chỉ đọc)",
     "nhac-moc": "Duyệt Gia hạn (Điều 5)",
     "hoi-dong": "Hội đồng & Chấm điểm",
+    "van-hanh": "Khiếu nại & Học kỳ",
     agent: "Nhật ký kiểm toán",
   },
   thu_ky_khoa: {
-    "dang-ky": "Đề tài & Chống trùng",
+    "dang-ky": "Đề tài & Ngân hàng gợi ý",
     "nhac-moc": "Nhắc mốc & Duyệt Gia hạn",
     "hoi-dong": "Hội đồng & Bảo vệ",
+    "van-hanh": "Học kỳ & Khiếu nại (48h)",
     agent: "Trợ lý AI & Nhật ký",
   },
 };
@@ -169,6 +173,11 @@ export function capNhatSoDemThongBao() {
           ).length
         : 0;
 
+  const knPending =
+    role === "thu_ky_khoa" || role === "chu_tich_hd"
+      ? store.khieuNai.filter((k) => ["moi_tiep_nhan", "dang_xu_ly"].includes(k.trang_thai)).length
+      : 0;
+
   const setCount = (id, n) => {
     const el = $(id);
     if (!el) return;
@@ -178,10 +187,11 @@ export function capNhatSoDemThongBao() {
   setCount("#nav-count-dt", dtPending);
   setCount("#nav-count-gh", ghPending);
   setCount("#nav-count-ag", agPending);
+  setCount("#nav-count-vh", knPending);
 
   const total =
     role === "sinh_vien"
       ? store.nhacMoc.length
-      : dtPending + ghPending + agPending;
+      : dtPending + ghPending + agPending + knPending;
   setCount("#notif-badge", total);
 }
