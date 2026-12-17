@@ -17,6 +17,7 @@ import {
 } from "../api.js";
 import { capNhatSoDemThongBao } from "../rbac.js";
 import { closeAllFormDrawers, openConfirmModal, showToast, withLoading } from "../ui.js";
+import { taiVeMinhChung, taiVeTaiLieuNopBai, xemMinhChungGiaHan, xemTaiLieuNopBai } from "./docViewer.js";
 
 let logPage = 1;
 const LOG_PAGE_SIZE = 20;
@@ -131,11 +132,12 @@ async function xuLyYKienGvGiaHan(id, dongThuan, onChanged) {
 export async function taiBaiNopPhuTrach(onChanged) {
   const card = $("#gv-submissions-card");
   const role = store.user?.vai_tro;
-  if (!card || (role !== "giang_vien" && role !== "thu_ky_khoa")) {
+  if (!card || !["giang_vien", "thu_ky_khoa", "chu_tich_hd"].includes(role)) {
     card?.classList.add("hidden");
     return;
   }
   card.classList.remove("hidden");
+  const canGrade = role === "giang_vien" || role === "thu_ky_khoa";
   const moc = $("#filter-moc-gv")?.value || "";
   const url = moc ? `/api/nop-bai/phu-trach?ma_moc=${encodeURIComponent(moc)}` : "/api/nop-bai/phu-trach";
   const data = await apiFetch(url);
@@ -143,27 +145,38 @@ export async function taiBaiNopPhuTrach(onChanged) {
 
   $("#tbl-nop-bai-gv tbody").innerHTML = store.nopBaiGv.length
     ? store.nopBaiGv
-        .map(
-          (n) => `
+        .map((n) => {
+          const btns = [];
+          if (n.co_tep_luu) {
+            btns.push(`<button type="button" class="ck-btn ck-btn--sm nb-view-doc" data-id="${n.id}">Xem tài liệu</button>`);
+            btns.push(`<button type="button" class="ck-btn ck-btn--sm nb-dl-doc" data-id="${n.id}" data-name="${esc(n.ten_tep)}">Tải về</button>`);
+          }
+          if (canGrade) {
+            btns.push(`<button type="button" class="ck-btn ck-btn--success ck-btn--sm nb-gv-act" data-id="${n.id}" data-dg="dat">Đạt</button>`);
+            btns.push(`<button type="button" class="ck-btn ck-btn--danger ck-btn--sm nb-gv-act" data-id="${n.id}" data-dg="yeu_cau_sua">Yêu cầu sửa</button>`);
+          }
+          const actionHtml = btns.length ? `<div class="ck-btn-row">${btns.join("")}</div>` : "-";
+          return `
           <tr>
             <td class="mono">${esc(n.ma_sv)}<div class="ck-hint" style="margin:0">${esc(n.ho_ten_sv)}</div></td>
             <td><span class="ck-mono-pill">${esc(n.ma_de_tai)}</span> ${esc(n.ten_de_tai)}</td>
             <td><span class="ck-mono-pill">${esc(n.ma_moc)}</span> ${statusTag(n.trang_thai)}</td>
             <td>${n.ten_tep ? `${esc(n.ten_tep)} (${n.dat_chuan_docx ? "Đạt" : `${n.tong_loi_docx} lỗi`})` : esc(n.ghi_chu || "-")}</td>
             <td>${statusTag(n.danh_gia_gv)}${n.nhan_xet_gv ? `<div class="ck-hint" style="margin:2px 0 0">${esc(n.nhan_xet_gv)}</div>` : ""}</td>
-            <td>
-              <div class="ck-btn-row">
-                <button class="ck-btn ck-btn--success ck-btn--sm nb-gv-act" data-id="${n.id}" data-dg="dat">Đạt</button>
-                <button class="ck-btn ck-btn--danger ck-btn--sm nb-gv-act" data-id="${n.id}" data-dg="yeu_cau_sua">Yêu cầu sửa</button>
-              </div>
-            </td>
-          </tr>`
-        )
+            <td>${actionHtml}</td>
+          </tr>`;
+        })
         .join("")
     : `<tr><td colspan="6" class="ck-empty-state">Chưa có bài nộp mốc nào trong phạm vi phụ trách.</td></tr>`;
 
   $$(".nb-gv-act").forEach((b) => {
     b.addEventListener("click", () => xuLyDanhGiaNopBai(Number(b.dataset.id), b.dataset.dg, onChanged));
+  });
+  $$(".nb-view-doc").forEach((b) => {
+    b.addEventListener("click", () => xemTaiLieuNopBai(Number(b.dataset.id), b));
+  });
+  $$(".nb-dl-doc").forEach((b) => {
+    b.addEventListener("click", () => taiVeTaiLieuNopBai(Number(b.dataset.id), b.dataset.name, b));
   });
 }
 
@@ -204,7 +217,10 @@ function renderGiaHanInbox(onChanged) {
 
   const cur = pending.find((g) => g.id === store.selectedGiaHanId) || pending[0];
   const mcHtml = cur.tep_minh_chung
-    ? `<p class="ck-hint"><b>Minh chứng đính kèm:</b> ${esc(cur.tep_minh_chung)} · <code>SHA256: ${esc((cur.sha256_minh_chung || "").slice(0, 12))}...</code></p>`
+    ? `<div class="ck-hint" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+         <span><b>Minh chứng đính kèm:</b> ${esc(cur.tep_minh_chung)} · <code>SHA256: ${esc((cur.sha256_minh_chung || "").slice(0, 12))}...</code></span>
+         ${cur.co_minh_chung ? `<button type="button" class="ck-btn ck-btn--sm gh-view-mc" data-id="${cur.id}" data-name="${esc(cur.tep_minh_chung)}">Xem minh chứng</button><button type="button" class="ck-btn ck-btn--sm gh-dl-mc" data-id="${cur.id}" data-name="${esc(cur.tep_minh_chung)}">Tải về</button>` : ""}
+       </div>`
     : "";
   const gvOpHtml = `<p class="ck-hint"><b>Ý kiến GVHD:</b> ${statusTag(cur.y_kien_gv || "chua_co_y_kien")} ${cur.ghi_chu_gv ? `· "${esc(cur.ghi_chu_gv)}"` : ""}</p>`;
   detailEl.innerHTML = `
@@ -229,6 +245,12 @@ function renderGiaHanInbox(onChanged) {
   });
   $$(".gh-inbox-act").forEach((b) => {
     b.addEventListener("click", () => xuLyDuyetGiaHan(Number(b.dataset.id), b.dataset.ok === "1", onChanged));
+  });
+  $$(".gh-view-mc").forEach((b) => {
+    b.addEventListener("click", () => xemMinhChungGiaHan(Number(b.dataset.id), b.dataset.name, b));
+  });
+  $$(".gh-dl-mc").forEach((b) => {
+    b.addEventListener("click", () => taiVeMinhChung(Number(b.dataset.id), b.dataset.name, b));
   });
 }
 
@@ -255,7 +277,10 @@ export async function taiNhacMocVaGiaHan(onChanged) {
       } else if (canGvOpine) {
         actions = `<div class="ck-btn-row"><button class="ck-btn ck-btn--success ck-btn--sm gh-gv-op" data-id="${g.id}" data-ok="1">Đồng thuận</button><button class="ck-btn ck-btn--danger ck-btn--sm gh-gv-op" data-id="${g.id}" data-ok="0">Không ĐT</button></div>`;
       }
-      const mcNote = g.tep_minh_chung ? `<div class="ck-hint" style="margin:2px 0 0">Minh chứng: ${esc(g.tep_minh_chung)}</div>` : "";
+      const mcBtn = g.co_minh_chung
+        ? ` <button type="button" class="ck-btn ck-btn--sm gh-view-mc" data-id="${g.id}" data-name="${esc(g.tep_minh_chung)}">Xem minh chứng</button>`
+        : "";
+      const mcNote = g.tep_minh_chung ? `<div class="ck-hint" style="margin:2px 0 0">Minh chứng: ${esc(g.tep_minh_chung)}${mcBtn}</div>` : "";
       const gvNote = g.y_kien_gv && g.y_kien_gv !== "chua_co_y_kien" ? `<div style="margin-top:4px">${statusTag(g.y_kien_gv)}</div>` : "";
       return `<tr><td class="mono">#${g.id}</td><td class="mono">${esc(g.ma_sv)}</td><td><span class="ck-mono-pill">${esc(g.ma_moc)}</span></td><td>${g.so_ngay_xin} ngày</td><td>${esc(g.ly_do)}${mcNote}${gvNote}</td><td>${statusTag(g.trang_thai)}</td><td>${actions}</td></tr>`;
     })
@@ -266,6 +291,9 @@ export async function taiNhacMocVaGiaHan(onChanged) {
   });
   $$(".gh-gv-op").forEach((b) => {
     b.addEventListener("click", () => xuLyYKienGvGiaHan(Number(b.dataset.id), b.dataset.ok === "1", onChanged));
+  });
+  $$("#tbl-gia-han .gh-view-mc").forEach((b) => {
+    b.addEventListener("click", () => xemMinhChungGiaHan(Number(b.dataset.id), b.dataset.name, b));
   });
 
   renderGiaHanInbox(onChanged);

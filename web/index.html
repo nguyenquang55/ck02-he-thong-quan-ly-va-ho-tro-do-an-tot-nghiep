@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quản lý &amp; Hỗ trợ Đồ án Tốt nghiệp</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261219" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261220" />
 </head>
 <body>
   <!-- LOGIN CANVAS: Thesis Lifecycle Workflow Backdrop + Central Session Auth Card -->
@@ -487,16 +487,16 @@
             </div>
 
             <div class="ck-subtabs" role="tablist">
-              <button type="button" class="ck-subtab is-active" data-sub="nop-bai" data-roles="sinh_vien,giang_vien,thu_ky_khoa">Kiểm định &amp; Nộp bài .docx</button>
+              <button type="button" class="ck-subtab is-active" data-sub="nop-bai" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">Kiểm định &amp; Bài nộp .docx</button>
               <button type="button" class="ck-subtab" data-sub="gia-han">Gia hạn nộp bài (Điều 5)</button>
               <button type="button" class="ck-subtab" data-sub="nhac-moc" data-roles="sinh_vien,giang_vien,thu_ky_khoa">Nhắc mốc tự động</button>
             </div>
 
             <!-- Sub-tab 3.1: Docx Validation + Milestone Submission + GVHD Review -->
             <div class="ck-subpanel is-active" data-subpanel="nop-bai">
-              <div id="gv-submissions-card" class="ck-card hidden" data-roles="giang_vien,thu_ky_khoa">
+              <div id="gv-submissions-card" class="ck-card hidden" data-roles="giang_vien,thu_ky_khoa,chu_tich_hd">
                 <div class="ck-card__head">
-                  <h2 class="ck-card__title">Đánh giá bài nộp mốc M1–M5 của sinh viên phụ trách</h2>
+                  <h2 class="ck-card__title">Danh sách bài nộp mốc M1–M5 &amp; Xem tài liệu</h2>
                   <select id="filter-moc-gv" class="ck-inline-input">
                     <option value="">Tất cả mốc</option>
                     <option value="M1">M1</option>
@@ -1160,6 +1160,33 @@
     </div>
   </div>
 
+  <!-- Document Preview Modal (All 4 Roles: .docx Content Reader + Điều 6 + Evidence Viewer) -->
+  <div id="doc-preview-modal" class="ck-doc-modal hidden" role="dialog" aria-label="Xem tài liệu đồ án">
+    <div class="ck-doc-modal__head">
+      <div style="min-width:0">
+        <h3 id="dp-title" class="ck-dialog__title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Xem tài liệu</h3>
+        <div id="dp-badges" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"></div>
+      </div>
+      <div class="ck-btn-row" style="flex-shrink:0">
+        <button id="dp-btn-download" type="button" class="ck-btn ck-btn--primary ck-btn--sm">Tải tệp gốc</button>
+        <button id="dp-btn-close" type="button" class="ck-btn ck-btn--sm">Đóng</button>
+      </div>
+    </div>
+    <div id="dp-meta" class="ck-doc-modal__meta"></div>
+    <div id="dp-tabs" class="ck-subtabs ck-doc-modal__tabs">
+      <button type="button" class="ck-subtab is-active" data-dp-tab="doc">Nội dung tài liệu</button>
+      <button type="button" class="ck-subtab" data-dp-tab="spec">Kết quả kiểm định Điều 6</button>
+    </div>
+    <div class="ck-doc-modal__body">
+      <div id="dp-pane-doc" class="ck-doc-reader">
+        <aside id="dp-outline" class="ck-doc-outline"></aside>
+        <article id="dp-page" class="ck-doc-page"></article>
+      </div>
+      <div id="dp-pane-spec" class="hidden"></div>
+      <div id="dp-pane-media" class="ck-doc-media hidden"></div>
+    </div>
+  </div>
+
   <!-- Quick Search, Toast, Confirm, Citation & Password Modals -->
   <div id="quick-search-modal" class="ck-modal hidden" role="dialog" aria-label="Tìm kiếm nhanh">
     <div class="ck-modal__search">
@@ -1209,6 +1236,6 @@
     </form>
   </div>
 
-  <script type="module" src="/static/app.js?v=20261219"></script>
+  <script type="module" src="/static/app.js?v=20261220"></script>
 </body>
 </html>

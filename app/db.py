@@ -84,6 +84,7 @@ CREATE TABLE IF NOT EXISTS nop_bai (
     sha256_tep TEXT NOT NULL DEFAULT '',
     dat_chuan_docx INTEGER NOT NULL DEFAULT 0 CHECK (dat_chuan_docx IN (0, 1)),
     tong_loi_docx INTEGER NOT NULL DEFAULT 0,
+    duong_dan_tep TEXT NOT NULL DEFAULT '',
     han_nop_hieu_luc TEXT NOT NULL DEFAULT '',
     danh_gia_gv TEXT NOT NULL DEFAULT 'chua_danh_gia',
     nhan_xet_gv TEXT NOT NULL DEFAULT '',
@@ -118,6 +119,7 @@ CREATE TABLE IF NOT EXISTS hang_doi_gia_han (
     nguoi_y_kien_gv TEXT NOT NULL DEFAULT '',
     tep_minh_chung TEXT NOT NULL DEFAULT '',
     sha256_minh_chung TEXT NOT NULL DEFAULT '',
+    duong_dan_minh_chung TEXT NOT NULL DEFAULT '',
     ngay_xin_tham_chieu TEXT NOT NULL DEFAULT ''
 );
 
@@ -314,6 +316,7 @@ def _dam_bao_cot_mo_rong(conn: sqlite3.Connection) -> None:
             ("sha256_tep", "TEXT NOT NULL DEFAULT ''"),
             ("dat_chuan_docx", "INTEGER NOT NULL DEFAULT 0"),
             ("tong_loi_docx", "INTEGER NOT NULL DEFAULT 0"),
+            ("duong_dan_tep", "TEXT NOT NULL DEFAULT ''"),
             ("han_nop_hieu_luc", "TEXT NOT NULL DEFAULT ''"),
             ("danh_gia_gv", "TEXT NOT NULL DEFAULT 'chua_danh_gia'"),
             ("nhan_xet_gv", "TEXT NOT NULL DEFAULT ''"),
@@ -333,6 +336,7 @@ def _dam_bao_cot_mo_rong(conn: sqlite3.Connection) -> None:
             ("nguoi_y_kien_gv", "TEXT NOT NULL DEFAULT ''"),
             ("tep_minh_chung", "TEXT NOT NULL DEFAULT ''"),
             ("sha256_minh_chung", "TEXT NOT NULL DEFAULT ''"),
+            ("duong_dan_minh_chung", "TEXT NOT NULL DEFAULT ''"),
             ("ngay_xin_tham_chieu", "TEXT NOT NULL DEFAULT ''"),
         ],
     }

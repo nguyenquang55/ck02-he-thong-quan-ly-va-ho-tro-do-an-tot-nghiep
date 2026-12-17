@@ -6,6 +6,7 @@ import { ICONS } from "../icons.js";
 import { chonTab } from "../rbac.js";
 import { openFormDrawer } from "../ui.js";
 import { moNopBaiChoMoc, renderSvNopBaiStrip } from "./docxRag.js";
+import { xemTaiLieuNopBai } from "./docViewer.js";
 
 async function renderStudentHome() {
   const hero = $("#sv-home-hero");
@@ -79,9 +80,15 @@ async function renderStudentHome() {
           ? `<div class="ck-step__meta" style="margin-top:4px">${statusTag(m.danh_gia_gv)}${m.nhan_xet_gv ? ` · ${esc(m.nhan_xet_gv)}` : ""}</div>`
           : "";
       const canSubmit = dt && dt.trang_thai === "da_duyet" && (m.trang_thai !== "da_nop" || m.danh_gia_gv === "yeu_cau_sua");
-      const btnSubmit = canSubmit
-        ? `<div class="ck-step__foot"><button type="button" class="ck-btn ck-btn--sm sv-step-submit" data-moc="${esc(m.ma_moc)}">Nộp .docx</button></div>`
-        : "";
+      const hasDoc = Boolean(m.nop_bai_id && m.co_tep_luu);
+      const footBtns = [];
+      if (hasDoc) {
+        footBtns.push(`<button type="button" class="ck-btn ck-btn--sm sv-step-view" data-id="${m.nop_bai_id}">Xem bài</button>`);
+      }
+      if (canSubmit) {
+        footBtns.push(`<button type="button" class="ck-btn ck-btn--sm sv-step-submit" data-moc="${esc(m.ma_moc)}">Nộp .docx</button>`);
+      }
+      const btnSubmit = footBtns.length ? `<div class="ck-step__foot ck-btn-row">${footBtns.join("")}</div>` : "";
       return `
         <div class="ck-step ${cls}">
           <div class="ck-step__top">
@@ -99,6 +106,9 @@ async function renderStudentHome() {
 
   $$(".sv-step-submit").forEach((b) => {
     b.addEventListener("click", () => moNopBaiChoMoc(b.dataset.moc));
+  });
+  $$(".sv-step-view").forEach((b) => {
+    b.addEventListener("click", () => xemTaiLieuNopBai(Number(b.dataset.id), b));
   });
 
   if (quick) {

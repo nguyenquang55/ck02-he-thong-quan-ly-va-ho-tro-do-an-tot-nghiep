@@ -131,6 +131,19 @@ def lay_ung_vien_bao_ve(nganh: str | None = None, db_path: str | None = None) ->
             r["ma_de_tai"]: dict(r)
             for r in conn.execute("SELECT ma_de_tai, ma_hd, ma_gv_phan_bien, trang_thai FROM phan_cong_bao_ve").fetchall()
         }
+        doc_rows = conn.execute(
+            """
+            SELECT id AS nop_bai_id, ma_de_tai, ma_moc, ten_tep, dat_chuan_docx, tong_loi_docx
+              FROM nop_bai
+             WHERE COALESCE(duong_dan_tep, '') != ''
+             ORDER BY CASE ma_moc WHEN 'M5' THEN 5 WHEN 'M4' THEN 4 WHEN 'M3' THEN 3 WHEN 'M2' THEN 2 ELSE 1 END DESC, id DESC
+            """
+        ).fetchall()
+
+    doc_map: dict[str, dict] = {}
+    for dr in doc_rows:
+        if dr["ma_de_tai"] not in doc_map:
+            doc_map[dr["ma_de_tai"]] = dict(dr)
 
     ket_qua = []
     for r in dt_rows:
@@ -150,6 +163,7 @@ def lay_ung_vien_bao_ve(nganh: str | None = None, db_path: str | None = None) ->
             "ma_hd": pc["ma_hd"] if pc else "",
             "ma_gv_phan_bien": pc["ma_gv_phan_bien"] if pc else "",
             "trang_thai_bao_ve": pc["trang_thai"] if pc else "",
+            "tai_lieu_chinh": doc_map.get(r["ma_de_tai"]),
         })
     ket_qua.sort(key=lambda x: (not x["du_dieu_kien_bao_ve"], x["da_phan_cong"], x["ma_sv"]))
     return ket_qua
@@ -273,6 +287,19 @@ def lay_danh_sach_hoi_dong(user: dict | None = None, db_path: str | None = None)
             ORDER BY pc.id ASC
             """
         ).fetchall()
+        doc_rows = conn.execute(
+            """
+            SELECT id AS nop_bai_id, ma_de_tai, ma_moc, ten_tep, dat_chuan_docx, tong_loi_docx
+              FROM nop_bai
+             WHERE COALESCE(duong_dan_tep, '') != ''
+             ORDER BY CASE ma_moc WHEN 'M5' THEN 5 WHEN 'M4' THEN 4 WHEN 'M3' THEN 3 WHEN 'M2' THEN 2 ELSE 1 END DESC, id DESC
+            """
+        ).fetchall()
+
+    doc_map: dict[str, dict] = {}
+    for dr in doc_rows:
+        if dr["ma_de_tai"] not in doc_map:
+            doc_map[dr["ma_de_tai"]] = dict(dr)
 
     pc_theo_hd: dict[str, list[dict]] = {}
     for r in pc_rows:
@@ -281,6 +308,7 @@ def lay_danh_sach_hoi_dong(user: dict | None = None, db_path: str | None = None)
             continue
         if role == "giang_vien" and ma_lk not in (item["ma_gv_huong_dan"], item["ma_gv_phan_bien"]):
             continue
+        item["tai_lieu_chinh"] = doc_map.get(item["ma_de_tai"])
         pc_theo_hd.setdefault(item["ma_hd"], []).append(item)
 
     ket_qua = []

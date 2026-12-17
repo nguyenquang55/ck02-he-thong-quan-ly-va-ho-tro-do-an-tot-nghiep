@@ -5,6 +5,7 @@ import { $, $$, apiFetch, docxErrorLabel, esc, showBox, statusLabel, statusTag, 
 import { ICONS } from "../icons.js";
 import { chonTab } from "../rbac.js";
 import { openCitationModal, openConfirmModal, showToast, withLoading } from "../ui.js";
+import { taiVeTaiLieuNopBai, xemTaiLieuNopBai } from "./docViewer.js";
 
 const RAG_PLACEHOLDER_HTML = `<div id="rag-empty-placeholder" class="ck-chat-empty">Chọn một câu hỏi gợi ý ở trên hoặc nhập câu hỏi bất kỳ về quy chế đồ án tốt nghiệp. Mọi câu trả lời đều kèm nút trích dẫn <code>[Điều/Khoản]</code> để kiểm chứng.</div>`;
 
@@ -49,8 +50,17 @@ export function renderSvNopBaiStrip(data) {
               ? `${statusTag(m.danh_gia_gv)}${m.nhan_xet_gv ? `<div class="ck-hint" style="margin:2px 0 0">${esc(m.nhan_xet_gv)}</div>` : ""}`
               : `<span class="ck-hint" style="margin:0">-</span>`;
           const canPick = dt && dt.trang_thai === "da_duyet";
-          const btn = canPick
-            ? `<button type="button" class="ck-btn ck-btn--sm sv-pick-moc" data-moc="${esc(m.ma_moc)}">${m.trang_thai === "da_nop" ? "Nộp lại" : "Chọn nộp"}</button>`
+          const hasDoc = Boolean(m.nop_bai_id && m.co_tep_luu);
+          const actionBtns = [];
+          if (hasDoc) {
+            actionBtns.push(`<button type="button" class="ck-btn ck-btn--sm sv-view-doc" data-id="${m.nop_bai_id}">Xem tài liệu</button>`);
+            actionBtns.push(`<button type="button" class="ck-btn ck-btn--sm sv-dl-doc" data-id="${m.nop_bai_id}" data-name="${esc(m.ten_tep)}">Tải về</button>`);
+          }
+          if (canPick) {
+            actionBtns.push(`<button type="button" class="ck-btn ck-btn--sm sv-pick-moc" data-moc="${esc(m.ma_moc)}">${m.trang_thai === "da_nop" ? "Nộp lại" : "Chọn nộp"}</button>`);
+          }
+          const btn = actionBtns.length
+            ? `<div class="ck-btn-row">${actionBtns.join("")}</div>`
             : `<span class="ck-hint" style="margin:0">Cần có ĐT duyệt</span>`;
           return `
             <tr>
@@ -73,6 +83,12 @@ export function renderSvNopBaiStrip(data) {
       $("#docx-dropzone")?.scrollIntoView({ behavior: "smooth", block: "center" });
       showToast(`Đã chọn mốc ${b.dataset.moc}. Hãy chọn tệp .docx để nộp.`, "info");
     });
+  });
+  $$(".sv-view-doc").forEach((b) => {
+    b.addEventListener("click", () => xemTaiLieuNopBai(Number(b.dataset.id), b));
+  });
+  $$(".sv-dl-doc").forEach((b) => {
+    b.addEventListener("click", () => taiVeTaiLieuNopBai(Number(b.dataset.id), b.dataset.name, b));
   });
 }
 

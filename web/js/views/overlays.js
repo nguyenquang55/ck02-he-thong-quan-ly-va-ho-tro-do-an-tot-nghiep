@@ -5,6 +5,8 @@ import { $, $$, actionLabel, apiFetch, esc, reminderTypeLabel, statusTag, store 
 import { chonTab, ROLE_LABELS } from "../rbac.js";
 import { closeAllFormDrawers, showToast, withLoading } from "../ui.js";
 
+import { closeDocPreviewModal } from "./docViewer.js";
+
 function closeAllOverlays() {
   $("#overlay-backdrop")?.classList.add("hidden");
   $("#notif-drawer")?.classList.add("hidden");
@@ -13,6 +15,7 @@ function closeAllOverlays() {
   $("#password-modal")?.classList.add("hidden");
   $("#confirm-modal")?.classList.add("hidden");
   $("#citation-modal")?.classList.add("hidden");
+  closeDocPreviewModal();
   closeAllFormDrawers();
 }
 

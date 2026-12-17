@@ -1,14 +1,24 @@
-"""Router F04: Mốc tiến độ, Nộp bài .docx theo mốc, Điều kiện bảo vệ, Nhắc mốc & Gia hạn."""
+"""Router F04: Mốc tiến độ, Nộp bài .docx theo mốc, Xem/Tải tài liệu, Điều kiện bảo vệ, Nhắc mốc & Gia hạn."""
 import base64
 import binascii
 import json
+import mimetypes
+from pathlib import Path
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
-from .. import auth, db, nhac_moc
+from .. import auth, db, kiem_tra_docx, nhac_moc
 from ..schemas import ChayNhacMocIn, DanhGiaNopBaiIn, DuyetGiaHanIn, YKienGvGiaHanIn
 
 router = APIRouter()
+
+
+def _content_disposition(ten_tep: str, inline: bool = False) -> str:
+    ten_sach = Path(ten_tep or "tai_lieu.docx").name
+    ascii_name = ten_sach.encode("ascii", "ignore").decode("ascii") or "tai_lieu.docx"
+    kieu = "inline" if inline else "attachment"
+    return f"{kieu}; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(ten_sach)}"
 
 
 @router.get("/api/moc-tien-do")
@@ -130,6 +140,80 @@ def api_danh_gia_nop_bai(
         nhan_xet=body.nhan_xet,
         nguoi_danh_gia=user["ten_dang_nhap"],
         ma_gv_kiem_tra=ma_gv_kiem_tra,
+    )
+
+
+@router.get("/api/nop-bai/{nop_bai_id}/xem")
+def api_xem_tai_lieu_nop_bai(
+    nop_bai_id: int,
+    user: dict = Depends(auth.nguoi_dung_hien_tai),
+):
+    db.nap_du_lieu_mau_neu_trong()
+    info, raw = nhac_moc.lay_tai_lieu_nop_bai(nop_bai_id=nop_bai_id, user=user)
+    try:
+        xem_truoc = kiem_tra_docx.trich_xuat_xem_truoc_docx(raw, ten_tep=info.get("ten_tep") or "bao_cao.docx")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"Không thể đọc nội dung tệp .docx: {exc}") from exc
+    return {
+        "nop_bai_id": info["id"],
+        "ma_sv": info["ma_sv"],
+        "ho_ten_sv": info["ho_ten_sv"],
+        "ma_de_tai": info["ma_de_tai"],
+        "ten_de_tai": info["ten_de_tai"],
+        "ma_gv": info["ma_gv"],
+        "nganh": info["nganh"],
+        "ma_moc": info["ma_moc"],
+        "ten_moc": info["ten_moc"],
+        "ngay_nop": info["ngay_nop"],
+        "trang_thai": info["trang_thai"],
+        "danh_gia_gv": info["danh_gia_gv"],
+        "nhan_xet_gv": info["nhan_xet_gv"],
+        **xem_truoc,
+    }
+
+
+@router.get("/api/nop-bai/{nop_bai_id}/tai-ve")
+def api_tai_ve_tai_lieu_nop_bai(
+    nop_bai_id: int,
+    user: dict = Depends(auth.nguoi_dung_hien_tai),
+):
+    db.nap_du_lieu_mau_neu_trong()
+    info, raw = nhac_moc.lay_tai_lieu_nop_bai(nop_bai_id=nop_bai_id, user=user)
+    ten = info.get("ten_tep") or f"{info['ma_sv']}_{info['ma_moc']}.docx"
+    return Response(
+        content=raw,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": _content_disposition(ten, inline=False)},
+    )
+
+
+@router.get("/api/gia-han/{yeu_cau_id}/minh-chung")
+def api_xem_hoac_tai_minh_chung(
+    yeu_cau_id: int,
+    download: bool = False,
+    preview: bool = False,
+    user: dict = Depends(auth.nguoi_dung_hien_tai),
+):
+    db.nap_du_lieu_mau_neu_trong()
+    info, raw = nhac_moc.lay_minh_chung_gia_han(yeu_cau_id=yeu_cau_id, user=user)
+    ten = info.get("tep_minh_chung") or f"minh_chung_{yeu_cau_id}"
+    if preview and ten.lower().endswith(".docx"):
+        xem = kiem_tra_docx.trich_xuat_xem_truoc_docx(raw, ten_tep=ten)
+        return {
+            "yeu_cau_id": info["id"],
+            "ma_sv": info["ma_sv"],
+            "ho_ten_sv": info["ho_ten_sv"],
+            "ma_de_tai": info["ma_de_tai"],
+            "ten_de_tai": info["ten_de_tai"],
+            "ma_moc": info["ma_moc"],
+            **xem,
+        }
+    mime, _ = mimetypes.guess_type(ten)
+    media_type = mime or "application/octet-stream"
+    return Response(
+        content=raw,
+        media_type=media_type,
+        headers={"Content-Disposition": _content_disposition(ten, inline=not download)},
     )
 
 

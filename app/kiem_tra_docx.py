@@ -254,3 +254,57 @@ def kiem_tra_bao_cao_bytes(raw_bytes: bytes, ten_tep: str = "bao_cao.docx") -> d
         "loai_loi_phat_hien": loai_duy_nhat,
         "chi_tiet_loi": loi_list,
     }
+
+
+def trich_xuat_xem_truoc_docx(
+    raw_bytes: bytes,
+    ten_tep: str = "bao_cao.docx",
+    max_doan: int = 120,
+) -> dict:
+    """Đọc chỉ đọc nội dung văn bản, mục lục, bảng biểu và kết quả kiểm định Điều 6 để hiển thị trực tiếp."""
+    kiem_dinh = kiem_tra_bao_cao_bytes(raw_bytes, ten_tep=ten_tep)
+    doc = Document(io.BytesIO(raw_bytes))
+
+    muc_luc: list[str] = []
+    doan_van: list[dict] = []
+    tong_doan = 0
+    tong_tu = 0
+
+    for idx_p, para in enumerate(doc.paragraphs, start=1):
+        vb = para.text.strip()
+        if not vb:
+            continue
+        tong_doan += 1
+        tong_tu += len(vb.split())
+        la_tieu_de = _la_tieu_de_muc(para) or bool(
+            re.match(r"^(chương\s+\d+|lời cam đoan|tóm tắt|mục lục|mở đầu|kết luận|tài liệu tham khảo|\d+\.\d*\s+[A-ZÀ-Ỹ])", vb, re.IGNORECASE)
+        )
+        if la_tieu_de and len(muc_luc) < 40 and len(vb) <= 140:
+            muc_luc.append(vb)
+        if len(doan_van) < max_doan:
+            doan_van.append({
+                "thu_tu": idx_p,
+                "la_tieu_de": la_tieu_de,
+                "noi_dung": vb,
+            })
+
+    bang_tom_tat: list[list[list[str]]] = []
+    for tbl in doc.tables[:5]:
+        hang_list: list[list[str]] = []
+        for row in tbl.rows[:10]:
+            hang_list.append([" ".join(cell.text.split())[:120] for cell in row.cells[:8]])
+        if hang_list:
+            bang_tom_tat.append(hang_list)
+
+    return {
+        "ten_tep": ten_tep,
+        "sha256": kiem_dinh["sha256"],
+        "tong_doan": tong_doan,
+        "tong_bang": len(doc.tables),
+        "tong_tu": tong_tu,
+        "bi_cat_bot": tong_doan > max_doan,
+        "muc_luc": muc_luc,
+        "doan_van": doan_van,
+        "bang_tom_tat": bang_tom_tat,
+        "kiem_dinh_docx": kiem_dinh,
+    }

@@ -39,7 +39,7 @@ const ROLE_TAB_TITLES = {
   chu_tich_hd: {
     "tong-quan": "Bảng giám sát",
     "dang-ky": "Kho Đề tài (Chỉ đọc)",
-    "tien-do": "Duyệt Gia hạn (Điều 5)",
+    "tien-do": "Bài nộp & Gia hạn",
     "hoi-dong": "Hội đồng & Chấm điểm",
     "tro-ly-ai": "Hỏi đáp Quy chế AI",
     "khieu-nai": "Khiếu nại (Hạn 48h)",

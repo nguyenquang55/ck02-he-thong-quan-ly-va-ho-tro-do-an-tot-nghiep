@@ -19,6 +19,7 @@ import { apDungPhanQuyen, chonSubTab, chonTab } from "./js/rbac.js";
 import { closeAllFormDrawers, openFormDrawer } from "./js/ui.js";
 import { bindDashboardEvents, resetDashboardView, taiThongKe } from "./js/views/dashboard.js";
 import { bindDefenseEvents, taiHoiDong } from "./js/views/defense.js";
+import { bindDocViewerEvents, closeDocPreviewModal } from "./js/views/docViewer.js";
 import { bindDocxRagEvents, resetDocxRagView, taiBaoCaoMau, taiLichSuRag } from "./js/views/docxRag.js";
 import {
   bindExtensionAgentEvents,
@@ -49,6 +50,7 @@ function ganIconShell() {
 }
 
 function resetClientSessionState() {
+  closeDocPreviewModal();
   resetStore();
   resetDocxRagView();
   resetExtensionAgentView();
@@ -235,6 +237,7 @@ bindExtensionAgentEvents(taiDuLieuSauDangNhap);
 bindDefenseEvents(taiDuLieuSauDangNhap);
 bindOperationEvents(taiDuLieuSauDangNhap);
 bindOverlayEvents();
+bindDocViewerEvents();
 
 (async () => {
   await taiSucKhoe();

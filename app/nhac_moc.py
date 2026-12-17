@@ -1,7 +1,9 @@
 """F04 — Tự động nhắc mốc, phát hiện nộp trễ và hàng đợi duyệt xin gia hạn."""
 from datetime import date, datetime, timedelta, timezone
 import hashlib
+from pathlib import Path
 import random
+import re
 import sqlite3
 import time
 
@@ -9,6 +11,35 @@ from . import config, db, kiem_tra_docx
 
 DUOI_MINH_CHUNG_HOP_LE = (".pdf", ".png", ".jpg", ".jpeg", ".docx")
 KICH_THUOC_MINH_CHUNG_MAX = 5 * 1024 * 1024
+KICH_THUOC_NOP_BAI_MAX = 15 * 1024 * 1024
+
+
+def _ma_an_toan(val: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_-]", "_", (val or "").strip()) or "tep"
+
+
+def _luu_tep_an_toan(thu_muc_con: str, ten_tep_luu: str, raw_bytes: bytes) -> str:
+    goc = config.lay_uploads_dir().resolve()
+    dest_dir = (goc / thu_muc_con).resolve()
+    if not dest_dir.is_relative_to(goc):
+        raise ValueError("Đường dẫn lưu trữ không hợp lệ.")
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest_file = (dest_dir / ten_tep_luu).resolve()
+    if not dest_file.is_relative_to(dest_dir):
+        raise ValueError("Tên tệp lưu trữ không hợp lệ.")
+    dest_file.write_bytes(raw_bytes)
+    return f"{thu_muc_con}/{ten_tep_luu}"
+
+
+def _doc_tep_luu(rel_path: str) -> bytes:
+    rel = (rel_path or "").strip()
+    if not rel:
+        raise db.LoiNghiepVu(404, "CHUA_CO_TEP_LUU", "Mục này chưa có tệp đính kèm được lưu trên máy chủ.")
+    goc = config.lay_uploads_dir().resolve()
+    target = (goc / rel).resolve()
+    if not target.is_relative_to(goc) or not target.is_file():
+        raise db.LoiNghiepVu(404, "KHONG_TIM_THAY_TEP", "Không tìm thấy tệp gốc trên máy chủ lưu trữ.")
+    return target.read_bytes()
 
 
 def _parse_date(ngay_str: str) -> date:
@@ -159,6 +190,7 @@ def tao_yeu_cau_gia_han(
 
     ten_mc = (tep_minh_chung or "").strip()
     sha_mc = ""
+    duong_dan_mc = ""
     if raw_minh_chung is not None and len(raw_minh_chung) > 0:
         if not ten_mc.lower().endswith(DUOI_MINH_CHUNG_HOP_LE):
             raise db.LoiNghiepVu(
@@ -169,6 +201,12 @@ def tao_yeu_cau_gia_han(
         if len(raw_minh_chung) > KICH_THUOC_MINH_CHUNG_MAX:
             raise db.LoiNghiepVu(400, "MINH_CHUNG_KHONG_HOP_LE", "Tệp minh chứng vượt quá dung lượng tối đa 5 MB.")
         sha_mc = hashlib.sha256(raw_minh_chung).hexdigest()
+        ext = Path(ten_mc).suffix.lower()
+        duong_dan_mc = _luu_tep_an_toan(
+            "evidence",
+            f"{_ma_an_toan(ma_sv)}_{_ma_an_toan(ma_moc)}_{sha_mc[:12]}{ext}",
+            raw_minh_chung,
+        )
 
     ngay_tao = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     ngay_xin_str = (ngay_xin_tham_chieu or "").strip()
@@ -215,9 +253,9 @@ def tao_yeu_cau_gia_han(
 
         cur = conn.execute(
             "INSERT INTO hang_doi_gia_han "
-            "(ma_sv, ma_de_tai, ma_moc, so_ngay_xin, ly_do, trang_thai, ngay_tao, tep_minh_chung, sha256_minh_chung, ngay_xin_tham_chieu) "
-            "VALUES (?, ?, ?, ?, ?, 'cho_duyet', ?, ?, ?, ?)",
-            (ma_sv, dt_row["ma_de_tai"], ma_moc, so_ngay_xin, ly_do.strip(), ngay_tao, ten_mc, sha_mc, ngay_xin_str),
+            "(ma_sv, ma_de_tai, ma_moc, so_ngay_xin, ly_do, trang_thai, ngay_tao, tep_minh_chung, sha256_minh_chung, duong_dan_minh_chung, ngay_xin_tham_chieu) "
+            "VALUES (?, ?, ?, ?, ?, 'cho_duyet', ?, ?, ?, ?, ?)",
+            (ma_sv, dt_row["ma_de_tai"], ma_moc, so_ngay_xin, ly_do.strip(), ngay_tao, ten_mc, sha_mc, duong_dan_mc, ngay_xin_str),
         )
         yeu_cau_id = cur.lastrowid
         db.ghi_nhat_ky(
@@ -278,14 +316,15 @@ def ghi_y_kien_gv_gia_han(
 
 
 def lay_hang_doi_gia_han(trang_thai: str | None = None, db_path: str | None = None) -> list[dict]:
+    cols = "*, CASE WHEN COALESCE(duong_dan_minh_chung, '') != '' THEN 1 ELSE 0 END AS co_minh_chung"
     with db.ket_noi(db_path) as conn:
         if trang_thai:
             rows = conn.execute(
-                "SELECT * FROM hang_doi_gia_han WHERE trang_thai = ? ORDER BY id DESC",
+                f"SELECT {cols} FROM hang_doi_gia_han WHERE trang_thai = ? ORDER BY id DESC",
                 (trang_thai,),
             ).fetchall()
         else:
-            rows = conn.execute("SELECT * FROM hang_doi_gia_han ORDER BY id DESC").fetchall()
+            rows = conn.execute(f"SELECT {cols} FROM hang_doi_gia_han ORDER BY id DESC").fetchall()
     return [dict(r) for r in rows]
 
 
@@ -392,6 +431,8 @@ def nop_bai_moc(
     moc = ma_moc.strip().upper()
     ket_qua_docx = None
     if raw_bytes:
+        if len(raw_bytes) > KICH_THUOC_NOP_BAI_MAX:
+            raise db.LoiNghiepVu(400, "TEP_QUA_LON", "Tệp báo cáo vượt quá dung lượng tối đa 15 MB.")
         if not ten_tep.lower().endswith(".docx"):
             raise db.LoiNghiepVu(400, "TEP_KHONG_HOP_LE", "Chỉ hỗ trợ nộp tệp định dạng .docx.")
         try:
@@ -425,17 +466,25 @@ def nop_bai_moc(
         dat_chuan = 1 if (ket_qua_docx and ket_qua_docx["dat_chuan"]) else (0 if ket_qua_docx else 1)
         tong_loi = ket_qua_docx["tong_loi"] if ket_qua_docx else 0
         ten = ket_qua_docx["ten_tep"] if ket_qua_docx else ten_tep
+        duong_dan_tep = ""
+        if raw_bytes and sha:
+            duong_dan_tep = _luu_tep_an_toan(
+                "submissions",
+                f"{_ma_an_toan(ma_sv)}_{moc}_{sha[:12]}.docx",
+                raw_bytes,
+            )
         ghi_chu_luu = ghi_chu.strip() or (f"Nộp trực tuyến ({'Đạt chuẩn' if dat_chuan else f'{tong_loi} lỗi .docx'})")
 
         conn.execute(
-            "INSERT INTO nop_bai (ma_sv, ma_de_tai, ma_moc, trang_thai, ngay_nop, ghi_chu, ten_tep, sha256_tep, dat_chuan_docx, tong_loi_docx, danh_gia_gv, nhan_xet_gv, ngay_danh_gia_gv) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'chua_danh_gia', '', '') "
+            "INSERT INTO nop_bai (ma_sv, ma_de_tai, ma_moc, trang_thai, ngay_nop, ghi_chu, ten_tep, sha256_tep, dat_chuan_docx, tong_loi_docx, duong_dan_tep, danh_gia_gv, nhan_xet_gv, ngay_danh_gia_gv) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'chua_danh_gia', '', '') "
             "ON CONFLICT(ma_sv, ma_moc) DO UPDATE SET "
             "trang_thai = excluded.trang_thai, ngay_nop = excluded.ngay_nop, ghi_chu = excluded.ghi_chu, "
             "ten_tep = excluded.ten_tep, sha256_tep = excluded.sha256_tep, "
             "dat_chuan_docx = excluded.dat_chuan_docx, tong_loi_docx = excluded.tong_loi_docx, "
+            "duong_dan_tep = excluded.duong_dan_tep, "
             "danh_gia_gv = 'chua_danh_gia', nhan_xet_gv = '', ngay_danh_gia_gv = ''",
-            (ma_sv, dt["ma_de_tai"], moc, tt_nop, ngay_nop, ghi_chu_luu, ten, sha, dat_chuan, tong_loi),
+            (ma_sv, dt["ma_de_tai"], moc, tt_nop, ngay_nop, ghi_chu_luu, ten, sha, dat_chuan, tong_loi, duong_dan_tep),
         )
         db.ghi_nhat_ky(
             ma_sv,
@@ -462,6 +511,7 @@ def lay_tien_do_sv(ma_sv: str, db_path: str | None = None) -> dict:
         rows = conn.execute(
             """
             SELECT m.ma_moc, m.ten_moc, m.han_nop AS han_goc, m.thu_tu,
+                   nb.id AS nop_bai_id,
                    COALESCE(NULLIF(nb.han_nop_hieu_luc, ''), m.han_nop) AS han_hieu_luc,
                    COALESCE(nb.trang_thai, 'chua_nop') AS trang_thai,
                    COALESCE(nb.ngay_nop, '') AS ngay_nop,
@@ -469,6 +519,7 @@ def lay_tien_do_sv(ma_sv: str, db_path: str | None = None) -> dict:
                    COALESCE(nb.sha256_tep, '') AS sha256_tep,
                    COALESCE(nb.dat_chuan_docx, 0) AS dat_chuan_docx,
                    COALESCE(nb.tong_loi_docx, 0) AS tong_loi_docx,
+                   CASE WHEN COALESCE(nb.duong_dan_tep, '') != '' THEN 1 ELSE 0 END AS co_tep_luu,
                    COALESCE(nb.ghi_chu, '') AS ghi_chu,
                    COALESCE(nb.danh_gia_gv, 'chua_danh_gia') AS danh_gia_gv,
                    COALESCE(nb.nhan_xet_gv, '') AS nhan_xet_gv,
@@ -526,7 +577,8 @@ def lay_nop_bai_phu_trach(
             f"""
             SELECT nb.id, nb.ma_sv, dt.ho_ten_sv, nb.ma_de_tai, dt.ten_de_tai, dt.ma_gv,
                    nb.ma_moc, m.ten_moc, nb.trang_thai, nb.ngay_nop,
-                   nb.ten_tep, nb.dat_chuan_docx, nb.tong_loi_docx, nb.ghi_chu,
+                   nb.ten_tep, nb.sha256_tep, nb.dat_chuan_docx, nb.tong_loi_docx, nb.ghi_chu,
+                   CASE WHEN COALESCE(nb.duong_dan_tep, '') != '' THEN 1 ELSE 0 END AS co_tep_luu,
                    COALESCE(nb.danh_gia_gv, 'chua_danh_gia') AS danh_gia_gv,
                    COALESCE(nb.nhan_xet_gv, '') AS nhan_xet_gv,
                    COALESCE(nb.ngay_danh_gia_gv, '') AS ngay_danh_gia_gv
@@ -584,3 +636,76 @@ def danh_gia_nop_bai_gv(
         )
         sau = conn.execute("SELECT * FROM nop_bai WHERE id = ?", (nop_bai_id,)).fetchone()
     return dict(sau)
+
+
+def lay_tai_lieu_nop_bai(nop_bai_id: int, user: dict, db_path: str | None = None) -> tuple[dict, bytes]:
+    """Đọc tệp .docx đã nộp kèm kiểm tra chặt chẽ quyền truy cập của cả 4 vai trò."""
+    role = user.get("vai_tro", "")
+    ma_lk = user.get("ma_lien_ket", "")
+
+    with db.ket_noi(db_path) as conn:
+        row = conn.execute(
+            """
+            SELECT nb.*, dt.ten_de_tai, dt.ho_ten_sv, dt.ma_gv, dt.nganh, m.ten_moc
+              FROM nop_bai nb
+              JOIN de_tai dt ON dt.ma_de_tai = nb.ma_de_tai
+              JOIN moc_tien_do m ON m.ma_moc = nb.ma_moc
+             WHERE nb.id = ?
+            """,
+            (nop_bai_id,),
+        ).fetchone()
+        if not row:
+            raise db.LoiNghiepVu(404, "KHONG_TIM_THAY_NOP_BAI", f"Không tìm thấy bài nộp #{nop_bai_id}.")
+
+        if role == "sinh_vien":
+            if row["ma_sv"] != ma_lk:
+                raise db.LoiNghiepVu(403, "KHONG_CO_QUYEN", "Sinh viên chỉ được xem và tải bài nộp của chính mình.")
+        elif role == "giang_vien":
+            la_gv_pb = conn.execute(
+                "SELECT 1 FROM phan_cong_bao_ve WHERE ma_de_tai = ? AND ma_gv_phan_bien = ? LIMIT 1",
+                (row["ma_de_tai"], ma_lk),
+            ).fetchone()
+            if row["ma_gv"] != ma_lk and not la_gv_pb:
+                raise db.LoiNghiepVu(
+                    403,
+                    "KHONG_CO_QUYEN",
+                    "Giảng viên chỉ được xem bài nộp của sinh viên mình hướng dẫn hoặc phản biện.",
+                )
+        elif role not in ("thu_ky_khoa", "chu_tich_hd"):
+            raise db.LoiNghiepVu(403, "KHONG_CO_QUYEN", "Bạn không có quyền truy cập tài liệu này.")
+
+    info = dict(row)
+    raw = _doc_tep_luu(info.get("duong_dan_tep", ""))
+    return info, raw
+
+
+def lay_minh_chung_gia_han(yeu_cau_id: int, user: dict, db_path: str | None = None) -> tuple[dict, bytes]:
+    """Đọc tệp minh chứng gia hạn theo đúng phân quyền 4 vai trò."""
+    role = user.get("vai_tro", "")
+    ma_lk = user.get("ma_lien_ket", "")
+
+    with db.ket_noi(db_path) as conn:
+        row = conn.execute(
+            """
+            SELECT gh.*, dt.ma_gv, dt.ten_de_tai, dt.ho_ten_sv
+              FROM hang_doi_gia_han gh
+              JOIN de_tai dt ON dt.ma_de_tai = gh.ma_de_tai
+             WHERE gh.id = ?
+            """,
+            (yeu_cau_id,),
+        ).fetchone()
+        if not row:
+            raise db.LoiNghiepVu(404, "KHONG_TIM_THAY_GIA_HAN", f"Không tìm thấy đơn gia hạn #{yeu_cau_id}.")
+
+        if role == "sinh_vien":
+            if row["ma_sv"] != ma_lk:
+                raise db.LoiNghiepVu(403, "KHONG_CO_QUYEN", "Sinh viên chỉ được xem minh chứng của chính mình.")
+        elif role == "giang_vien":
+            if row["ma_gv"] != ma_lk:
+                raise db.LoiNghiepVu(403, "KHONG_CO_QUYEN", "Giảng viên chỉ được xem minh chứng của sinh viên phụ trách.")
+        elif role not in ("thu_ky_khoa", "chu_tich_hd"):
+            raise db.LoiNghiepVu(403, "KHONG_CO_QUYEN", "Bạn không có quyền truy cập minh chứng này.")
+
+    info = dict(row)
+    raw = _doc_tep_luu(info.get("duong_dan_minh_chung", ""))
+    return info, raw

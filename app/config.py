@@ -60,6 +60,12 @@ def lay_out_dir() -> Path:
     return out_dir
 
 
+def lay_uploads_dir() -> Path:
+    uploads_dir = lay_out_dir() / "uploads"
+    uploads_dir.mkdir(parents=True, exist_ok=True)
+    return uploads_dir
+
+
 def lay_db_path() -> str:
     return os.getenv("DB_PATH", DB_PATH)
 

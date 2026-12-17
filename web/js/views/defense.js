@@ -3,6 +3,7 @@
  */
 import { $, $$, apiFetch, apiFetchBlob, esc, statusTag, store } from "../api.js";
 import { closeAllFormDrawers, openConfirmModal, showToast, withLoading } from "../ui.js";
+import { xemTaiLieuNopBai } from "./docViewer.js";
 
 let activePc = null;
 let onDefenseChanged = null;
@@ -54,10 +55,17 @@ function renderUngVienTable() {
           const pcTag = u.da_phan_cong
             ? `<span class="ck-mono-pill">${esc(u.ma_hd)}</span> · PB: <span class="mono">${esc(u.ma_gv_phan_bien)}</span>`
             : `<span class="ck-hint" style="margin:0">Chưa phân công</span>`;
-          return `<tr><td class="mono">${esc(u.ma_sv)}</td><td><span class="ck-mono-pill">${esc(u.ma_de_tai)}</span> ${esc(u.ten_de_tai)}</td><td>${esc(u.nganh)}</td><td class="mono">${esc(u.ma_gv)}</td><td>${dkTag}</td><td>${pcTag}</td></tr>`;
+          const docBtn = u.tai_lieu_chinh
+            ? `<div style="margin-top:4px"><button type="button" class="ck-btn ck-btn--sm hd-view-doc" data-id="${u.tai_lieu_chinh.nop_bai_id}">Xem ${esc(u.tai_lieu_chinh.ma_moc)} · ${esc(u.tai_lieu_chinh.ten_tep)}</button></div>`
+            : "";
+          return `<tr><td class="mono">${esc(u.ma_sv)}</td><td><span class="ck-mono-pill">${esc(u.ma_de_tai)}</span> ${esc(u.ten_de_tai)}${docBtn}</td><td>${esc(u.nganh)}</td><td class="mono">${esc(u.ma_gv)}</td><td>${dkTag}</td><td>${pcTag}</td></tr>`;
         })
         .join("")
     : `<tr><td colspan="6" class="ck-empty-state">Chưa có đề tài đã duyệt trong đợt hiện tại.</td></tr>`;
+
+  $$("#tbl-ung-vien .hd-view-doc").forEach((b) => {
+    b.addEventListener("click", () => xemTaiLieuNopBai(Number(b.dataset.id), b));
+  });
 }
 
 function capNhatPreviewDiem() {
@@ -191,11 +199,17 @@ function renderHoiDongList() {
               const isGvpb = role === "giang_vien" && maLk === pc.ma_gv_phan_bien;
               const canGrade = !locked && (isCt || isGvhd || isGvpb);
 
-              const actionHtml = canGrade
-                ? `<button type="button" class="ck-btn ck-btn--sm ck-btn--primary pc-open-grade" data-id="${pc.id}">Chấm điểm</button>`
-                : locked
-                  ? `<span class="ck-tag ck-tag--ok">Đã khóa</span>`
-                  : "-";
+              const docBtn = pc.tai_lieu_chinh
+                ? `<button type="button" class="ck-btn ck-btn--sm hd-view-doc" data-id="${pc.tai_lieu_chinh.nop_bai_id}" title="${esc(pc.tai_lieu_chinh.ten_tep)}">Xem ${esc(pc.tai_lieu_chinh.ma_moc)}</button>`
+                : "";
+              const actionBtns = [];
+              if (docBtn) actionBtns.push(docBtn);
+              if (canGrade) {
+                actionBtns.push(`<button type="button" class="ck-btn ck-btn--sm ck-btn--primary pc-open-grade" data-id="${pc.id}">Chấm điểm</button>`);
+              } else if (locked) {
+                actionBtns.push(`<span class="ck-tag ck-tag--ok">Đã khóa</span>`);
+              }
+              const actionHtml = actionBtns.length ? `<div class="ck-btn-row">${actionBtns.join("")}</div>` : "-";
               const scorePill = `HD: <b>${pc.diem_gvhd ?? "-"}</b> · PB: <b>${pc.diem_gvpb ?? "-"}</b> · HĐ: <b>${pc.diem_hoi_dong ?? "-"}</b>`;
               const totalCell = pc.diem_tong_ket != null
                 ? `<span class="mono" style="font-size:14px;font-weight:700;color:var(--ck-primary)">${pc.diem_tong_ket}</span> <span class="ck-tag ck-tag--ok">${esc(pc.xep_loai)}</span>`
@@ -246,6 +260,9 @@ function renderHoiDongList() {
   });
   $$(".hd-export-one").forEach((b) => {
     b.addEventListener("click", () => xuatCsvHoiDong(b.dataset.hd, b));
+  });
+  $$("#hd-list-container .hd-view-doc").forEach((b) => {
+    b.addEventListener("click", () => xemTaiLieuNopBai(Number(b.dataset.id), b));
   });
 }
 
