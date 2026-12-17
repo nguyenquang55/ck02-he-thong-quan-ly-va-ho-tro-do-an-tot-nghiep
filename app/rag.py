@@ -179,7 +179,7 @@ def hoi_quy_dinh(cau_hoi: str, top_k: int = 3, duong_dan_quy_dinh: Path | None =
 
     ollama_scores: list[float] | None = None
     che_do = "offline"
-    if llm.co_ollama():
+    if llm.co_ollama_nhung():
         try:
             embs = llm.embed([cau_hoi_sach] + [c["full_text"] for c in chunks])
             mat = np.asarray(embs, dtype=np.float32)
@@ -233,7 +233,7 @@ def hoi_quy_dinh(cau_hoi: str, top_k: int = 3, duong_dan_quy_dinh: Path | None =
     trich_dan_list = [n["trich_dan"] for n in nguon]
 
     tra_loi = ""
-    if che_do == "ollama":
+    if llm.co_ollama():
         try:
             ngu_canh = "\n".join(f"{n['trich_dan']} ({n['tieu_de_dieu']}): {n['noi_dung']}" for n in nguon)
             resp = llm.chat([
@@ -241,7 +241,7 @@ def hoi_quy_dinh(cau_hoi: str, top_k: int = 3, duong_dan_quy_dinh: Path | None =
                     "role": "system",
                     "content": (
                         "Bạn là trợ lý tra cứu Quy định đồ án tốt nghiệp. Chỉ trả lời dựa trên đoạn trích được cung cấp, "
-                        "luôn ghi rõ trích dẫn dạng [Điều X, Khoản Y]. Không chấm điểm và không kết luận đạo văn."
+                        "luôn ghi rõ trích dẫn dạng [Điều X, Khoản Y] trong câu trả lời. Không chấm điểm và không kết luận đạo văn."
                     ),
                 },
                 {
@@ -250,7 +250,10 @@ def hoi_quy_dinh(cau_hoi: str, top_k: int = 3, duong_dan_quy_dinh: Path | None =
                 },
             ])
             tra_loi = resp.get("message", {}).get("content", "").strip()
+            if tra_loi:
+                che_do = "ollama"
         except Exception:
+            tra_loi = ""
             che_do = "offline"
 
     if not tra_loi:

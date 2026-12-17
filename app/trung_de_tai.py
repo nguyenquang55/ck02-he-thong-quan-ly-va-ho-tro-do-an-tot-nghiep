@@ -252,7 +252,7 @@ def _tinh_tfidf_cosine(truy_van_tokens: list[str], kho_tokens: list[list[str]]) 
 
 
 def _tinh_diem_ollama(van_ban_truy_van: str, van_ban_kho: list[str]) -> list[float] | None:
-    if not llm.co_ollama():
+    if not llm.co_ollama_nhung():
         return None
     try:
         tat_ca = [van_ban_truy_van] + van_ban_kho

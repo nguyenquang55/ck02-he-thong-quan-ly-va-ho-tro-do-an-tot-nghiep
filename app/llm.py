@@ -12,24 +12,45 @@ import httpx
 
 from . import config
 
-_trang_thai = {"luc": 0.0, "co": False}
+_trang_thai = {"luc": 0.0, "models": [], "ok": False}
+
+
+def _khop_mo_hinh(ten_cau_hinh: str, danh_sach: list[str]) -> bool:
+    if not ten_cau_hinh:
+        return False
+    goc = ten_cau_hinh.split(":")[0]
+    return any(n == ten_cau_hinh or n.split(":")[0] == goc for n in danh_sach)
+
+
+def _lay_ds_mo_hinh() -> tuple[bool, list[str]]:
+    if time.time() - _trang_thai["luc"] < 30:          # nhớ kết quả 30 giây
+        return _trang_thai["ok"], _trang_thai["models"]
+    try:
+        r = httpx.get(f"{config.OLLAMA_URL}/api/tags", timeout=2)
+        ten = [m["name"] for m in r.json().get("models", [])]
+        ok = r.status_code == 200
+    except Exception:
+        ok, ten = False, []
+    _trang_thai.update(luc=time.time(), models=ten, ok=ok)
+    return ok, ten
 
 
 def co_ollama() -> bool:
     if config.LLM_MODE == "offline":
         return False
-    if time.time() - _trang_thai["luc"] < 30:          # nhớ kết quả 30 giây
-        return _trang_thai["co"]
-    try:
-        r = httpx.get(f"{config.OLLAMA_URL}/api/tags", timeout=2)
-        ten = [m["name"] for m in r.json().get("models", [])]
-        co = r.status_code == 200 and any(n.startswith(config.MO_HINH_SINH.split(":")[0]) for n in ten)
-    except Exception:
-        co = False
+    ok, ten = _lay_ds_mo_hinh()
+    co = ok and _khop_mo_hinh(config.MO_HINH_SINH, ten)
     if config.LLM_MODE == "ollama" and not co:
         raise RuntimeError("LLM_MODE=ollama nhưng không kết nối được Ollama hoặc chưa tải mô hình.")
-    _trang_thai.update(luc=time.time(), co=co)
     return co
+
+
+def co_ollama_nhung() -> bool:
+    """Kiểm tra riêng mô hình nhúng (MO_HINH_NHUNG) có sẵn trong Ollama hay không."""
+    if not co_ollama():
+        return False
+    _, ten = _lay_ds_mo_hinh()
+    return _khop_mo_hinh(config.MO_HINH_NHUNG, ten)
 
 
 def chat(messages: list, tools: list | None = None) -> dict:
