@@ -2,11 +2,15 @@
  * Defense Councils, Reviewer Assignment (GVPB != GVHD), Clean 6-Column Table & Smart Grading Modal (20/30/50%).
  */
 import { $, $$, apiFetch, apiFetchBlob, esc, statusTag, store } from "../api.js";
-import { closeAllFormDrawers, openConfirmModal, showToast, withLoading } from "../ui.js";
+import { closeAllFormDrawers, openConfirmModal, paginateRows, renderPager, showToast, withLoading } from "../ui.js";
 import { xemTaiLieuNopBai } from "./docViewer.js";
 
 let activePc = null;
 let onDefenseChanged = null;
+let uvPage = 1;
+const UV_PAGE_SIZE = 8;
+let hdPage = 1;
+const HD_PAGE_SIZE = 4;
 
 function capNhatDropdownPhanBien() {
   const dtSel = $("#pc-dt");
@@ -45,9 +49,10 @@ function renderPhanCongForm() {
 function renderUngVienTable() {
   const tbody = $("#tbl-ung-vien tbody");
   if (!tbody) return;
-  tbody.innerHTML = store.ungVienBaoVe.length
-    ? store.ungVienBaoVe
-        .slice(0, 60)
+  const { rows, page, maxPage, total } = paginateRows(store.ungVienBaoVe, uvPage, UV_PAGE_SIZE);
+  uvPage = page;
+  tbody.innerHTML = rows.length
+    ? rows
         .map((u) => {
           const dkTag = u.du_dieu_kien_bao_ve
             ? `<span class="ck-tag ck-tag--ok">Đủ điều kiện</span>`
@@ -56,7 +61,7 @@ function renderUngVienTable() {
             ? `<span class="ck-mono-pill">${esc(u.ma_hd)}</span> · PB: <span class="mono">${esc(u.ma_gv_phan_bien)}</span>`
             : `<span class="ck-hint" style="margin:0">Chưa phân công</span>`;
           const docBtn = u.tai_lieu_chinh
-            ? `<div style="margin-top:4px"><button type="button" class="ck-btn ck-btn--sm hd-view-doc" data-id="${u.tai_lieu_chinh.nop_bai_id}">Xem ${esc(u.tai_lieu_chinh.ma_moc)} · ${esc(u.tai_lieu_chinh.ten_tep)}</button></div>`
+            ? `<div style="margin-top:4px"><button type="button" class="ck-btn ck-btn--xs hd-view-doc" data-id="${u.tai_lieu_chinh.nop_bai_id}">Xem ${esc(u.tai_lieu_chinh.ma_moc)} · ${esc(u.tai_lieu_chinh.ten_tep)}</button></div>`
             : "";
           return `<tr><td class="mono">${esc(u.ma_sv)}</td><td><span class="ck-mono-pill">${esc(u.ma_de_tai)}</span> ${esc(u.ten_de_tai)}${docBtn}</td><td>${esc(u.nganh)}</td><td class="mono">${esc(u.ma_gv)}</td><td>${dkTag}</td><td>${pcTag}</td></tr>`;
         })
@@ -65,6 +70,17 @@ function renderUngVienTable() {
 
   $$("#tbl-ung-vien .hd-view-doc").forEach((b) => {
     b.addEventListener("click", () => xemTaiLieuNopBai(Number(b.dataset.id), b));
+  });
+
+  renderPager("#uv-pager", {
+    total,
+    page,
+    maxPage,
+    unit: "ứng viên",
+    onPageChange: (next) => {
+      uvPage = next;
+      renderUngVienTable();
+    },
   });
 }
 
@@ -170,11 +186,13 @@ async function submitChamDiem(chotDiem) {
 
 function renderHoiDongList() {
   const container = $("#hd-list-container");
+  const pager = $("#hd-pager");
   if (!container) return;
   const role = store.user?.vai_tro;
   const maLk = store.user?.ma_lien_ket;
 
   if (!store.hoiDong.length) {
+    pager?.classList.add("hidden");
     container.innerHTML = `<div class="ck-card"><div class="ck-empty-state">${
       role === "sinh_vien"
         ? "Bạn chưa được phân công vào tiểu ban Hội đồng bảo vệ nào."
@@ -185,8 +203,10 @@ function renderHoiDongList() {
     return;
   }
 
+  const { rows: hdRows, page, maxPage, total } = paginateRows(store.hoiDong, hdPage, HD_PAGE_SIZE);
+  hdPage = page;
   const pcLookup = new Map();
-  container.innerHTML = store.hoiDong
+  container.innerHTML = hdRows
     .map((hd) => {
       const uyVien = (hd.uy_vien || []).join(", ") || "-";
       const rowsHtml = (hd.phan_cong || []).length
@@ -200,16 +220,16 @@ function renderHoiDongList() {
               const canGrade = !locked && (isCt || isGvhd || isGvpb);
 
               const docBtn = pc.tai_lieu_chinh
-                ? `<button type="button" class="ck-btn ck-btn--sm hd-view-doc" data-id="${pc.tai_lieu_chinh.nop_bai_id}" title="${esc(pc.tai_lieu_chinh.ten_tep)}">Xem ${esc(pc.tai_lieu_chinh.ma_moc)}</button>`
+                ? `<button type="button" class="ck-btn ck-btn--xs hd-view-doc" data-id="${pc.tai_lieu_chinh.nop_bai_id}" title="${esc(pc.tai_lieu_chinh.ten_tep)}">Xem ${esc(pc.tai_lieu_chinh.ma_moc)}</button>`
                 : "";
               const actionBtns = [];
               if (docBtn) actionBtns.push(docBtn);
               if (canGrade) {
-                actionBtns.push(`<button type="button" class="ck-btn ck-btn--sm ck-btn--primary pc-open-grade" data-id="${pc.id}">Chấm điểm</button>`);
+                actionBtns.push(`<button type="button" class="ck-btn ck-btn--xs ck-btn--primary pc-open-grade" data-id="${pc.id}">Chấm điểm</button>`);
               } else if (locked) {
                 actionBtns.push(`<span class="ck-tag ck-tag--ok">Đã khóa</span>`);
               }
-              const actionHtml = actionBtns.length ? `<div class="ck-btn-row">${actionBtns.join("")}</div>` : "-";
+              const actionHtml = actionBtns.length ? `<div class="ck-btn-row--compact">${actionBtns.join("")}</div>` : "-";
               const scorePill = `HD: <b>${pc.diem_gvhd ?? "-"}</b> · PB: <b>${pc.diem_gvpb ?? "-"}</b> · HĐ: <b>${pc.diem_hoi_dong ?? "-"}</b>`;
               const totalCell = pc.diem_tong_ket != null
                 ? `<span class="mono" style="font-size:14px;font-weight:700;color:var(--ck-primary)">${pc.diem_tong_ket}</span> <span class="ck-tag ck-tag--ok">${esc(pc.xep_loai)}</span>`
@@ -263,6 +283,18 @@ function renderHoiDongList() {
   });
   $$("#hd-list-container .hd-view-doc").forEach((b) => {
     b.addEventListener("click", () => xemTaiLieuNopBai(Number(b.dataset.id), b));
+  });
+
+  pager?.classList.toggle("hidden", total <= HD_PAGE_SIZE);
+  renderPager(pager, {
+    total,
+    page,
+    maxPage,
+    unit: "hội đồng",
+    onPageChange: (next) => {
+      hdPage = next;
+      renderHoiDongList();
+    },
   });
 }
 

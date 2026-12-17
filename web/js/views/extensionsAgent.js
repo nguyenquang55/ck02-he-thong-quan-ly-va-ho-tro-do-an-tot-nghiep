@@ -16,15 +16,27 @@ import {
   targetLabel,
 } from "../api.js";
 import { capNhatSoDemThongBao } from "../rbac.js";
-import { closeAllFormDrawers, openConfirmModal, showToast, withLoading } from "../ui.js";
+import { closeAllFormDrawers, openConfirmModal, paginateRows, renderPager, showToast, withLoading } from "../ui.js";
 import { taiVeMinhChung, taiVeTaiLieuNopBai, xemMinhChungGiaHan, xemTaiLieuNopBai } from "./docViewer.js";
 
 let logPage = 1;
 const LOG_PAGE_SIZE = 20;
+let nbGvPage = 1;
+const NB_GV_PAGE_SIZE = 6;
+let ghPage = 1;
+const GH_PAGE_SIZE = 6;
+let nmPage = 1;
+const NM_PAGE_SIZE = 8;
+let dxPage = 1;
+const DX_PAGE_SIZE = 6;
 const AG_PLACEHOLDER_HTML = `<div id="ag-empty-placeholder" class="ck-chat-empty">Kết quả tra cứu dữ liệu hoặc đề xuất thao tác chờ xác nhận sẽ hiển thị tại đây.</div>`;
 
 export function resetExtensionAgentView() {
   logPage = 1;
+  nbGvPage = 1;
+  ghPage = 1;
+  nmPage = 1;
+  dxPage = 1;
   for (const id of ["#log-q", "#log-action", "#filter-moc-gv", "#ag-prompt"]) {
     const el = $(id);
     if (el) el.value = "";
@@ -129,33 +141,25 @@ async function xuLyYKienGvGiaHan(id, dongThuan, onChanged) {
   }
 }
 
-export async function taiBaiNopPhuTrach(onChanged) {
-  const card = $("#gv-submissions-card");
+function renderBaiNopPhuTrachTable(onChanged) {
   const role = store.user?.vai_tro;
-  if (!card || !["giang_vien", "thu_ky_khoa", "chu_tich_hd"].includes(role)) {
-    card?.classList.add("hidden");
-    return;
-  }
-  card.classList.remove("hidden");
   const canGrade = role === "giang_vien" || role === "thu_ky_khoa";
-  const moc = $("#filter-moc-gv")?.value || "";
-  const url = moc ? `/api/nop-bai/phu-trach?ma_moc=${encodeURIComponent(moc)}` : "/api/nop-bai/phu-trach";
-  const data = await apiFetch(url);
-  store.nopBaiGv = data.danh_sach || [];
+  const { rows, page, maxPage, total } = paginateRows(store.nopBaiGv, nbGvPage, NB_GV_PAGE_SIZE);
+  nbGvPage = page;
 
-  $("#tbl-nop-bai-gv tbody").innerHTML = store.nopBaiGv.length
-    ? store.nopBaiGv
+  $("#tbl-nop-bai-gv tbody").innerHTML = rows.length
+    ? rows
         .map((n) => {
           const btns = [];
           if (n.co_tep_luu) {
-            btns.push(`<button type="button" class="ck-btn ck-btn--sm nb-view-doc" data-id="${n.id}">Xem tài liệu</button>`);
-            btns.push(`<button type="button" class="ck-btn ck-btn--sm nb-dl-doc" data-id="${n.id}" data-name="${esc(n.ten_tep)}">Tải về</button>`);
+            btns.push(`<button type="button" class="ck-btn ck-btn--xs nb-view-doc" data-id="${n.id}" title="Xem trước PDF">Xem PDF</button>`);
+            btns.push(`<button type="button" class="ck-btn ck-btn--xs nb-dl-doc" data-id="${n.id}" data-name="${esc(n.ten_tep)}" title="Tải tệp PDF gốc">Tải</button>`);
           }
           if (canGrade) {
-            btns.push(`<button type="button" class="ck-btn ck-btn--success ck-btn--sm nb-gv-act" data-id="${n.id}" data-dg="dat">Đạt</button>`);
-            btns.push(`<button type="button" class="ck-btn ck-btn--danger ck-btn--sm nb-gv-act" data-id="${n.id}" data-dg="yeu_cau_sua">Yêu cầu sửa</button>`);
+            btns.push(`<button type="button" class="ck-btn ck-btn--success ck-btn--xs nb-gv-act" data-id="${n.id}" data-dg="dat" title="Chấm đạt mốc">Đạt</button>`);
+            btns.push(`<button type="button" class="ck-btn ck-btn--danger ck-btn--xs nb-gv-act" data-id="${n.id}" data-dg="yeu_cau_sua" title="Yêu cầu chỉnh sửa">Sửa</button>`);
           }
-          const actionHtml = btns.length ? `<div class="ck-btn-row">${btns.join("")}</div>` : "-";
+          const actionHtml = btns.length ? `<div class="ck-btn-row--compact">${btns.join("")}</div>` : "-";
           return `
           <tr>
             <td class="mono">${esc(n.ma_sv)}<div class="ck-hint" style="margin:0">${esc(n.ho_ten_sv)}</div></td>
@@ -178,6 +182,32 @@ export async function taiBaiNopPhuTrach(onChanged) {
   $$(".nb-dl-doc").forEach((b) => {
     b.addEventListener("click", () => taiVeTaiLieuNopBai(Number(b.dataset.id), b.dataset.name, b));
   });
+
+  renderPager("#nb-gv-pager", {
+    total,
+    page,
+    maxPage,
+    unit: "bài nộp",
+    onPageChange: (next) => {
+      nbGvPage = next;
+      renderBaiNopPhuTrachTable(onChanged);
+    },
+  });
+}
+
+export async function taiBaiNopPhuTrach(onChanged) {
+  const card = $("#gv-submissions-card");
+  const role = store.user?.vai_tro;
+  if (!card || !["giang_vien", "thu_ky_khoa", "chu_tich_hd"].includes(role)) {
+    card?.classList.add("hidden");
+    return;
+  }
+  card.classList.remove("hidden");
+  const moc = $("#filter-moc-gv")?.value || "";
+  const url = moc ? `/api/nop-bai/phu-trach?ma_moc=${encodeURIComponent(moc)}` : "/api/nop-bai/phu-trach";
+  const data = await apiFetch(url);
+  store.nopBaiGv = data.danh_sach || [];
+  renderBaiNopPhuTrachTable(onChanged);
 }
 
 function renderGiaHanInbox(onChanged) {
@@ -254,37 +284,54 @@ function renderGiaHanInbox(onChanged) {
   });
 }
 
-export async function taiNhacMocVaGiaHan(onChanged) {
-  const [ls, gh] = await Promise.all([apiFetch("/api/nhac-moc/lich-su?limit=30"), apiFetch("/api/gia-han")]);
-  store.nhacMoc = ls.danh_sach || [];
-  store.giaHan = gh.danh_sach || [];
+function renderNhacMocTable() {
+  const { rows, page, maxPage, total } = paginateRows(store.nhacMoc, nmPage, NM_PAGE_SIZE);
+  nmPage = page;
+  $("#tbl-nhac-moc tbody").innerHTML = rows.length
+    ? rows
+        .map(
+          (x) =>
+            `<tr><td class="mono">${esc(x.ma_sv)}</td><td><span class="ck-mono-pill">${esc(x.ma_moc)}</span></td><td>${esc(reminderTypeLabel(x.loai_nhac))}</td><td class="mono">${esc(x.ngay_gui)}</td><td>${esc(x.noi_dung)}</td></tr>`
+        )
+        .join("")
+    : `<tr><td colspan="5" class="ck-empty-state">Chưa có lịch sử nhắc mốc nào.</td></tr>`;
 
-  $("#tbl-nhac-moc tbody").innerHTML = store.nhacMoc
-    .map(
-      (x) =>
-        `<tr><td class="mono">${esc(x.ma_sv)}</td><td><span class="ck-mono-pill">${esc(x.ma_moc)}</span></td><td>${esc(reminderTypeLabel(x.loai_nhac))}</td><td class="mono">${esc(x.ngay_gui)}</td><td>${esc(x.noi_dung)}</td></tr>`
-    )
-    .join("");
+  renderPager("#nm-pager", {
+    total,
+    page,
+    maxPage,
+    unit: "lượt nhắc",
+    onPageChange: (next) => {
+      nmPage = next;
+      renderNhacMocTable();
+    },
+  });
+}
 
-  $("#tbl-gia-han tbody").innerHTML = store.giaHan
-    .map((g) => {
-      const role = store.user?.vai_tro;
-      const canReview = g.trang_thai === "cho_duyet" && (role === "thu_ky_khoa" || role === "chu_tich_hd");
-      const canGvOpine = g.trang_thai === "cho_duyet" && role === "giang_vien";
-      let actions = esc(g.nguoi_duyet || (g.trang_thai === "cho_duyet" ? "Chờ phê duyệt" : "-"));
-      if (canReview) {
-        actions = `<div class="ck-btn-row"><button class="ck-btn ck-btn--success ck-btn--sm gh-act" data-id="${g.id}" data-ok="1">Duyệt</button><button class="ck-btn ck-btn--danger ck-btn--sm gh-act" data-id="${g.id}" data-ok="0">Từ chối</button></div>`;
-      } else if (canGvOpine) {
-        actions = `<div class="ck-btn-row"><button class="ck-btn ck-btn--success ck-btn--sm gh-gv-op" data-id="${g.id}" data-ok="1">Đồng thuận</button><button class="ck-btn ck-btn--danger ck-btn--sm gh-gv-op" data-id="${g.id}" data-ok="0">Không ĐT</button></div>`;
-      }
-      const mcBtn = g.co_minh_chung
-        ? ` <button type="button" class="ck-btn ck-btn--sm gh-view-mc" data-id="${g.id}" data-name="${esc(g.tep_minh_chung)}">Xem minh chứng</button>`
-        : "";
-      const mcNote = g.tep_minh_chung ? `<div class="ck-hint" style="margin:2px 0 0">Minh chứng: ${esc(g.tep_minh_chung)}${mcBtn}</div>` : "";
-      const gvNote = g.y_kien_gv && g.y_kien_gv !== "chua_co_y_kien" ? `<div style="margin-top:4px">${statusTag(g.y_kien_gv)}</div>` : "";
-      return `<tr><td class="mono">#${g.id}</td><td class="mono">${esc(g.ma_sv)}</td><td><span class="ck-mono-pill">${esc(g.ma_moc)}</span></td><td>${g.so_ngay_xin} ngày</td><td>${esc(g.ly_do)}${mcNote}${gvNote}</td><td>${statusTag(g.trang_thai)}</td><td>${actions}</td></tr>`;
-    })
-    .join("");
+function renderGiaHanTable(onChanged) {
+  const { rows, page, maxPage, total } = paginateRows(store.giaHan, ghPage, GH_PAGE_SIZE);
+  ghPage = page;
+  $("#tbl-gia-han tbody").innerHTML = rows.length
+    ? rows
+        .map((g) => {
+          const role = store.user?.vai_tro;
+          const canReview = g.trang_thai === "cho_duyet" && (role === "thu_ky_khoa" || role === "chu_tich_hd");
+          const canGvOpine = g.trang_thai === "cho_duyet" && role === "giang_vien";
+          let actions = esc(g.nguoi_duyet || (g.trang_thai === "cho_duyet" ? "Chờ phê duyệt" : "-"));
+          if (canReview) {
+            actions = `<div class="ck-btn-row--compact"><button class="ck-btn ck-btn--success ck-btn--xs gh-act" data-id="${g.id}" data-ok="1">Duyệt</button><button class="ck-btn ck-btn--danger ck-btn--xs gh-act" data-id="${g.id}" data-ok="0">Từ chối</button></div>`;
+          } else if (canGvOpine) {
+            actions = `<div class="ck-btn-row--compact"><button class="ck-btn ck-btn--success ck-btn--xs gh-gv-op" data-id="${g.id}" data-ok="1">Đồng thuận</button><button class="ck-btn ck-btn--danger ck-btn--xs gh-gv-op" data-id="${g.id}" data-ok="0">Không ĐT</button></div>`;
+          }
+          const mcBtn = g.co_minh_chung
+            ? ` <button type="button" class="ck-btn ck-btn--xs gh-view-mc" data-id="${g.id}" data-name="${esc(g.tep_minh_chung)}">Xem MC</button>`
+            : "";
+          const mcNote = g.tep_minh_chung ? `<div class="ck-hint" style="margin:2px 0 0">Minh chứng: ${esc(g.tep_minh_chung)}${mcBtn}</div>` : "";
+          const gvNote = g.y_kien_gv && g.y_kien_gv !== "chua_co_y_kien" ? `<div style="margin-top:4px">${statusTag(g.y_kien_gv)}</div>` : "";
+          return `<tr><td class="mono">#${g.id}</td><td class="mono">${esc(g.ma_sv)}</td><td><span class="ck-mono-pill">${esc(g.ma_moc)}</span></td><td>${g.so_ngay_xin} ngày</td><td>${esc(g.ly_do)}${mcNote}${gvNote}</td><td>${statusTag(g.trang_thai)}</td><td>${actions}</td></tr>`;
+        })
+        .join("")
+    : `<tr><td colspan="7" class="ck-empty-state">Chưa có đơn xin gia hạn nào.</td></tr>`;
 
   $$(".gh-act").forEach((b) => {
     b.addEventListener("click", () => xuLyDuyetGiaHan(Number(b.dataset.id), b.dataset.ok === "1", onChanged));
@@ -296,30 +343,51 @@ export async function taiNhacMocVaGiaHan(onChanged) {
     b.addEventListener("click", () => xemMinhChungGiaHan(Number(b.dataset.id), b.dataset.name, b));
   });
 
+  renderPager("#gh-pager", {
+    total,
+    page,
+    maxPage,
+    unit: "đơn gia hạn",
+    onPageChange: (next) => {
+      ghPage = next;
+      renderGiaHanTable(onChanged);
+    },
+  });
+}
+
+export async function taiNhacMocVaGiaHan(onChanged) {
+  const [ls, gh] = await Promise.all([apiFetch("/api/nhac-moc/lich-su?limit=200"), apiFetch("/api/gia-han")]);
+  store.nhacMoc = ls.danh_sach || [];
+  store.giaHan = gh.danh_sach || [];
+
+  renderNhacMocTable();
+  renderGiaHanTable(onChanged);
   renderGiaHanInbox(onChanged);
   await taiBaiNopPhuTrach(onChanged);
   capNhatSoDemThongBao();
 }
 
-export async function taiAgentDeXuat(onChanged) {
-  const dx = await apiFetch("/api/agent/de-xuat");
-  store.deXuat = dx.danh_sach || [];
+function renderDeXuatTable(onChanged) {
+  const { rows, page, maxPage, total } = paginateRows(store.deXuat, dxPage, DX_PAGE_SIZE);
+  dxPage = page;
 
-  $("#tbl-de-xuat tbody").innerHTML = store.deXuat
-    .map((d) => {
-      const role = store.user?.vai_tro;
-      const maLk = store.user?.ma_lien_ket;
-      const canSvConfirm =
-        role === "sinh_vien" &&
-        d.nguoi_yeu_cau === maLk &&
-        ["xin_gia_han", "dang_ky_de_tai"].includes(d.hanh_dong);
-      const canConfirm = d.trang_thai === "cho_xac_nhan" && (role === "thu_ky_khoa" || canSvConfirm);
-      const btn = canConfirm
-        ? `<div class="ck-btn-row"><button class="ck-btn ck-btn--success ck-btn--sm ag-cfm" data-id="${esc(d.ma_xac_nhan)}" data-ok="1">Xác nhận ghi</button><button class="ck-btn ck-btn--danger ck-btn--sm ag-cfm" data-id="${esc(d.ma_xac_nhan)}" data-ok="0">Hủy</button></div>`
-        : esc(d.nguoi_xu_ly || (d.trang_thai === "cho_xac_nhan" ? "Chờ xác nhận" : "-"));
-      return `<tr><td><span class="ck-mono-pill">${esc(d.ma_xac_nhan)}</span></td><td>${esc(actionLabel(d.hanh_dong))}</td><td>${esc(d.mo_ta)}</td><td>${statusTag(d.trang_thai)}</td><td>${btn}</td></tr>`;
-    })
-    .join("");
+  $("#tbl-de-xuat tbody").innerHTML = rows.length
+    ? rows
+        .map((d) => {
+          const role = store.user?.vai_tro;
+          const maLk = store.user?.ma_lien_ket;
+          const canSvConfirm =
+            role === "sinh_vien" &&
+            d.nguoi_yeu_cau === maLk &&
+            ["xin_gia_han", "dang_ky_de_tai"].includes(d.hanh_dong);
+          const canConfirm = d.trang_thai === "cho_xac_nhan" && (role === "thu_ky_khoa" || canSvConfirm);
+          const btn = canConfirm
+            ? `<div class="ck-btn-row--compact"><button class="ck-btn ck-btn--success ck-btn--xs ag-cfm" data-id="${esc(d.ma_xac_nhan)}" data-ok="1">Xác nhận</button><button class="ck-btn ck-btn--danger ck-btn--xs ag-cfm" data-id="${esc(d.ma_xac_nhan)}" data-ok="0">Hủy</button></div>`
+            : esc(d.nguoi_xu_ly || (d.trang_thai === "cho_xac_nhan" ? "Chờ xác nhận" : "-"));
+          return `<tr><td><span class="ck-mono-pill">${esc(d.ma_xac_nhan)}</span></td><td>${esc(actionLabel(d.hanh_dong))}</td><td>${esc(d.mo_ta)}</td><td>${statusTag(d.trang_thai)}</td><td>${btn}</td></tr>`;
+        })
+        .join("")
+    : `<tr><td colspan="5" class="ck-empty-state">Chưa có đề xuất thao tác nào.</td></tr>`;
 
   $$(".ag-cfm").forEach((b) => {
     b.addEventListener("click", async () => {
@@ -348,6 +416,22 @@ export async function taiAgentDeXuat(onChanged) {
     });
   });
 
+  renderPager("#dx-pager", {
+    total,
+    page,
+    maxPage,
+    unit: "đề xuất",
+    onPageChange: (next) => {
+      dxPage = next;
+      renderDeXuatTable(onChanged);
+    },
+  });
+}
+
+export async function taiAgentDeXuat(onChanged) {
+  const dx = await apiFetch("/api/agent/de-xuat");
+  store.deXuat = dx.danh_sach || [];
+  renderDeXuatTable(onChanged);
   capNhatSoDemThongBao();
 }
 
@@ -373,17 +457,16 @@ export async function taiNhatKy() {
         .join("")
     : `<tr><td colspan="5" class="ck-empty-state">Không có bản ghi nhật ký phù hợp.</td></tr>`;
 
-  const pager = $("#log-pager");
-  if (pager) {
-    pager.innerHTML = `
-      <span>Tổng <b>${tongSo}</b> sự kiện · Trang <b>${logPage}/${maxPage}</b></span>
-      <div class="ck-btn-row">
-        <button type="button" id="log-prev" class="ck-btn ck-btn--sm" ${logPage <= 1 ? "disabled" : ""}>Trang trước</button>
-        <button type="button" id="log-next" class="ck-btn ck-btn--sm" ${logPage >= maxPage ? "disabled" : ""}>Trang sau</button>
-      </div>`;
-    $("#log-prev")?.addEventListener("click", () => { if (logPage > 1) { logPage--; taiNhatKy(); } });
-    $("#log-next")?.addEventListener("click", () => { if (logPage < maxPage) { logPage++; taiNhatKy(); } });
-  }
+  renderPager("#log-pager", {
+    total: tongSo,
+    page: logPage,
+    maxPage,
+    unit: "sự kiện",
+    onPageChange: (next) => {
+      logPage = next;
+      taiNhatKy();
+    },
+  });
 }
 
 function appendAgentMessage(role, html) {
@@ -425,7 +508,7 @@ export function bindExtensionAgentEvents(onChanged) {
     });
   });
 
-  $("#filter-moc-gv")?.addEventListener("change", () => taiBaiNopPhuTrach(onChanged));
+  $("#filter-moc-gv")?.addEventListener("change", () => { nbGvPage = 1; taiBaiNopPhuTrach(onChanged); });
 
   $("#form-gia-han")?.addEventListener("submit", async (ev) => {
     ev.preventDefault();

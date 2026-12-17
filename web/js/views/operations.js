@@ -6,7 +6,14 @@
  */
 import { $, $$, apiFetch, appealTypeLabel, esc, statusLabel, statusTag, store, targetLabel } from "../api.js";
 import { capNhatSoDemThongBao } from "../rbac.js";
-import { closeAllFormDrawers, openConfirmModal, showToast, withLoading } from "../ui.js";
+import { closeAllFormDrawers, openConfirmModal, paginateRows, renderPager, showToast, withLoading } from "../ui.js";
+
+let tbPage = 1;
+const TB_PAGE_SIZE = 8;
+let knPage = 1;
+const KN_PAGE_SIZE = 6;
+let dotPage = 1;
+const DOT_PAGE_SIZE = 5;
 
 function slaBadge(k) {
   if (!["moi_tiep_nhan", "dang_xu_ly"].includes(k.trang_thai)) {
@@ -58,36 +65,27 @@ export function resetOperationFilters() {
   }
 }
 
-export async function taiNganHangDeTai(onChanged) {
-  const nganh = $("#filter-tb-nganh")?.value || "";
-  const tt = $("#filter-tb-tt")?.value || "";
-  const q = $("#filter-tb-q")?.value.trim() || "";
-  const qs = new URLSearchParams();
-  if (nganh) qs.set("nganh", nganh);
-  if (tt) qs.set("trang_thai", tt);
-  if (q) qs.set("q", q);
-  const url = qs.toString() ? `/api/ngan-hang-de-tai?${qs.toString()}` : "/api/ngan-hang-de-tai";
-  const res = await apiFetch(url);
-  store.nganHangDeTai = res.danh_sach || [];
-
+function renderTopicBankTable(onChanged) {
   const tbody = $("#tbl-topic-bank tbody");
   if (!tbody) return;
   const role = store.user?.vai_tro;
   const maLk = store.user?.ma_lien_ket;
+  const { rows, page, maxPage, total } = paginateRows(store.nganHangDeTai, tbPage, TB_PAGE_SIZE);
+  tbPage = page;
 
-  tbody.innerHTML = store.nganHangDeTai.length
-    ? store.nganHangDeTai
+  tbody.innerHTML = rows.length
+    ? rows
         .map((g) => {
           const canPick = role === "sinh_vien" && g.trang_thai === "mo" && g.da_nhan_suat < g.so_suat;
           const canManage = role === "thu_ky_khoa" || (role === "giang_vien" && g.ma_gv === maLk);
           const btns = [];
           if (canPick) {
-            btns.push(`<button class="ck-btn ck-btn--success ck-btn--sm tb-pick" data-ma="${esc(g.ma_goi_y)}" data-ten="${esc(g.ten_de_tai)}">Chọn đăng ký</button>`);
+            btns.push(`<button class="ck-btn ck-btn--success ck-btn--xs tb-pick" data-ma="${esc(g.ma_goi_y)}" data-ten="${esc(g.ten_de_tai)}">Chọn ĐK</button>`);
           }
           if (canManage && g.trang_thai === "mo") {
-            btns.push(`<button class="ck-btn ck-btn--sm tb-toggle" data-ma="${esc(g.ma_goi_y)}" data-tt="dong">Đóng</button>`);
+            btns.push(`<button class="ck-btn ck-btn--xs tb-toggle" data-ma="${esc(g.ma_goi_y)}" data-tt="dong">Đóng</button>`);
           } else if (canManage && g.trang_thai === "dong" && g.da_nhan_suat < g.so_suat) {
-            btns.push(`<button class="ck-btn ck-btn--sm tb-toggle" data-ma="${esc(g.ma_goi_y)}" data-tt="mo">Mở lại</button>`);
+            btns.push(`<button class="ck-btn ck-btn--xs tb-toggle" data-ma="${esc(g.ma_goi_y)}" data-tt="mo">Mở lại</button>`);
           }
           const skills = g.yeu_cau_ky_nang ? `<div class="ck-hint" style="margin:2px 0 0">Kỹ năng: ${esc(g.yeu_cau_ky_nang)}</div>` : "";
           return `
@@ -98,7 +96,7 @@ export async function taiNganHangDeTai(onChanged) {
               <td><span class="mono">${esc(g.ma_gv)}</span> (${g.gv_so_sv_hien_tai}/${g.gv_han_muc})<div class="ck-hint" style="margin:0">${esc(g.ten_gv)}</div></td>
               <td class="mono">${g.da_nhan_suat} / ${g.so_suat}</td>
               <td>${statusTag(g.trang_thai)}</td>
-              <td>${btns.length ? `<div class="ck-btn-row">${btns.join("")}</div>` : "-"}</td>
+              <td>${btns.length ? `<div class="ck-btn-row--compact">${btns.join("")}</div>` : "-"}</td>
             </tr>`;
         })
         .join("")
@@ -110,6 +108,31 @@ export async function taiNganHangDeTai(onChanged) {
   $$(".tb-toggle").forEach((b) => {
     b.addEventListener("click", () => xuLyTrangThaiGoiY(b.dataset.ma, b.dataset.tt, onChanged));
   });
+
+  renderPager("#tb-pager", {
+    total,
+    page,
+    maxPage,
+    unit: "đề tài gợi ý",
+    onPageChange: (next) => {
+      tbPage = next;
+      renderTopicBankTable(onChanged);
+    },
+  });
+}
+
+export async function taiNganHangDeTai(onChanged) {
+  const nganh = $("#filter-tb-nganh")?.value || "";
+  const tt = $("#filter-tb-tt")?.value || "";
+  const q = $("#filter-tb-q")?.value.trim() || "";
+  const qs = new URLSearchParams();
+  if (nganh) qs.set("nganh", nganh);
+  if (tt) qs.set("trang_thai", tt);
+  if (q) qs.set("q", q);
+  const url = qs.toString() ? `/api/ngan-hang-de-tai?${qs.toString()}` : "/api/ngan-hang-de-tai";
+  const res = await apiFetch(url);
+  store.nganHangDeTai = res.danh_sach || [];
+  renderTopicBankTable(onChanged);
 }
 
 async function xuLyKhieuNaiModal(maKn, trangThaiMoi, onChanged) {
@@ -202,28 +225,44 @@ function renderKhieuNaiInbox(onChanged) {
   });
 }
 
+function renderKhieuNaiTable() {
+  const tbody = $("#tbl-khieu-nai tbody");
+  if (!tbody) return;
+  const { rows, page, maxPage, total } = paginateRows(store.khieuNai, knPage, KN_PAGE_SIZE);
+  knPage = page;
+  tbody.innerHTML = rows.length
+    ? rows
+        .map(
+          (k) => `
+          <tr>
+            <td><span class="ck-mono-pill">${esc(k.ma_khieu_nai)}</span></td>
+            <td class="mono">${esc(k.nguoi_gui)}</td>
+            <td><b>${esc(k.tieu_de)}</b><div class="ck-hint" style="margin:2px 0 0">${esc(appealTypeLabel(k.loai_khieu_nai))}${k.doi_tuong ? ` · ${esc(k.doi_tuong)}` : ""}</div></td>
+            <td>${slaBadge(k)}<div class="ck-hint" style="margin:2px 0 0">${esc(k.han_phan_hoi.slice(0, 16).replace("T", " "))}</div></td>
+            <td>${statusTag(k.trang_thai)}</td>
+            <td>${esc(k.phan_hoi || "-")}</td>
+          </tr>`
+        )
+        .join("")
+    : `<tr><td colspan="6" class="ck-empty-state">Chưa có khiếu nại nào được ghi nhận.</td></tr>`;
+
+  renderPager("#kn-pager", {
+    total,
+    page,
+    maxPage,
+    unit: "khiếu nại",
+    onPageChange: (next) => {
+      knPage = next;
+      renderKhieuNaiTable();
+    },
+  });
+}
+
 export async function taiKhieuNai(onChanged) {
   const res = await apiFetch("/api/khieu-nai");
   store.khieuNai = res.danh_sach || [];
 
-  const tbody = $("#tbl-khieu-nai tbody");
-  if (tbody) {
-    tbody.innerHTML = store.khieuNai.length
-      ? store.khieuNai
-          .map(
-            (k) => `
-            <tr>
-              <td><span class="ck-mono-pill">${esc(k.ma_khieu_nai)}</span></td>
-              <td class="mono">${esc(k.nguoi_gui)}</td>
-              <td><b>${esc(k.tieu_de)}</b><div class="ck-hint" style="margin:2px 0 0">${esc(appealTypeLabel(k.loai_khieu_nai))}${k.doi_tuong ? ` · ${esc(k.doi_tuong)}` : ""}</div></td>
-              <td>${slaBadge(k)}<div class="ck-hint" style="margin:2px 0 0">${esc(k.han_phan_hoi.slice(0, 16).replace("T", " "))}</div></td>
-              <td>${statusTag(k.trang_thai)}</td>
-              <td>${esc(k.phan_hoi || "-")}</td>
-            </tr>`
-          )
-          .join("")
-      : `<tr><td colspan="6" class="ck-empty-state">Chưa có khiếu nại nào được ghi nhận.</td></tr>`;
-  }
+  renderKhieuNaiTable();
   renderKhieuNaiInbox(onChanged);
   capNhatSoDemThongBao();
 }
@@ -245,6 +284,84 @@ function capNhatBoLocDot() {
   }
 }
 
+function renderDotDoAnTable(onChanged) {
+  const role = store.user?.vai_tro;
+  const isTk = role === "thu_ky_khoa";
+  const tbodyDot = $("#tbl-dot-do-an tbody");
+  if (!tbodyDot) return;
+  const { rows, page, maxPage, total } = paginateRows(store.dotDoAn, dotPage, DOT_PAGE_SIZE);
+  dotPage = page;
+  tbodyDot.innerHTML = rows.length
+    ? rows
+        .map((d) => {
+          const btns = [];
+          if (isTk && d.trang_thai === "dang_mo" && !d.la_dot_hien_tai) {
+            btns.push(`<button class="ck-btn ck-btn--xs dot-act-btn" data-ma="${esc(d.ma_dot)}">Kích hoạt</button>`);
+          }
+          if (isTk && d.trang_thai === "dang_mo") {
+            btns.push(`<button class="ck-btn ck-btn--danger ck-btn--xs dot-close-btn" data-ma="${esc(d.ma_dot)}">Đóng học kỳ</button>`);
+          }
+          return `
+            <tr>
+              <td><span class="ck-mono-pill">${esc(d.ma_dot)}</span>${d.la_dot_hien_tai ? ` <span class="ck-tag ck-tag--ok">Hiện tại</span>` : ""}</td>
+              <td class="mono">${esc(d.ngay_bat_dau)} → ${esc(d.ngay_ket_thuc)}</td>
+              <td class="mono">${d.so_hoat_dong} hoạt động / ${d.so_luu_tru} lưu trữ</td>
+              <td>${statusTag(d.trang_thai)}</td>
+              <td>${btns.length ? `<div class="ck-btn-row--compact">${btns.join("")}</div>` : "-"}</td>
+            </tr>`;
+        })
+        .join("")
+    : `<tr><td colspan="5" class="ck-empty-state">Chưa có đợt đồ án nào.</td></tr>`;
+
+  $$(".dot-act-btn").forEach((b) => {
+    b.addEventListener("click", async () => {
+      try {
+        await apiFetch(`/api/dot-do-an/${encodeURIComponent(b.dataset.ma)}/kich-hoat`, { method: "POST" });
+        showToast(`Đã đặt ${b.dataset.ma} làm đợt hiện tại.`, "ok");
+        await onChanged();
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    });
+  });
+
+  $$(".dot-close-btn").forEach((b) => {
+    b.addEventListener("click", async () => {
+      const maDot = b.dataset.ma;
+      const resModal = await openConfirmModal({
+        title: `Đóng học kỳ & Lưu trữ đợt ${maDot}`,
+        message: "Thao tác này sẽ chuyển toàn bộ đề tài đã duyệt của đợt sang trạng thái 'Lưu trữ' (vẫn giữ lại để chống trùng 3 kỳ) và giải phóng hạn mức GVHD về đúng thực tế hoạt động. Ghi chú đóng đợt:",
+        requireReason: false,
+        confirmText: "Xác nhận Đóng học kỳ",
+        danger: true,
+      });
+      if (!resModal.ok) return;
+      try {
+        const r = await apiFetch(`/api/dot-do-an/${encodeURIComponent(maDot)}/dong`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ghi_chu: resModal.reason || "Đóng tổng kết học kỳ" }),
+        });
+        showToast(`Đã đóng đợt ${maDot}: lưu trữ ${r.so_de_tai_luu_tru} đề tài và giải phóng hạn mức GVHD.`, "ok");
+        await onChanged();
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    });
+  });
+
+  renderPager("#dot-pager", {
+    total,
+    page,
+    maxPage,
+    unit: "đợt đồ án",
+    onPageChange: (next) => {
+      dotPage = next;
+      renderDotDoAnTable(onChanged);
+    },
+  });
+}
+
 export async function taiQuanTriDot(onChanged) {
   const [dotRes, mocRes] = await Promise.all([apiFetch("/api/dot-do-an"), apiFetch("/api/moc-tien-do")]);
   store.dotDoAn = dotRes.danh_sach || [];
@@ -256,68 +373,7 @@ export async function taiQuanTriDot(onChanged) {
   const pill = $("#header-term-pill");
   if (pill) pill.textContent = `Đợt: ${store.dotHienTai || "-"}`;
 
-  const role = store.user?.vai_tro;
-  const isTk = role === "thu_ky_khoa";
-
-  const tbodyDot = $("#tbl-dot-do-an tbody");
-  if (tbodyDot) {
-    tbodyDot.innerHTML = store.dotDoAn
-      .map((d) => {
-        const btns = [];
-        if (isTk && d.trang_thai === "dang_mo" && !d.la_dot_hien_tai) {
-          btns.push(`<button class="ck-btn ck-btn--sm dot-act-btn" data-ma="${esc(d.ma_dot)}">Kích hoạt</button>`);
-        }
-        if (isTk && d.trang_thai === "dang_mo") {
-          btns.push(`<button class="ck-btn ck-btn--danger ck-btn--sm dot-close-btn" data-ma="${esc(d.ma_dot)}">Đóng học kỳ</button>`);
-        }
-        return `
-          <tr>
-            <td><span class="ck-mono-pill">${esc(d.ma_dot)}</span>${d.la_dot_hien_tai ? ` <span class="ck-tag ck-tag--ok">Hiện tại</span>` : ""}</td>
-            <td class="mono">${esc(d.ngay_bat_dau)} → ${esc(d.ngay_ket_thuc)}</td>
-            <td class="mono">${d.so_hoat_dong} hoạt động / ${d.so_luu_tru} lưu trữ</td>
-            <td>${statusTag(d.trang_thai)}</td>
-            <td>${btns.length ? `<div class="ck-btn-row">${btns.join("")}</div>` : "-"}</td>
-          </tr>`;
-      })
-      .join("");
-
-    $$(".dot-act-btn").forEach((b) => {
-      b.addEventListener("click", async () => {
-        try {
-          await apiFetch(`/api/dot-do-an/${encodeURIComponent(b.dataset.ma)}/kich-hoat`, { method: "POST" });
-          showToast(`Đã đặt ${b.dataset.ma} làm đợt hiện tại.`, "ok");
-          await onChanged();
-        } catch (e) {
-          showToast(e.message, "err");
-        }
-      });
-    });
-
-    $$(".dot-close-btn").forEach((b) => {
-      b.addEventListener("click", async () => {
-        const maDot = b.dataset.ma;
-        const resModal = await openConfirmModal({
-          title: `Đóng học kỳ & Lưu trữ đợt ${maDot}`,
-          message: "Thao tác này sẽ chuyển toàn bộ đề tài đã duyệt của đợt sang trạng thái 'Lưu trữ' (vẫn giữ lại để chống trùng 3 kỳ) và giải phóng hạn mức GVHD về đúng thực tế hoạt động. Ghi chú đóng đợt:",
-          requireReason: false,
-          confirmText: "Xác nhận Đóng học kỳ",
-          danger: true,
-        });
-        if (!resModal.ok) return;
-        try {
-          const r = await apiFetch(`/api/dot-do-an/${encodeURIComponent(maDot)}/dong`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ghi_chu: resModal.reason || "Đóng tổng kết học kỳ" }),
-          });
-          showToast(`Đã đóng đợt ${maDot}: lưu trữ ${r.so_de_tai_luu_tru} đề tài và giải phóng hạn mức GVHD.`, "ok");
-          await onChanged();
-        } catch (e) {
-          showToast(e.message, "err");
-        }
-      });
-    });
-  }
+  renderDotDoAnTable(onChanged);
 
   const tbodyMoc = $("#tbl-cau-hinh-moc tbody");
   if (tbodyMoc) {
@@ -360,12 +416,12 @@ export async function taiVanHanhVaNganHang(onChanged) {
 }
 
 export function bindOperationEvents(onChanged) {
-  $("#filter-tb-nganh")?.addEventListener("change", () => taiNganHangDeTai(onChanged));
-  $("#filter-tb-tt")?.addEventListener("change", () => taiNganHangDeTai(onChanged));
+  $("#filter-tb-nganh")?.addEventListener("change", () => { tbPage = 1; taiNganHangDeTai(onChanged); });
+  $("#filter-tb-tt")?.addEventListener("change", () => { tbPage = 1; taiNganHangDeTai(onChanged); });
   let tTb = null;
   $("#filter-tb-q")?.addEventListener("input", () => {
     clearTimeout(tTb);
-    tTb = setTimeout(() => taiNganHangDeTai(onChanged), 250);
+    tTb = setTimeout(() => { tbPage = 1; taiNganHangDeTai(onChanged); }, 250);
   });
   $("#btn-reload-kn")?.addEventListener("click", () => taiKhieuNai(onChanged));
 

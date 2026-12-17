@@ -137,3 +137,46 @@ export function openCitationModal(title, content) {
   $("#citation-modal-close")?.addEventListener("click", close);
   backdrop.addEventListener("click", close);
 }
+
+/**
+ * Cắt trang dữ liệu an toàn theo trang hiện tại.
+ * @param {Array} items
+ * @param {number} page
+ * @param {number} pageSize
+ */
+export function paginateRows(items, page, pageSize) {
+  const list = Array.isArray(items) ? items : [];
+  const size = Math.max(1, Number(pageSize) || 10);
+  const total = list.length;
+  const maxPage = Math.max(1, Math.ceil(total / size));
+  const safePage = Math.min(Math.max(1, Number(page) || 1), maxPage);
+  const start = (safePage - 1) * size;
+  return {
+    rows: list.slice(start, start + size),
+    page: safePage,
+    maxPage,
+    total,
+  };
+}
+
+/**
+ * Dựng thanh phân trang chuẩn (dùng chung cho mọi bảng).
+ */
+export function renderPager(target, { total = 0, page = 1, maxPage = 1, unit = "bản ghi", onPageChange } = {}) {
+  const el = typeof target === "string" ? $(target) : target;
+  if (!el) return;
+  const safeMax = Math.max(1, Number(maxPage) || 1);
+  const safePage = Math.min(Math.max(1, Number(page) || 1), safeMax);
+  el.innerHTML = `
+    <span>Tổng <b>${total}</b> ${esc(unit)} · Trang <b>${safePage}/${safeMax}</b></span>
+    <div class="ck-btn-row">
+      <button type="button" class="ck-btn ck-btn--xs pager-prev" ${safePage <= 1 ? "disabled" : ""}>Trang trước</button>
+      <button type="button" class="ck-btn ck-btn--xs pager-next" ${safePage >= safeMax ? "disabled" : ""}>Trang sau</button>
+    </div>`;
+  el.querySelector(".pager-prev")?.addEventListener("click", () => {
+    if (safePage > 1 && onPageChange) onPageChange(safePage - 1);
+  });
+  el.querySelector(".pager-next")?.addEventListener("click", () => {
+    if (safePage < safeMax && onPageChange) onPageChange(safePage + 1);
+  });
+}

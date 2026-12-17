@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quản lý &amp; Hỗ trợ Đồ án Tốt nghiệp</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261223" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261224" />
 </head>
 <body>
   <!-- LOGIN CANVAS: Thesis Lifecycle Workflow Backdrop + Central Session Auth Card -->
@@ -284,6 +284,7 @@
                     <tbody></tbody>
                   </table>
                 </div>
+                <div id="gv-home-dt-pager" class="ck-pager"></div>
               </div>
             </div>
 
@@ -403,6 +404,7 @@
                     <tbody></tbody>
                   </table>
                 </div>
+                <div id="tb-pager" class="ck-pager"></div>
               </div>
             </div>
 
@@ -453,6 +455,7 @@
                     <tbody></tbody>
                   </table>
                 </div>
+                <div id="gv-pager" class="ck-pager"></div>
               </div>
             </div>
 
@@ -512,6 +515,7 @@
                     <tbody></tbody>
                   </table>
                 </div>
+                <div id="nb-gv-pager" class="ck-pager"></div>
               </div>
 
               <div class="ck-docx-layout" data-roles="sinh_vien,giang_vien,thu_ky_khoa">
@@ -600,6 +604,7 @@
                       <tbody></tbody>
                     </table>
                   </div>
+                  <div id="docx-errors-pager" class="ck-pager hidden"></div>
                   <div id="docx-empty-hint" class="ck-docx-empty ck-empty-state">
                     <span>Chọn một tệp <code>.pdf</code> hoặc bấm thử một tệp mẫu <code>BC01–BC10</code> bên trái để xem báo cáo kiểm định chi tiết kèm mã băm SHA-256.</span>
                   </div>
@@ -643,6 +648,7 @@
                     <tbody></tbody>
                   </table>
                 </div>
+                <div id="gh-pager" class="ck-pager"></div>
               </div>
             </div>
 
@@ -664,6 +670,7 @@
                     <tbody></tbody>
                   </table>
                 </div>
+                <div id="nm-pager" class="ck-pager"></div>
               </div>
             </div>
           </section>
@@ -692,6 +699,7 @@
 
             <div class="ck-subpanel is-active" data-subpanel="lich">
               <div id="hd-list-container"></div>
+              <div id="hd-pager" class="ck-pager hidden"></div>
             </div>
 
             <div class="ck-subpanel" data-subpanel="ung-vien">
@@ -706,6 +714,7 @@
                     <tbody></tbody>
                   </table>
                 </div>
+                <div id="uv-pager" class="ck-pager"></div>
               </div>
             </div>
           </section>
@@ -784,6 +793,7 @@
                       <tbody></tbody>
                     </table>
                   </div>
+                  <div id="dx-pager" class="ck-pager"></div>
                 </div>
               </div>
             </div>
@@ -824,6 +834,7 @@
                   <tbody></tbody>
                 </table>
               </div>
+              <div id="kn-pager" class="ck-pager"></div>
             </div>
           </section>
 
@@ -858,12 +869,13 @@
                   </div>
                   <span id="term-active-badge" class="ck-tag ck-tag--ok">Đợt hiện tại: ...</span>
                 </div>
-                <div class="ck-table-scroll ck-table-scroll--sm" style="margin-bottom:18px">
+                <div class="ck-table-scroll ck-table-scroll--sm" style="margin-bottom:8px">
                   <table id="tbl-dot-do-an" class="ck-table">
                     <thead><tr><th>Mã đợt</th><th>Thời gian</th><th>Hoạt động / Lưu trữ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
                     <tbody></tbody>
                   </table>
                 </div>
+                <div id="dot-pager" class="ck-pager" style="margin-bottom:16px"></div>
 
                 <h3 style="margin:0 0 10px;font-size:14.5px">Cấu hình ngày hạn 5 Mốc tiến độ (M1 &lt; M2 &lt; M3 &lt; M4 &lt; M5)</h3>
                 <div class="ck-table-wrap--flow">
@@ -934,6 +946,7 @@
                     <tbody></tbody>
                   </table>
                 </div>
+                <div id="acc-pager" class="ck-pager"></div>
               </div>
             </div>
           </section>
@@ -1233,6 +1246,6 @@
     </form>
   </div>
 
-  <script type="module" src="/static/app.js?v=20261223"></script>
+  <script type="module" src="/static/app.js?v=20261224"></script>
 </body>
 </html>

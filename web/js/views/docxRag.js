@@ -4,8 +4,12 @@
 import { $, $$, apiFetch, docxErrorLabel, esc, showBox, statusLabel, statusTag, store } from "../api.js";
 import { ICONS } from "../icons.js";
 import { chonTab } from "../rbac.js";
-import { openCitationModal, openConfirmModal, showToast, withLoading } from "../ui.js";
+import { openCitationModal, openConfirmModal, paginateRows, renderPager, showToast, withLoading } from "../ui.js";
 import { taiVeTaiLieuNopBai, xemTaiLieuNopBai } from "./docViewer.js";
+
+let docxErrList = [];
+let docxErrPage = 1;
+const DOCX_ERR_PAGE_SIZE = 6;
 
 const RAG_PLACEHOLDER_HTML = `<div id="rag-empty-placeholder" class="ck-chat-empty">Chọn một câu hỏi gợi ý ở trên hoặc nhập câu hỏi bất kỳ về quy chế đồ án tốt nghiệp. Mọi câu trả lời đều kèm nút trích dẫn <code>[Điều/Khoản]</code> để kiểm chứng.</div>`;
 
@@ -53,14 +57,14 @@ export function renderSvNopBaiStrip(data) {
           const hasDoc = Boolean(m.nop_bai_id && m.co_tep_luu);
           const actionBtns = [];
           if (hasDoc) {
-            actionBtns.push(`<button type="button" class="ck-btn ck-btn--sm sv-view-doc" data-id="${m.nop_bai_id}">Xem tài liệu</button>`);
-            actionBtns.push(`<button type="button" class="ck-btn ck-btn--sm sv-dl-doc" data-id="${m.nop_bai_id}" data-name="${esc(m.ten_tep)}">Tải về</button>`);
+            actionBtns.push(`<button type="button" class="ck-btn ck-btn--xs sv-view-doc" data-id="${m.nop_bai_id}" title="Xem trước PDF">Xem PDF</button>`);
+            actionBtns.push(`<button type="button" class="ck-btn ck-btn--xs sv-dl-doc" data-id="${m.nop_bai_id}" data-name="${esc(m.ten_tep)}" title="Tải tệp PDF gốc">Tải</button>`);
           }
           if (canPick) {
-            actionBtns.push(`<button type="button" class="ck-btn ck-btn--sm sv-pick-moc" data-moc="${esc(m.ma_moc)}">${m.trang_thai === "da_nop" ? "Nộp lại" : "Chọn nộp"}</button>`);
+            actionBtns.push(`<button type="button" class="ck-btn ck-btn--xs sv-pick-moc" data-moc="${esc(m.ma_moc)}">${m.trang_thai === "da_nop" ? "Nộp lại" : "Chọn nộp"}</button>`);
           }
           const btn = actionBtns.length
-            ? `<div class="ck-btn-row">${actionBtns.join("")}</div>`
+            ? `<div class="ck-btn-row--compact">${actionBtns.join("")}</div>`
             : `<span class="ck-hint" style="margin:0">Cần có ĐT duyệt</span>`;
           return `
             <tr>
@@ -122,12 +126,40 @@ function capNhatChecklistDieu6(loiList) {
   });
 }
 
+function renderDocxErrorTable() {
+  const wrap = $("#docx-errors-wrap");
+  const pager = $("#docx-errors-pager");
+  const { rows, page, maxPage, total } = paginateRows(docxErrList, docxErrPage, DOCX_ERR_PAGE_SIZE);
+  docxErrPage = page;
+  $("#tbl-docx-errors tbody").innerHTML = rows
+    .map(
+      (l) =>
+        `<tr><td><span class="ck-tag ck-tag--err">${esc(docxErrorLabel(l.loai_loi))}</span></td><td>${esc(l.vi_tri)}</td><td>${esc(l.hien_tai)}</td><td>${esc(l.yeu_cau)}</td><td>${esc(l.dieu_khoan)}</td></tr>`
+    )
+    .join("");
+  if (wrap) wrap.scrollTop = 0;
+  pager?.classList.toggle("hidden", total === 0);
+  renderPager(pager, {
+    total,
+    page,
+    maxPage,
+    unit: "lỗi",
+    onPageChange: (next) => {
+      docxErrPage = next;
+      renderDocxErrorTable();
+    },
+  });
+}
+
 function renderDocxResult(res, extraMsg = "") {
   const box = $("#docx-summary");
   const pill = $("#docx-status-pill");
   const wrap = $("#docx-errors-wrap");
+  const pager = $("#docx-errors-pager");
   const emptyHint = $("#docx-empty-hint");
   const loiList = res.chi_tiet_loi || [];
+  docxErrList = loiList;
+  docxErrPage = 1;
 
   capNhatChecklistDieu6(loiList);
   if (pill) {
@@ -145,15 +177,10 @@ function renderDocxResult(res, extraMsg = "") {
   if (loiList.length) {
     emptyHint?.classList.add("hidden");
     wrap?.classList.remove("hidden");
-    $("#tbl-docx-errors tbody").innerHTML = loiList
-      .map(
-        (l) =>
-          `<tr><td><span class="ck-tag ck-tag--err">${esc(docxErrorLabel(l.loai_loi))}</span></td><td>${esc(l.vi_tri)}</td><td>${esc(l.hien_tai)}</td><td>${esc(l.yeu_cau)}</td><td>${esc(l.dieu_khoan)}</td></tr>`
-      )
-      .join("");
-    if (wrap) wrap.scrollTop = 0;
+    renderDocxErrorTable();
   } else {
     wrap?.classList.add("hidden");
+    pager?.classList.add("hidden");
     if (emptyHint) {
       emptyHint.classList.remove("hidden");
       emptyHint.innerHTML = `<span><span class="ck-tag ck-tag--ok">Tuyệt vời</span> Báo cáo đạt đủ 5 nhóm tiêu chuẩn Điều 6, sẵn sàng nộp mốc!</span>`;
@@ -264,7 +291,10 @@ export function resetDocxRagView() {
     summary.innerHTML = "";
     summary.classList.add("hidden");
   }
+  docxErrList = [];
+  docxErrPage = 1;
   $("#docx-errors-wrap")?.classList.add("hidden");
+  $("#docx-errors-pager")?.classList.add("hidden");
   const errBody = $("#tbl-docx-errors tbody");
   if (errBody) errBody.innerHTML = "";
   const emptyHint = $("#docx-empty-hint");

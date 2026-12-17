@@ -3,9 +3,13 @@
  */
 import { $, $$, actionLabel, apiFetch, esc, reminderTypeLabel, statusTag, store } from "../api.js";
 import { chonTab, ROLE_LABELS } from "../rbac.js";
-import { closeAllFormDrawers, showToast, withLoading } from "../ui.js";
+import { closeAllFormDrawers, paginateRows, renderPager, showToast, withLoading } from "../ui.js";
 
 import { closeDocPreviewModal } from "./docViewer.js";
+
+let accPage = 1;
+const ACC_PAGE_SIZE = 10;
+let cachedAccounts = [];
 
 function closeAllOverlays() {
   $("#overlay-backdrop")?.classList.add("hidden");
@@ -166,33 +170,32 @@ function renderQuickSearchResults(raw) {
 }
 
 export function resetOverlayFilters() {
+  accPage = 1;
+  cachedAccounts = [];
   for (const id of ["#acc-search", "#acc-role", "#quick-search-modal-input"]) {
     const el = $(id);
     if (el) el.value = "";
   }
 }
 
-export async function taiDanhSachTaiKhoan() {
+function renderAccountsTable() {
   const tbody = $("#tbl-accounts tbody");
   if (!tbody) return;
-  const q = $("#acc-search")?.value.trim() || "";
-  const vaiTro = $("#acc-role")?.value || "";
-  const qs = new URLSearchParams({ limit: "300" });
-  if (q) qs.set("q", q);
-  if (vaiTro) qs.set("vai_tro", vaiTro);
-  const url = `/api/admin/tai-khoan?${qs.toString()}`;
-  const data = await apiFetch(url);
-  tbody.innerHTML = (data.danh_sach || [])
-    .map((u) => {
-      const active = u.trang_thai === "hoat_dong";
-      const next = active ? "khoa" : "hoat_dong";
-      const btnText = active ? "Khóa" : "Mở khóa";
-      const btnCls = active ? "ck-btn--danger" : "ck-btn--success";
-      const tag = active ? `<span class="ck-tag ck-tag--ok">Hoạt động</span>` : `<span class="ck-tag ck-tag--err">Đã khóa</span>`;
-      const isMe = u.ten_dang_nhap === store.user?.ten_dang_nhap;
-      return `<tr><td class="mono">${esc(u.ten_dang_nhap)}</td><td>${esc(u.ho_ten)}</td><td>${esc(ROLE_LABELS[u.vai_tro] || u.vai_tro)}</td><td>${tag}</td><td>${isMe ? "-" : `<button type="button" class="ck-btn ck-btn--sm ${btnCls} acc-toggle" data-user="${esc(u.ten_dang_nhap)}" data-next="${next}">${btnText}</button>`}</td></tr>`;
-    })
-    .join("");
+  const { rows, page, maxPage, total } = paginateRows(cachedAccounts, accPage, ACC_PAGE_SIZE);
+  accPage = page;
+  tbody.innerHTML = rows.length
+    ? rows
+        .map((u) => {
+          const active = u.trang_thai === "hoat_dong";
+          const next = active ? "khoa" : "hoat_dong";
+          const btnText = active ? "Khóa" : "Mở khóa";
+          const btnCls = active ? "ck-btn--danger" : "ck-btn--success";
+          const tag = active ? `<span class="ck-tag ck-tag--ok">Hoạt động</span>` : `<span class="ck-tag ck-tag--err">Đã khóa</span>`;
+          const isMe = u.ten_dang_nhap === store.user?.ten_dang_nhap;
+          return `<tr><td class="mono">${esc(u.ten_dang_nhap)}</td><td>${esc(u.ho_ten)}</td><td>${esc(ROLE_LABELS[u.vai_tro] || u.vai_tro)}</td><td>${tag}</td><td>${isMe ? "-" : `<button type="button" class="ck-btn ck-btn--xs ${btnCls} acc-toggle" data-user="${esc(u.ten_dang_nhap)}" data-next="${next}">${btnText}</button>`}</td></tr>`;
+        })
+        .join("")
+    : `<tr><td colspan="5" class="ck-empty-state">Không có tài khoản phù hợp bộ lọc.</td></tr>`;
 
   $$(".acc-toggle").forEach((b) => {
     b.addEventListener("click", async () => {
@@ -209,6 +212,31 @@ export async function taiDanhSachTaiKhoan() {
       }
     });
   });
+
+  renderPager("#acc-pager", {
+    total,
+    page,
+    maxPage,
+    unit: "tài khoản",
+    onPageChange: (next) => {
+      accPage = next;
+      renderAccountsTable();
+    },
+  });
+}
+
+export async function taiDanhSachTaiKhoan() {
+  const tbody = $("#tbl-accounts tbody");
+  if (!tbody) return;
+  const q = $("#acc-search")?.value.trim() || "";
+  const vaiTro = $("#acc-role")?.value || "";
+  const qs = new URLSearchParams({ limit: "300" });
+  if (q) qs.set("q", q);
+  if (vaiTro) qs.set("vai_tro", vaiTro);
+  const url = `/api/admin/tai-khoan?${qs.toString()}`;
+  const data = await apiFetch(url);
+  cachedAccounts = data.danh_sach || [];
+  renderAccountsTable();
 }
 
 export function bindOverlayEvents() {
@@ -266,12 +294,12 @@ export function bindOverlayEvents() {
     chonTab("quan-tri", "tai-khoan");
     await taiDanhSachTaiKhoan();
   });
-  $("#btn-acc-refresh")?.addEventListener("click", taiDanhSachTaiKhoan);
-  $("#acc-role")?.addEventListener("change", taiDanhSachTaiKhoan);
+  $("#btn-acc-refresh")?.addEventListener("click", () => { accPage = 1; taiDanhSachTaiKhoan(); });
+  $("#acc-role")?.addEventListener("change", () => { accPage = 1; taiDanhSachTaiKhoan(); });
   let tAcc = null;
   $("#acc-search")?.addEventListener("input", () => {
     clearTimeout(tAcc);
-    tAcc = setTimeout(taiDanhSachTaiKhoan, 250);
+    tAcc = setTimeout(() => { accPage = 1; taiDanhSachTaiKhoan(); }, 250);
   });
 
   window.addEventListener("keydown", (ev) => {

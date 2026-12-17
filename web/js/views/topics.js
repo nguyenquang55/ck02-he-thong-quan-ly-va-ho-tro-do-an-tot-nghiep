@@ -3,13 +3,16 @@
  */
 import { $, $$, apiFetch, dupLevelLabel, esc, showBox, statusLabel, statusTag, store } from "../api.js";
 import { capNhatSoDemThongBao } from "../rbac.js";
-import { openConfirmModal, showToast, withLoading, closeAllFormDrawers } from "../ui.js";
+import { closeAllFormDrawers, openConfirmModal, paginateRows, renderPager, showToast, withLoading } from "../ui.js";
 
 let dtPage = 1;
 const DT_PAGE_SIZE = 20;
+let gvPage = 1;
+const GV_PAGE_SIZE = 8;
 
 export function resetTopicFilters() {
   dtPage = 1;
+  gvPage = 1;
   for (const id of ["#filter-q-dt", "#filter-dot-dt", "#filter-tt-dt", "#filter-nganh-dt"]) {
     const el = $(id);
     if (el) el.value = "";
@@ -23,6 +26,33 @@ export function resetTopicFilters() {
   if (chk) chk.checked = false;
 }
 
+function renderGiangVienTable() {
+  const { rows, page, maxPage, total } = paginateRows(store.giangVien, gvPage, GV_PAGE_SIZE);
+  gvPage = page;
+  $("#tbl-gv tbody").innerHTML = rows.length
+    ? rows
+        .map((g) => {
+          const full = g.so_sv_hien_tai >= g.han_muc;
+          const badge = full
+            ? `<span class="ck-tag ck-tag--err">Đã đầy</span>`
+            : `<span class="ck-tag ck-tag--ok">Còn ${g.han_muc - g.so_sv_hien_tai}</span>`;
+          return `<tr><td><span class="ck-mono-pill">${esc(g.ma_gv)}</span></td><td>${esc(g.ho_ten)}</td><td>${esc(g.nganh)}</td><td class="mono">${g.so_sv_hien_tai} / ${g.han_muc}</td><td>${badge}</td></tr>`;
+        })
+        .join("")
+    : `<tr><td colspan="5" class="ck-empty-state">Chưa có dữ liệu giảng viên.</td></tr>`;
+
+  renderPager("#gv-pager", {
+    total,
+    page,
+    maxPage,
+    unit: "giảng viên",
+    onPageChange: (next) => {
+      gvPage = next;
+      renderGiangVienTable();
+    },
+  });
+}
+
 export async function taiGiangVien() {
   const data = await apiFetch("/api/giang-vien");
   store.giangVien = data.danh_sach || [];
@@ -33,15 +63,7 @@ export async function taiGiangVien() {
     .join("");
   if (prev) select.value = prev;
 
-  $("#tbl-gv tbody").innerHTML = store.giangVien
-    .map((g) => {
-      const full = g.so_sv_hien_tai >= g.han_muc;
-      const badge = full
-        ? `<span class="ck-tag ck-tag--err">Đã đầy</span>`
-        : `<span class="ck-tag ck-tag--ok">Còn ${g.han_muc - g.so_sv_hien_tai}</span>`;
-      return `<tr><td><span class="ck-mono-pill">${esc(g.ma_gv)}</span></td><td>${esc(g.ho_ten)}</td><td>${esc(g.nganh)}</td><td class="mono">${g.so_sv_hien_tai} / ${g.han_muc}</td><td>${badge}</td></tr>`;
-    })
-    .join("");
+  renderGiangVienTable();
 }
 
 async function xuLyDuyetDeTai(maDt, chapNhan, onChanged) {
@@ -241,31 +263,33 @@ export async function taiDeTai(onChanged, refreshCatalog = true) {
             (role === "thu_ky_khoa" || (role === "sinh_vien" && d.ma_sv === maLk));
           const btns = [];
           if (canApprove) {
-            btns.push(`<button class="ck-btn ck-btn--success ck-btn--sm dt-act" data-ma="${esc(d.ma_de_tai)}" data-ok="1">Duyệt</button>`);
-            btns.push(`<button class="ck-btn ck-btn--danger ck-btn--sm dt-act" data-ma="${esc(d.ma_de_tai)}" data-ok="0">Từ chối</button>`);
+            btns.push(`<button class="ck-btn ck-btn--success ck-btn--xs dt-act" data-ma="${esc(d.ma_de_tai)}" data-ok="1">Duyệt</button>`);
+            btns.push(`<button class="ck-btn ck-btn--danger ck-btn--xs dt-act" data-ma="${esc(d.ma_de_tai)}" data-ok="0">Từ chối</button>`);
           }
           if (canGvConfirm) {
-            btns.push(`<button class="ck-btn ck-btn--success ck-btn--sm dt-gv-cfm" data-ma="${esc(d.ma_de_tai)}" data-ok="1">Nhận HD</button>`);
-            btns.push(`<button class="ck-btn ck-btn--danger ck-btn--sm dt-gv-cfm" data-ma="${esc(d.ma_de_tai)}" data-ok="0">Từ chối HD</button>`);
+            btns.push(`<button class="ck-btn ck-btn--success ck-btn--xs dt-gv-cfm" data-ma="${esc(d.ma_de_tai)}" data-ok="1">Nhận HD</button>`);
+            btns.push(`<button class="ck-btn ck-btn--danger ck-btn--xs dt-gv-cfm" data-ma="${esc(d.ma_de_tai)}" data-ok="0">Từ chối</button>`);
           }
           if (canCancel) {
-            btns.push(`<button class="ck-btn ck-btn--sm dt-cancel" data-ma="${esc(d.ma_de_tai)}">Hủy ĐT</button>`);
+            btns.push(`<button class="ck-btn ck-btn--xs dt-cancel" data-ma="${esc(d.ma_de_tai)}">Hủy ĐT</button>`);
           }
-          const actions = btns.length ? `<div class="ck-btn-row">${btns.join("")}</div>` : "-";
+          const actions = btns.length ? `<div class="ck-btn-row--compact">${btns.join("")}</div>` : "-";
           const gvTag = d.xac_nhan_gv && d.trang_thai === "da_duyet" ? `<div style="margin-top:4px">${statusTag(d.xac_nhan_gv)}</div>` : "";
           return `<tr><td><span class="ck-mono-pill">${esc(d.ma_de_tai)}</span></td><td>${esc(d.ten_de_tai)}</td><td>${esc(d.nganh)}</td><td class="mono">${esc(d.ma_sv)}</td><td class="mono">${esc(d.ma_gv)}</td><td>${statusTag(d.trang_thai)}${gvTag}</td><td class="mono">${Number(d.diem_trung_max || 0).toFixed(2)}</td><td>${actions}</td></tr>`;
         })
         .join("")
     : `<tr><td colspan="8" class="ck-empty-state">Không có đề tài phù hợp bộ lọc.</td></tr>`;
 
-  $("#dt-pager").innerHTML = `
-    <span>Tổng <b>${tongSo}</b> đề tài · Trang <b>${dtPage}/${maxPage}</b></span>
-    <div class="ck-btn-row">
-      <button type="button" id="dt-prev" class="ck-btn ck-btn--sm" ${dtPage <= 1 ? "disabled" : ""}>Trang trước</button>
-      <button type="button" id="dt-next" class="ck-btn ck-btn--sm" ${dtPage >= maxPage ? "disabled" : ""}>Trang sau</button>
-    </div>`;
-  $("#dt-prev")?.addEventListener("click", () => { if (dtPage > 1) { dtPage--; taiDeTai(onChanged, false); } });
-  $("#dt-next")?.addEventListener("click", () => { if (dtPage < maxPage) { dtPage++; taiDeTai(onChanged, false); } });
+  renderPager("#dt-pager", {
+    total: tongSo,
+    page: dtPage,
+    maxPage,
+    unit: "đề tài",
+    onPageChange: (next) => {
+      dtPage = next;
+      taiDeTai(onChanged, false);
+    },
+  });
 
   $$(".dt-act").forEach((b) => {
     b.addEventListener("click", () => xuLyDuyetDeTai(b.dataset.ma, b.dataset.ok === "1", onChanged));

@@ -4,9 +4,12 @@
 import { $, $$, apiFetch, esc, statusTag, store } from "../api.js";
 import { ICONS } from "../icons.js";
 import { chonTab } from "../rbac.js";
-import { openFormDrawer } from "../ui.js";
+import { openFormDrawer, paginateRows, renderPager } from "../ui.js";
 import { moNopBaiChoMoc, renderSvNopBaiStrip } from "./docxRag.js";
 import { xemTaiLieuNopBai } from "./docViewer.js";
+
+let gvHomeDtPage = 1;
+const GV_HOME_DT_PAGE_SIZE = 6;
 
 async function renderStudentHome() {
   const hero = $("#sv-home-hero");
@@ -182,17 +185,31 @@ function renderAdvisorHome() {
     b.addEventListener("click", () => chonTab(b.dataset.tab, b.dataset.sub));
   });
 
-  if (tbody) {
-    tbody.innerHTML = myTopics.length
-      ? myTopics
-          .slice(0, 12)
+  const renderGvHomeTopics = () => {
+    if (!tbody) return;
+    const { rows, page, maxPage, total } = paginateRows(myTopics, gvHomeDtPage, GV_HOME_DT_PAGE_SIZE);
+    gvHomeDtPage = page;
+    tbody.innerHTML = rows.length
+      ? rows
           .map(
             (d) =>
               `<tr><td><span class="ck-mono-pill">${esc(d.ma_de_tai)}</span></td><td>${esc(d.ten_de_tai)}</td><td class="mono">${esc(d.ma_sv)} · ${esc(d.ho_ten_sv)}</td><td>${statusTag(d.trang_thai)} ${d.xac_nhan_gv ? statusTag(d.xac_nhan_gv) : ""}</td></tr>`
           )
           .join("")
       : `<tr><td colspan="4" class="ck-empty-state">Bạn chưa có đề tài hướng dẫn nào trong đợt hiện tại.</td></tr>`;
-  }
+
+    renderPager("#gv-home-dt-pager", {
+      total,
+      page,
+      maxPage,
+      unit: "đề tài",
+      onPageChange: (next) => {
+        gvHomeDtPage = next;
+        renderGvHomeTopics();
+      },
+    });
+  };
+  renderGvHomeTopics();
 }
 
 export async function taiTrangChuTheoVaiTro() {
