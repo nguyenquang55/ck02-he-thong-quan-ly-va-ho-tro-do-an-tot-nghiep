@@ -1,4 +1,4 @@
-"""Router F04: Mốc tiến độ, Nộp bài .docx theo mốc, Xem/Tải tài liệu, Điều kiện bảo vệ, Nhắc mốc & Gia hạn."""
+"""Router F04: Mốc tiến độ, Nộp bài .pdf theo mốc, Xem/Tải PDF, Điều kiện bảo vệ, Nhắc mốc & Gia hạn."""
 import base64
 import binascii
 import json
@@ -15,8 +15,8 @@ router = APIRouter()
 
 
 def _content_disposition(ten_tep: str, inline: bool = False) -> str:
-    ten_sach = Path(ten_tep or "tai_lieu.docx").name
-    ascii_name = ten_sach.encode("ascii", "ignore").decode("ascii") or "tai_lieu.docx"
+    ten_sach = Path(ten_tep or "tai_lieu.pdf").name
+    ascii_name = ten_sach.encode("ascii", "ignore").decode("ascii") or "tai_lieu.pdf"
     kieu = "inline" if inline else "attachment"
     return f"{kieu}; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(ten_sach)}"
 
@@ -75,7 +75,7 @@ async def api_nop_bai_moc(
             for part in msg.iter_parts():
                 name = part.get_param("name", header="content-disposition")
                 if name == "file" or part.get_filename():
-                    ten_tep = part.get_filename() or "bao_cao.docx"
+                    ten_tep = part.get_filename() or "bao_cao.pdf"
                     raw_bytes = part.get_payload(decode=True)
                 elif name == "ma_moc":
                     ma_moc = part.get_content().strip()
@@ -151,9 +151,9 @@ def api_xem_tai_lieu_nop_bai(
     db.nap_du_lieu_mau_neu_trong()
     info, raw = nhac_moc.lay_tai_lieu_nop_bai(nop_bai_id=nop_bai_id, user=user)
     try:
-        xem_truoc = kiem_tra_docx.trich_xuat_xem_truoc_docx(raw, ten_tep=info.get("ten_tep") or "bao_cao.docx")
+        xem_truoc = kiem_tra_docx.trich_xuat_xem_truoc_pdf(raw, ten_tep=info.get("ten_tep") or "bao_cao.pdf")
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=f"Không thể đọc nội dung tệp .docx: {exc}") from exc
+        raise HTTPException(status_code=400, detail=f"Không thể đọc nội dung tệp .pdf: {exc}") from exc
     return {
         "nop_bai_id": info["id"],
         "ma_sv": info["ma_sv"],
@@ -175,15 +175,16 @@ def api_xem_tai_lieu_nop_bai(
 @router.get("/api/nop-bai/{nop_bai_id}/tai-ve")
 def api_tai_ve_tai_lieu_nop_bai(
     nop_bai_id: int,
+    inline: bool = False,
     user: dict = Depends(auth.nguoi_dung_hien_tai),
 ):
     db.nap_du_lieu_mau_neu_trong()
     info, raw = nhac_moc.lay_tai_lieu_nop_bai(nop_bai_id=nop_bai_id, user=user)
-    ten = info.get("ten_tep") or f"{info['ma_sv']}_{info['ma_moc']}.docx"
+    ten = info.get("ten_tep") or f"{info['ma_sv']}_{info['ma_moc']}.pdf"
     return Response(
         content=raw,
-        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": _content_disposition(ten, inline=False)},
+        media_type="application/pdf",
+        headers={"Content-Disposition": _content_disposition(ten, inline=inline)},
     )
 
 
@@ -197,8 +198,11 @@ def api_xem_hoac_tai_minh_chung(
     db.nap_du_lieu_mau_neu_trong()
     info, raw = nhac_moc.lay_minh_chung_gia_han(yeu_cau_id=yeu_cau_id, user=user)
     ten = info.get("tep_minh_chung") or f"minh_chung_{yeu_cau_id}"
-    if preview and ten.lower().endswith(".docx"):
-        xem = kiem_tra_docx.trich_xuat_xem_truoc_docx(raw, ten_tep=ten)
+    if preview and ten.lower().endswith(".pdf"):
+        try:
+            xem = kiem_tra_docx.trich_xuat_xem_truoc_pdf(raw, ten_tep=ten)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=f"Không thể đọc tệp minh chứng .pdf: {exc}") from exc
         return {
             "yeu_cau_id": info["id"],
             "ma_sv": info["ma_sv"],

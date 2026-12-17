@@ -176,7 +176,7 @@
   transition: all 0.15s ease;
 }
 .ck-user-btn:hover { background: var(--ck-surface-subtle); border-color: var(--ck-border-subtle); }
-.ck-user-btn__text { display: flex; flex-direction: column; line-height: 1.25; }
+.ck-user-btn__text { display: flex; flex-direction: column; gap: 2px; line-height: 1.25; }
 .ck-user-btn__name { font-size: 13px; font-weight: 600; color: var(--ck-text-strong); }
 .ck-user-btn__role {
   font-family: var(--ck-font-mono);

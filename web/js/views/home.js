@@ -29,10 +29,10 @@ async function renderStudentHome() {
           <span class="ck-rule-tag">Ngành ${esc(dt.nganh)} · GVHD: ${esc(dt.ma_gv)}</span>
         </div>
         <h2 class="ck-home-hero__title">${esc(dt.ten_de_tai)}</h2>
-        <div class="ck-home-hero__meta">Đăng ký ngày <span class="mono">${esc(dt.ngay_dang_ky)}</span> · Theo dõi tiến độ 5 mốc bên dưới và kiểm định báo cáo <code>.docx</code> trước khi nộp.</div>
+        <div class="ck-home-hero__meta">Đăng ký ngày <span class="mono">${esc(dt.ngay_dang_ky)}</span> · Theo dõi tiến độ 5 mốc bên dưới và kiểm định báo cáo <code>.pdf</code> trước khi nộp.</div>
       </div>
       <div class="ck-btn-row">
-        <button type="button" id="sv-hero-submit" class="ck-btn ck-btn--primary">Nộp báo cáo .docx</button>
+        <button type="button" id="sv-hero-submit" class="ck-btn ck-btn--primary">Nộp báo cáo .pdf</button>
         <button type="button" id="sv-hero-ext" class="ck-btn">Xin gia hạn</button>
       </div>`;
     $("#sv-hero-submit")?.addEventListener("click", () => chonTab("tien-do", "nop-bai"));
@@ -86,7 +86,7 @@ async function renderStudentHome() {
         footBtns.push(`<button type="button" class="ck-btn ck-btn--sm sv-step-view" data-id="${m.nop_bai_id}">Xem bài</button>`);
       }
       if (canSubmit) {
-        footBtns.push(`<button type="button" class="ck-btn ck-btn--sm sv-step-submit" data-moc="${esc(m.ma_moc)}">Nộp .docx</button>`);
+        footBtns.push(`<button type="button" class="ck-btn ck-btn--sm sv-step-submit" data-moc="${esc(m.ma_moc)}">Nộp .pdf</button>`);
       }
       const btnSubmit = footBtns.length ? `<div class="ck-step__foot ck-btn-row">${footBtns.join("")}</div>` : "";
       return `

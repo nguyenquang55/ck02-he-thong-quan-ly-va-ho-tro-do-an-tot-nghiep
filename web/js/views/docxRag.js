@@ -81,7 +81,7 @@ export function renderSvNopBaiStrip(data) {
       const sel = $("#nop-moc-select");
       if (sel) sel.value = b.dataset.moc;
       $("#docx-dropzone")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      showToast(`Đã chọn mốc ${b.dataset.moc}. Hãy chọn tệp .docx để nộp.`, "info");
+      showToast(`Đã chọn mốc ${b.dataset.moc}. Hãy chọn tệp .pdf để nộp.`, "info");
     });
   });
   $$(".sv-view-doc").forEach((b) => {
@@ -90,6 +90,10 @@ export function renderSvNopBaiStrip(data) {
   $$(".sv-dl-doc").forEach((b) => {
     b.addEventListener("click", () => taiVeTaiLieuNopBai(Number(b.dataset.id), b.dataset.name, b));
   });
+}
+
+function laTepPdfHopLe(file) {
+  return Boolean(file && file.name && file.name.toLowerCase().endsWith(".pdf"));
 }
 
 function capNhatFileChip(file) {
@@ -101,7 +105,7 @@ function capNhatFileChip(file) {
   }
   const kb = Math.max(1, Math.round(file.size / 1024));
   $("#docx-file-name").textContent = file.name;
-  $("#docx-file-size").textContent = `${kb} KB · Sẵn sàng kiểm định hoặc nộp mốc`;
+  $("#docx-file-size").textContent = `${kb} KB · PDF sẵn sàng kiểm định hoặc nộp mốc`;
   chip.classList.remove("hidden");
 }
 
@@ -165,7 +169,7 @@ export async function taiBaoCaoMau() {
   $("#sample-docx-list").innerHTML = (data.danh_sach || [])
     .map(
       (item) =>
-        `<button type="button" class="ck-btn ck-btn--sm sample-docx-btn" data-file="${esc(item.ten_tep)}" title="${esc(item.mo_ta || "")}">${esc(item.ten_tep.replace(".docx", ""))}</button>`
+        `<button type="button" class="ck-btn ck-btn--sm sample-docx-btn" data-file="${esc(item.ten_tep)}" title="${esc(item.mo_ta || "")}">${esc(item.ten_tep.replace(/\.(pdf|docx)$/i, ""))}</button>`
     )
     .join("");
   $$(".sample-docx-btn").forEach((b) => {
@@ -266,7 +270,7 @@ export function resetDocxRagView() {
   const emptyHint = $("#docx-empty-hint");
   if (emptyHint) {
     emptyHint.classList.remove("hidden");
-    emptyHint.innerHTML = `<span>Chọn một tệp <code>.docx</code> hoặc bấm thử một tệp mẫu <code>BC01–BC10</code> bên trái để xem báo cáo kiểm định chi tiết kèm mã băm SHA-256.</span>`;
+    emptyHint.innerHTML = `<span>Chọn một tệp <code>.pdf</code> hoặc bấm thử một tệp mẫu <code>BC01–BC10</code> bên trái để xem báo cáo kiểm định chi tiết kèm mã băm SHA-256.</span>`;
   }
   const thread = $("#rag-thread");
   if (thread) thread.innerHTML = RAG_PLACEHOLDER_HTML;
@@ -283,16 +287,30 @@ export function bindDocxRagEvents(onChanged) {
   const drop = $("#docx-dropzone");
   const fileInp = $("#docx-file");
   if (drop && fileInp) {
-    fileInp.addEventListener("change", () => capNhatFileChip(fileInp.files?.[0] || null));
+    fileInp.addEventListener("change", () => {
+      const f = fileInp.files?.[0] || null;
+      if (f && !laTepPdfHopLe(f)) {
+        fileInp.value = "";
+        capNhatFileChip(null);
+        showToast("Bắt buộc chọn tệp định dạng PDF (.pdf).", "warn");
+        return;
+      }
+      capNhatFileChip(f);
+    });
     drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("is-dragover"); });
     drop.addEventListener("dragleave", () => drop.classList.remove("is-dragover"));
     drop.addEventListener("drop", (e) => {
       e.preventDefault();
       drop.classList.remove("is-dragover");
       if (e.dataTransfer?.files?.length) {
+        const f = e.dataTransfer.files[0];
+        if (!laTepPdfHopLe(f)) {
+          showToast("Bắt buộc chọn tệp định dạng PDF (.pdf).", "warn");
+          return;
+        }
         fileInp.files = e.dataTransfer.files;
-        capNhatFileChip(e.dataTransfer.files[0]);
-        showToast(`Đã chọn tệp: ${e.dataTransfer.files[0].name}`, "info");
+        capNhatFileChip(f);
+        showToast(`Đã chọn tệp PDF: ${f.name}`, "info");
       }
     });
   }
@@ -306,7 +324,11 @@ export function bindDocxRagEvents(onChanged) {
   $("#btn-check-docx")?.addEventListener("click", async (ev) => {
     const file = $("#docx-file").files[0];
     if (!file) {
-      showToast("Vui lòng chọn hoặc kéo thả một tệp .docx trước.", "warn");
+      showToast("Vui lòng chọn hoặc kéo thả một tệp .pdf trước.", "warn");
+      return;
+    }
+    if (!laTepPdfHopLe(file)) {
+      showToast("Hệ thống bắt buộc kiểm định tệp định dạng .pdf.", "warn");
       return;
     }
     const fd = new FormData();
@@ -325,7 +347,11 @@ export function bindDocxRagEvents(onChanged) {
     const file = $("#docx-file").files[0];
     const maMoc = $("#nop-moc-select")?.value || "M4";
     if (!file) {
-      showToast("Vui lòng chọn hoặc kéo thả tệp .docx trước khi nộp mốc.", "warn");
+      showToast("Vui lòng chọn hoặc kéo thả tệp .pdf trước khi nộp mốc.", "warn");
+      return;
+    }
+    if (!laTepPdfHopLe(file)) {
+      showToast("Hệ thống bắt buộc nộp tệp định dạng .pdf.", "warn");
       return;
     }
     const fd = new FormData();

@@ -25,7 +25,7 @@ Khoản 1. Sinh viên gặp lý do bất khả kháng (ốm đau có giấy xác
 Khoản 2. Thời gian xin gia hạn hợp lệ mỗi lần từ 01 ngày đến tối đa 07 ngày và bắt buộc phải nêu rõ lý do cụ thể.
 Khoản 3. Mọi yêu cầu xin gia hạn đều đưa vào hàng đợi chờ duyệt; chỉ Thư ký khoa hoặc Chủ tịch hội đồng mới có thẩm quyền phê duyệt hoặc từ chối kèm ghi nhận nhật ký hệ thống.
 
-## [Điều 6] Quy chuẩn định dạng báo cáo đồ án tốt nghiệp (.docx)
+## [Điều 6] Quy chuẩn định dạng báo cáo đồ án tốt nghiệp (.pdf)
 Khoản 1. Khổ giấy sử dụng là A4 (21.0 cm x 29.7 cm). Lề trang quy định bắt buộc: lề trái 3.5 cm, lề phải 2.0 cm, lề trên 2.5 cm và lề dưới 2.5 cm.
 Khoản 2. Phông chữ toàn bộ nội dung văn bản chính là Times New Roman, cỡ chữ nội dung 13 pt, giãn dòng 1.5 lines.
 Khoản 3. Báo cáo bắt buộc phải có đầy đủ 6 mục theo thứ tự: Lời cam đoan, Tóm tắt, Mục lục, Mở đầu, Kết luận và Tài liệu tham khảo.

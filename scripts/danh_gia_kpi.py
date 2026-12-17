@@ -345,7 +345,7 @@ def main() -> None:
     print("=== KẾT QUẢ ĐÁNH GIÁ KPI CK02 ===")
     print(f"F01 Trùng đề tài     : {kq_f01_trung['phat_hien_duoc']}/{kq_f01_trung['tong_cap_trung']} (top1={kq_f01_trung['dung_top1_goc']}/10, FP hard-neg={kq_f01_trung['bao_dong_gia_hard_neg']}/10) -> dat={kq_f01_trung['dat_kpi']}")
     print(f"F01 Đồng thời 50     : vượt hạn mức = {kq_f01_dong_thoi['so_lan_vuot_han_muc']} (thành công={kq_f01_dong_thoi['thanh_cong']}, chặn={kq_f01_dong_thoi['bi_chan_vuot_han_muc']}) -> dat={kq_f01_dong_thoi['dat_kpi']}")
-    print(f"F02 Kiểm tra .docx   : {kq_f02_docx['phat_hien_dung']}/{kq_f02_docx['tong_loi_cai_san']} ({kq_f02_docx['recall_pct']}%), SHA-256 nguyên vẹn={kq_f02_docx['tep_giu_nguyen_sha']}/10 -> dat={kq_f02_docx['dat_kpi']}")
+    print(f"F02 Kiểm tra .pdf    : {kq_f02_docx['phat_hien_dung']}/{kq_f02_docx['tong_loi_cai_san']} ({kq_f02_docx['recall_pct']}%), SHA-256 nguyên vẹn={kq_f02_docx['tep_giu_nguyen_sha']}/10 -> dat={kq_f02_docx['dat_kpi']}")
     print(f"F03 RAG quy định     : Recall@3={kq_f03_rag['recall_at_3']} ({kq_f03_rag['recall_at_3_pct']}%), từ chối ngoài PV={kq_f03_rag['tu_choi_dung']} -> dat={kq_f03_rag['dat_kpi']}")
     print(f"F04 Nhắc mốc 2 lần   : lần 1={kq_f04_nhac_moc['lan_1_gui_moi']}, lần 2 gửi trùng={kq_f04_nhac_moc['lan_2_gui_trung']} -> dat={kq_f04_nhac_moc['dat_kpi']}")
     print(f"F05 SQL tập nhỏ      : khớp tính tay={kq_f05_thong_ke['khop_100_pct']} -> dat={kq_f05_thong_ke['dat_kpi']}")

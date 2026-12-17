@@ -13,14 +13,14 @@ def test_nop_bai_moc_kem_docx_va_dieu_kien_bao_ve():
     c_sv = TestClient(app)
     h_sv = dang_nhap_client(c_sv, "SV22001")
 
-    bc_chuan = (config.lay_data_dir() / "bao_cao_mau" / "BC01.docx").read_bytes()
-    bc_loi = (config.lay_data_dir() / "bao_cao_mau" / "BC03.docx").read_bytes()
+    bc_chuan = (config.lay_data_dir() / "bao_cao_mau" / "BC01.pdf").read_bytes()
+    bc_loi = (config.lay_data_dir() / "bao_cao_mau" / "BC03.pdf").read_bytes()
 
     for moc in ("M2", "M3", "M4"):
         r = c_sv.post(
             "/api/nop-bai",
             data={"ma_moc": moc},
-            files={"file": ("BC01.docx", bc_chuan, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+            files={"file": ("BC01.pdf", bc_chuan, "application/pdf")},
             headers=h_sv,
         )
         assert r.status_code == 200, r.text
@@ -34,7 +34,7 @@ def test_nop_bai_moc_kem_docx_va_dieu_kien_bao_ve():
     r_bad = c_sv.post(
         "/api/nop-bai",
         data={"ma_moc": "M4"},
-        files={"file": ("BC03.docx", bc_loi, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        files={"file": ("BC03.pdf", bc_loi, "application/pdf")},
         headers=h_sv,
     )
     assert r_bad.status_code == 200 and r_bad.json()["dat_chuan_docx"] == 0

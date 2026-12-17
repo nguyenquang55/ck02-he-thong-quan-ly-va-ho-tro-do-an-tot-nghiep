@@ -427,18 +427,20 @@ def nop_bai_moc(
     ngay_nop_tham_chieu: str | None = None,
     db_path: str | None = None,
 ) -> dict:
-    """Sinh viên nộp bài theo mốc M1–M5, kiểm định .docx read-only (nếu có tệp) và lưu SHA-256."""
+    """Sinh viên nộp bài theo mốc M1–M5 bằng tệp PDF, kiểm định Điều 6 read-only và lưu SHA-256."""
     moc = ma_moc.strip().upper()
     ket_qua_docx = None
-    if raw_bytes:
+    if raw_bytes is not None:
+        if not raw_bytes:
+            raise db.LoiNghiepVu(400, "TEP_RONG", "Tệp báo cáo PDF rỗng.")
         if len(raw_bytes) > KICH_THUOC_NOP_BAI_MAX:
             raise db.LoiNghiepVu(400, "TEP_QUA_LON", "Tệp báo cáo vượt quá dung lượng tối đa 15 MB.")
-        if not ten_tep.lower().endswith(".docx"):
-            raise db.LoiNghiepVu(400, "TEP_KHONG_HOP_LE", "Chỉ hỗ trợ nộp tệp định dạng .docx.")
+        if not ten_tep.lower().endswith(".pdf"):
+            raise db.LoiNghiepVu(400, "TEP_KHONG_HOP_LE", "Bắt buộc nộp tệp định dạng .pdf.")
         try:
             ket_qua_docx = kiem_tra_docx.kiem_tra_bao_cao_bytes(raw_bytes, ten_tep=ten_tep)
         except ValueError as exc:
-            raise db.LoiNghiepVu(400, "DOCX_LOI", str(exc)) from exc
+            raise db.LoiNghiepVu(400, "PDF_LOI", str(exc)) from exc
 
     ngay_nop = ngay_nop_tham_chieu or datetime.now(timezone.utc).strftime("%Y-%m-%d")
     with db.ket_noi(db_path) as conn:
@@ -470,10 +472,10 @@ def nop_bai_moc(
         if raw_bytes and sha:
             duong_dan_tep = _luu_tep_an_toan(
                 "submissions",
-                f"{_ma_an_toan(ma_sv)}_{moc}_{sha[:12]}.docx",
+                f"{_ma_an_toan(ma_sv)}_{moc}_{sha[:12]}.pdf",
                 raw_bytes,
             )
-        ghi_chu_luu = ghi_chu.strip() or (f"Nộp trực tuyến ({'Đạt chuẩn' if dat_chuan else f'{tong_loi} lỗi .docx'})")
+        ghi_chu_luu = ghi_chu.strip() or (f"Nộp trực tuyến ({'Đạt chuẩn' if dat_chuan else f'{tong_loi} lỗi .pdf'})")
 
         conn.execute(
             "INSERT INTO nop_bai (ma_sv, ma_de_tai, ma_moc, trang_thai, ngay_nop, ghi_chu, ten_tep, sha256_tep, dat_chuan_docx, tong_loi_docx, duong_dan_tep, danh_gia_gv, nhan_xet_gv, ngay_danh_gia_gv) "
@@ -545,7 +547,7 @@ def lay_tien_do_sv(ma_sv: str, db_path: str | None = None) -> dict:
             ly_do_thieu.append(f"GVHD yêu cầu chỉnh sửa mốc {req}{nx}.")
     m4 = by_moc.get("M4")
     if m4 and m4["ten_tep"] and not m4["dat_chuan_docx"]:
-        ly_do_thieu.append(f"Bản thảo M4 ({m4['ten_tep']}) còn {m4['tong_loi_docx']} lỗi định dạng .docx ([Điều 8, Khoản 1]).")
+        ly_do_thieu.append(f"Bản thảo M4 ({m4['ten_tep']}) còn {m4['tong_loi_docx']} lỗi định dạng .pdf ([Điều 8, Khoản 1]).")
 
     return {
         "ma_sv": ma_sv,

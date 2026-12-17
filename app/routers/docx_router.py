@@ -1,4 +1,4 @@
-"""Router F02: Kiểm tra định dạng báo cáo .docx không sửa tệp gốc."""
+"""Router F02: Kiểm tra định dạng báo cáo .pdf không sửa tệp gốc."""
 import base64
 import binascii
 import json
@@ -21,8 +21,8 @@ def tach_tep_tu_multipart(content_type: str, body: bytes) -> tuple[str, bytes]:
             ten = part.get_filename() or ""
             payload = part.get_payload(decode=True)
             if payload is not None and (ten or part.get_param("name", header="content-disposition") == "file"):
-                return ten or "bao_cao.docx", payload
-    raise ValueError("Không tìm thấy tệp .docx trong biểu mẫu tải lên.")
+                return ten or "bao_cao.pdf", payload
+    raise ValueError("Không tìm thấy tệp .pdf trong biểu mẫu tải lên.")
 
 
 @router.get("/api/bao-cao/mau")
@@ -33,7 +33,7 @@ def api_danh_sach_bao_cao_mau(_user: dict = Depends(auth.nguoi_dung_hien_tai)):
         return json.loads(nhan_tep.read_text(encoding="utf-8"))
     if not thu_muc.is_dir():
         return {"danh_sach": []}
-    return {"danh_sach": [{"ten_tep": p.name} for p in sorted(thu_muc.glob("*.docx"))]}
+    return {"danh_sach": [{"ten_tep": p.name} for p in sorted(thu_muc.glob("*.pdf"))]}
 
 
 @router.post("/api/bao-cao/kiem-tra")
@@ -43,22 +43,22 @@ async def api_kiem_tra_bao_cao(
 ):
     content_type = request.headers.get("content-type", "")
     body = await request.body()
-    ten_tep = request.headers.get("x-file-name", "bao_cao.docx")
+    ten_tep = request.headers.get("x-file-name", "bao_cao.pdf")
 
     try:
         if "multipart/form-data" in content_type.lower():
             ten_tep, raw_bytes = tach_tep_tu_multipart(content_type, body)
         elif "application/json" in content_type.lower():
             data = json.loads(body.decode("utf-8"))
-            ten_tep = data.get("ten_tep", "bao_cao.docx")
+            ten_tep = data.get("ten_tep", "bao_cao.pdf")
             raw_bytes = base64.b64decode(data["du_lieu_base64"], validate=True)
         else:
             raw_bytes = body
     except (ValueError, KeyError, binascii.Error) as exc:
         raise HTTPException(status_code=400, detail=f"Dữ liệu tải lên không hợp lệ: {exc}") from exc
 
-    if not ten_tep.lower().endswith(".docx"):
-        raise HTTPException(status_code=400, detail="Chỉ hỗ trợ kiểm tra tệp định dạng .docx.")
+    if not ten_tep.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Bắt buộc sử dụng tệp định dạng .pdf.")
 
     try:
         return kiem_tra_docx.kiem_tra_bao_cao_bytes(raw_bytes, ten_tep=ten_tep)
@@ -71,8 +71,8 @@ def api_kiem_tra_bao_cao_mau(
     ten_tep: str,
     _user: dict = Depends(auth.nguoi_dung_hien_tai),
 ):
-    if "/" in ten_tep or "\\" in ten_tep or ".." in ten_tep or not ten_tep.lower().endswith(".docx"):
-        raise HTTPException(status_code=400, detail="Tên tệp báo cáo mẫu không hợp lệ.")
+    if "/" in ten_tep or "\\" in ten_tep or ".." in ten_tep or not ten_tep.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Tên tệp báo cáo mẫu .pdf không hợp lệ.")
     duong_dan = config.lay_data_dir() / "bao_cao_mau" / ten_tep
     if not duong_dan.is_file():
         raise HTTPException(status_code=404, detail=f"Không tìm thấy báo cáo mẫu '{ten_tep}'.")

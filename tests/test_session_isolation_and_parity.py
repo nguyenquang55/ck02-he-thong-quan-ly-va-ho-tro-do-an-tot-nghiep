@@ -114,14 +114,14 @@ def test_thu_ky_nop_bai_ho_sinh_vien_kem_ma_sv():
     c_tk = TestClient(app)
     h_tk = dang_nhap_client(c_tk, "thuky")
 
-    sample_path = config.lay_data_dir() / "bao_cao_mau" / "BC01.docx"
+    sample_path = config.lay_data_dir() / "bao_cao_mau" / "BC01.pdf"
     raw = sample_path.read_bytes()
 
     # Thiếu ma_sv -> 422
     r_missing = c_tk.post(
         "/api/nop-bai",
         data={"ma_moc": "M1"},
-        files={"file": ("BC01.docx", raw, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        files={"file": ("BC01.pdf", raw, "application/pdf")},
         headers=h_tk,
     )
     assert r_missing.status_code == 422
@@ -130,7 +130,7 @@ def test_thu_ky_nop_bai_ho_sinh_vien_kem_ma_sv():
     r_ok = c_tk.post(
         "/api/nop-bai",
         data={"ma_moc": "M1", "ma_sv": "SV22001"},
-        files={"file": ("BC01.docx", raw, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        files={"file": ("BC01.pdf", raw, "application/pdf")},
         headers=h_tk,
     )
     assert r_ok.status_code == 200

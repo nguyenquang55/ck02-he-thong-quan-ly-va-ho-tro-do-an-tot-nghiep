@@ -198,7 +198,7 @@ def test_gvhd_danh_gia_nop_bai_va_chan_dieu_kien_bao_ve():
     db.nap_du_lieu_mau_neu_trong()
     c_sv = TestClient(app)
     h_sv = dang_nhap_client(c_sv, "SV22001")
-    bc_chuan = (config.lay_data_dir() / "bao_cao_mau" / "BC01.docx").read_bytes()
+    bc_chuan = (config.lay_data_dir() / "bao_cao_mau" / "BC01.pdf").read_bytes()
 
     with db.ket_noi() as conn:
         ma_gv = conn.execute("SELECT ma_gv FROM de_tai WHERE ma_sv = 'SV22001' AND trang_thai = 'da_duyet'").fetchone()[0]
@@ -207,7 +207,7 @@ def test_gvhd_danh_gia_nop_bai_va_chan_dieu_kien_bao_ve():
         r = c_sv.post(
             "/api/nop-bai",
             data={"ma_moc": moc},
-            files={"file": ("BC01.docx", bc_chuan, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+            files={"file": ("BC01.pdf", bc_chuan, "application/pdf")},
             headers=h_sv,
         )
         assert r.status_code == 200
@@ -232,7 +232,7 @@ def test_gvhd_danh_gia_nop_bai_va_chan_dieu_kien_bao_ve():
     r_nop_lai = c_sv.post(
         "/api/nop-bai",
         data={"ma_moc": "M4"},
-        files={"file": ("BC01.docx", bc_chuan, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        files={"file": ("BC01.pdf", bc_chuan, "application/pdf")},
         headers=h_sv,
     )
     assert r_nop_lai.status_code == 200 and r_nop_lai.json()["danh_gia_gv"] == "chua_danh_gia"
@@ -292,12 +292,12 @@ def test_hoi_dong_phan_cong_chong_xung_dot_va_cham_diem_phan_vai():
     c_ct = TestClient(app)
     h_ct = dang_nhap_client(c_ct, "chutich")
 
-    bc_chuan = (config.lay_data_dir() / "bao_cao_mau" / "BC01.docx").read_bytes()
+    bc_chuan = (config.lay_data_dir() / "bao_cao_mau" / "BC01.pdf").read_bytes()
     for moc in ("M1", "M2", "M3", "M4"):
         assert c_sv.post(
             "/api/nop-bai",
             data={"ma_moc": moc},
-            files={"file": ("BC01.docx", bc_chuan, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+            files={"file": ("BC01.pdf", bc_chuan, "application/pdf")},
             headers=h_sv,
         ).status_code == 200
 

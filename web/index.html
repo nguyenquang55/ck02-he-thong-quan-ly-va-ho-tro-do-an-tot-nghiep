@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quản lý &amp; Hỗ trợ Đồ án Tốt nghiệp</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261220" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261223" />
 </head>
 <body>
   <!-- LOGIN CANVAS: Thesis Lifecycle Workflow Backdrop + Central Session Auth Card -->
@@ -36,8 +36,8 @@
 
       <div class="bpmn-event-circle" data-node="start-bot"><span>TỆP</span><span class="bpmn-floating-label">Nộp bài</span></div>
       <div class="bpmn-task-node" data-node="node-f02">
-        <div class="bpmn-task-node__icon">TỆP</div>
-        <div class="bpmn-task-node__content"><div class="bpmn-task-node__title">Kiểm định .docx</div><div class="bpmn-task-node__sub">SHA-256 nguyên vẹn</div></div>
+        <div class="bpmn-task-node__icon">PDF</div>
+        <div class="bpmn-task-node__content"><div class="bpmn-task-node__title">Kiểm định .pdf</div><div class="bpmn-task-node__sub">SHA-256 nguyên vẹn</div></div>
       </div>
       <div class="bpmn-task-node" data-node="node-gv">
         <div class="bpmn-task-node__icon">GV</div>
@@ -196,7 +196,7 @@
             </button>
             <button class="ck-nav-item" data-tab="tien-do" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">
               <span class="ck-nav-item__icon" data-icon="clock"></span>
-              <span class="ck-nav-item__label">Tiến độ, .docx &amp; Gia hạn</span>
+              <span class="ck-nav-item__label">Tiến độ, .pdf &amp; Gia hạn</span>
               <span id="nav-count-td" class="ck-nav-count hidden">0</span>
             </button>
             <button class="ck-nav-item" data-tab="hoi-dong" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">
@@ -476,10 +476,10 @@
             <div class="ck-page-header">
               <div>
                 <div class="ck-page-title-row">
-                  <h1 class="ck-page-title">Tiến độ, Kiểm định .docx &amp; Gia hạn</h1>
+                  <h1 class="ck-page-title">Tiến độ, Kiểm định .pdf &amp; Gia hạn</h1>
                   <span class="ck-rule-tag">Điều 4 · Điều 5 · Điều 6</span>
                 </div>
-                <p class="ck-page-sub">Kiểm định định dạng <code>.docx</code> chỉ đọc (giữ nguyên SHA-256 tệp gốc), nộp bài theo mốc M1–M5, đánh giá chuyên môn và quản lý gia hạn 1–7 ngày.</p>
+                <p class="ck-page-sub">Bắt buộc tải lên tệp báo cáo định dạng <code>.pdf</code>; kiểm định Điều 6 chỉ đọc (giữ nguyên SHA-256 tệp gốc), xem trước trực tiếp PDF ở mọi vai trò và quản lý gia hạn 1–7 ngày.</p>
               </div>
               <div class="ck-btn-row">
                 <button type="button" class="ck-btn" data-roles="sinh_vien,thu_ky_khoa" data-open-drawer="drawer-gia-han">+ Gửi đơn gia hạn</button>
@@ -487,7 +487,7 @@
             </div>
 
             <div class="ck-subtabs" role="tablist">
-              <button type="button" class="ck-subtab is-active" data-sub="nop-bai" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">Kiểm định &amp; Bài nộp .docx</button>
+              <button type="button" class="ck-subtab is-active" data-sub="nop-bai" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">Kiểm định &amp; Bài nộp .pdf</button>
               <button type="button" class="ck-subtab" data-sub="gia-han">Gia hạn nộp bài (Điều 5)</button>
               <button type="button" class="ck-subtab" data-sub="nhac-moc" data-roles="sinh_vien,giang_vien,thu_ky_khoa">Nhắc mốc tự động</button>
             </div>
@@ -523,10 +523,10 @@
 
                   <div class="ck-card__scroll">
                     <div id="docx-dropzone" class="ck-dropzone">
-                      <input id="docx-file" class="ck-dropzone__input" type="file" accept=".docx" aria-label="Chọn tệp báo cáo .docx" />
+                      <input id="docx-file" class="ck-dropzone__input" type="file" accept=".pdf,application/pdf" aria-label="Chọn tệp báo cáo .pdf" />
                       <span id="docx-dropzone-icon" class="ck-dropzone__icon"></span>
-                      <div class="ck-dropzone__title">Kéo thả tệp .docx vào đây hoặc bấm để chọn</div>
-                      <div class="ck-dropzone__sub">Chỉ chấp nhận định dạng Word <code>.docx</code>. Hệ thống kiểm tra trong bộ nhớ, tuyệt đối không sửa tệp gốc.</div>
+                      <div class="ck-dropzone__title">Kéo thả tệp .pdf vào đây hoặc bấm để chọn</div>
+                      <div class="ck-dropzone__sub">Bắt buộc sử dụng định dạng <code>.pdf</code>. Hệ thống kiểm định trong bộ nhớ, tuyệt đối không sửa tệp gốc.</div>
                     </div>
 
                     <div id="docx-file-chip" class="ck-file-chip hidden">
@@ -557,7 +557,7 @@
                     </div>
 
                     <details class="ck-sample-collapse" open>
-                      <summary>Thử nhanh với 10 báo cáo mẫu kiểm chuẩn (BC01–BC10)</summary>
+                      <summary>Thử nhanh với 10 báo cáo mẫu PDF kiểm chuẩn (BC01–BC10)</summary>
                       <div id="sample-docx-list" class="ck-sample-grid-5"></div>
                     </details>
                   </div>
@@ -601,7 +601,7 @@
                     </table>
                   </div>
                   <div id="docx-empty-hint" class="ck-docx-empty ck-empty-state">
-                    <span>Chọn một tệp <code>.docx</code> hoặc bấm thử một tệp mẫu <code>BC01–BC10</code> bên trái để xem báo cáo kiểm định chi tiết kèm mã băm SHA-256.</span>
+                    <span>Chọn một tệp <code>.pdf</code> hoặc bấm thử một tệp mẫu <code>BC01–BC10</code> bên trái để xem báo cáo kiểm định chi tiết kèm mã băm SHA-256.</span>
                   </div>
                 </div>
               </div>
@@ -613,7 +613,7 @@
                 </div>
                 <div class="ck-table-wrap--flow">
                   <table id="tbl-sv-nop-bai" class="ck-table">
-                    <thead><tr><th>Mốc</th><th>Nội dung mốc</th><th>Hạn hiệu lực</th><th>Trạng thái</th><th>Tệp &amp; Kiểm định .docx</th><th>Nhận xét GVHD</th><th>Thao tác</th></tr></thead>
+                    <thead><tr><th>Mốc</th><th>Nội dung mốc</th><th>Hạn hiệu lực</th><th>Trạng thái</th><th>Tệp &amp; Kiểm định .pdf</th><th>Nhận xét GVHD</th><th>Thao tác</th></tr></thead>
                     <tbody><tr><td colspan="7" class="ck-empty-state">Đang tải tiến độ nộp bài...</td></tr></tbody>
                   </table>
                 </div>
@@ -1160,11 +1160,11 @@
     </div>
   </div>
 
-  <!-- Document Preview Modal (All 4 Roles: .docx Content Reader + Điều 6 + Evidence Viewer) -->
-  <div id="doc-preview-modal" class="ck-doc-modal hidden" role="dialog" aria-label="Xem tài liệu đồ án">
+  <!-- Document Preview Modal (All 4 Roles: Native PDF Preview + Điều 6 + Evidence Viewer) -->
+  <div id="doc-preview-modal" class="ck-doc-modal hidden" role="dialog" aria-label="Trình xem tài liệu PDF">
     <div class="ck-doc-modal__head">
       <div style="min-width:0">
-        <h3 id="dp-title" class="ck-dialog__title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Xem tài liệu</h3>
+        <h3 id="dp-title" class="ck-dialog__title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Xem tài liệu PDF</h3>
         <div id="dp-badges" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"></div>
       </div>
       <div class="ck-btn-row" style="flex-shrink:0">
@@ -1174,14 +1174,11 @@
     </div>
     <div id="dp-meta" class="ck-doc-modal__meta"></div>
     <div id="dp-tabs" class="ck-subtabs ck-doc-modal__tabs">
-      <button type="button" class="ck-subtab is-active" data-dp-tab="doc">Nội dung tài liệu</button>
+      <button type="button" class="ck-subtab is-active" data-dp-tab="doc">Xem trước PDF</button>
       <button type="button" class="ck-subtab" data-dp-tab="spec">Kết quả kiểm định Điều 6</button>
     </div>
     <div class="ck-doc-modal__body">
-      <div id="dp-pane-doc" class="ck-doc-reader">
-        <aside id="dp-outline" class="ck-doc-outline"></aside>
-        <article id="dp-page" class="ck-doc-page"></article>
-      </div>
+      <div id="dp-pane-doc" class="ck-doc-media"></div>
       <div id="dp-pane-spec" class="hidden"></div>
       <div id="dp-pane-media" class="ck-doc-media hidden"></div>
     </div>
@@ -1236,6 +1233,6 @@
     </form>
   </div>
 
-  <script type="module" src="/static/app.js?v=20261220"></script>
+  <script type="module" src="/static/app.js?v=20261223"></script>
 </body>
 </html>

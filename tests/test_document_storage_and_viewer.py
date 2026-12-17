@@ -1,8 +1,7 @@
-"""Kiểm thử lưu trữ tệp gốc (.docx & minh chứng gia hạn), xem nội dung trực tiếp và phân quyền RBAC 4 vai trò."""
+"""Kiểm thử lưu trữ tệp gốc (.pdf & minh chứng gia hạn), xem nội dung trực tiếp và phân quyền RBAC 4 vai trò."""
 import hashlib
-import io
 
-from docx import Document
+import fitz
 from fastapi.testclient import TestClient
 
 from app import config, db, hoi_dong, nhac_moc
@@ -10,24 +9,12 @@ from app.main import app
 from tests.conftest import dang_nhap_client
 
 
-def _tao_docx_mau_dong(tieu_de: str) -> bytes:
-    doc = Document()
-    doc.add_heading(tieu_de, level=1)
-    doc.add_paragraph("Lời cam đoan: Tôi xin cam đoan đây là công trình nghiên cứu độc lập của bản thân.")
-    doc.add_paragraph("Tóm tắt: Hệ thống hỗ trợ quản lý đồ án tốt nghiệp toàn diện.")
-    doc.add_paragraph("Mục lục: Danh sách các chương chính.")
-    doc.add_paragraph("Mở đầu: Trình bày bối cảnh và mục tiêu nghiên cứu [1].")
-    tbl = doc.add_table(rows=2, cols=2)
-    tbl.cell(0, 0).text = "Tiêu chí"
-    tbl.cell(0, 1).text = "Kết quả"
-    tbl.cell(1, 0).text = "Độ chính xác"
-    tbl.cell(1, 1).text = "95%"
-    doc.add_paragraph("Kết luận: Hệ thống hoạt động ổn định.")
-    doc.add_paragraph("Tài liệu tham khảo")
-    doc.add_paragraph("[1] Tài liệu chuẩn quy chế đồ án tốt nghiệp.")
-    buf = io.BytesIO()
-    doc.save(buf)
-    return buf.getvalue()
+def _tao_pdf_mau_dong(tieu_de: str) -> bytes:
+    doc = fitz.open()
+    page = doc.new_page(width=595, height=842)
+    page.insert_text((72, 90), tieu_de, fontsize=14)
+    page.insert_text((72, 120), "Don xin gia han nop bao cao moc M3 co xac nhan benh vien.", fontsize=12)
+    return doc.tobytes()
 
 
 def test_luu_tru_xem_va_tai_ve_docx_phan_quyen_4_vai_tro():
@@ -46,14 +33,23 @@ def test_luu_tru_xem_va_tai_ve_docx_phan_quyen_4_vai_tro():
     h_tk = dang_nhap_client(c_tk, "thuky")
     h_ct = dang_nhap_client(c_ct, "chutich")
 
-    raw_bytes = (config.lay_data_dir() / "bao_cao_mau" / "BC01.docx").read_bytes()
+    raw_bytes = (config.lay_data_dir() / "bao_cao_mau" / "BC01.pdf").read_bytes()
     sha_goc = hashlib.sha256(raw_bytes).hexdigest()
 
-    # SV22001 nộp bài mốc M4
+    # Từ chối tệp không phải .pdf khi nộp bài
+    r_bad_docx = c_sv1.post(
+        "/api/nop-bai",
+        data={"ma_moc": "M4"},
+        files={"file": ("bao_cao_M4.docx", b"PK\x03\x04dummy-docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        headers=h_sv1,
+    )
+    assert r_bad_docx.status_code == 400
+
+    # SV22001 nộp bài mốc M4 bằng PDF
     r_sub = c_sv1.post(
         "/api/nop-bai",
         data={"ma_moc": "M4"},
-        files={"file": ("bao_cao_M4.docx", raw_bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        files={"file": ("bao_cao_M4.pdf", raw_bytes, "application/pdf")},
         headers=h_sv1,
     )
     assert r_sub.status_code == 200
@@ -61,22 +57,31 @@ def test_luu_tru_xem_va_tai_ve_docx_phan_quyen_4_vai_tro():
     nb_id = nb["id"]
     assert nb["sha256_tep"] == sha_goc
     assert nb["duong_dan_tep"].startswith("submissions/")
+    assert nb["duong_dan_tep"].endswith(".pdf")
     stored_path = config.lay_uploads_dir() / nb["duong_dan_tep"]
     assert stored_path.is_file()
     assert hashlib.sha256(stored_path.read_bytes()).hexdigest() == sha_goc
 
-    # 1. Chính SV22001 xem & tải về -> 200, nội dung & byte nguyên vẹn
+    # 1. Chính SV22001 xem metadata & tải về (attachment + inline PDF)
     r_xem_sv1 = c_sv1.get(f"/api/nop-bai/{nb_id}/xem", headers=h_sv1)
     assert r_xem_sv1.status_code == 200
     preview = r_xem_sv1.json()
-    assert preview["ten_tep"] == "bao_cao_M4.docx"
+    assert preview["ten_tep"] == "bao_cao_M4.pdf"
+    assert preview["loai_tep"] == "pdf"
     assert preview["sha256"] == sha_goc
-    assert len(preview["doan_van"]) >= 3
+    assert preview["tong_trang"] >= 1
     assert preview["kiem_dinh_docx"]["dat_chuan"] is True
 
     r_dl_sv1 = c_sv1.get(f"/api/nop-bai/{nb_id}/tai-ve", headers=h_sv1)
     assert r_dl_sv1.status_code == 200
+    assert r_dl_sv1.headers.get("content-type", "").startswith("application/pdf")
     assert r_dl_sv1.content == raw_bytes
+
+    r_inline = c_sv1.get(f"/api/nop-bai/{nb_id}/tai-ve?inline=true", headers=h_sv1)
+    assert r_inline.status_code == 200
+    assert r_inline.headers.get("content-type", "").startswith("application/pdf")
+    assert "inline;" in r_inline.headers.get("content-disposition", "")
+    assert r_inline.content == raw_bytes
 
     # 2. SV khác (SV22999) bị chặn 403
     assert c_sv2.get(f"/api/nop-bai/{nb_id}/xem", headers=h_sv2).status_code == 403
@@ -124,11 +129,11 @@ def test_luu_tru_va_xem_minh_chung_gia_han_4_vai_tro():
     with db.ket_noi() as conn:
         conn.execute("DELETE FROM hang_doi_gia_han WHERE ma_sv = 'SV22001' AND trang_thai = 'cho_duyet'")
 
-    docx_mc = _tao_docx_mau_dong("Đơn xin gia hạn kèm xác nhận bệnh viện")
+    pdf_mc = _tao_pdf_mau_dong("Don xin gia han kem xac nhan benh vien")
     r_gh = c_sv1.post(
         "/api/gia-han",
         data={"ma_moc": "M3", "so_ngay_xin": "3", "ly_do": "Nhập viện điều trị có giấy xác nhận y tế"},
-        files={"file": ("xac_nhan_y_te.docx", docx_mc, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        files={"file": ("xac_nhan_y_te.pdf", pdf_mc, "application/pdf")},
         headers=h_sv1,
     )
     assert r_gh.status_code == 201
@@ -136,18 +141,24 @@ def test_luu_tru_va_xem_minh_chung_gia_han_4_vai_tro():
     gh_id = gh["id"]
     assert gh["duong_dan_minh_chung"].startswith("evidence/")
 
-    # Xem JSON preview đối với minh chứng .docx
-    r_pv = c_ct.get(f"/api/gia-han/{gh_id}/minh-chung?preview=true", headers=h_ct)
-    assert r_pv.status_code == 200
-    assert "Đơn xin gia hạn" in r_pv.json()["doan_van"][0]["noi_dung"]
-    assert len(r_pv.json()["bang_tom_tat"]) == 1
+    try:
+        # Xem JSON metadata & inline PDF đối với minh chứng .pdf
+        r_pv = c_ct.get(f"/api/gia-han/{gh_id}/minh-chung?preview=true", headers=h_ct)
+        assert r_pv.status_code == 200
+        assert r_pv.json()["loai_tep"] == "pdf"
+        assert r_pv.json()["tong_trang"] >= 1
 
-    # Phân quyền tải về
-    assert c_sv1.get(f"/api/gia-han/{gh_id}/minh-chung?download=true", headers=h_sv1).content == docx_mc
-    assert c_gv3.get(f"/api/gia-han/{gh_id}/minh-chung?download=true", headers=h_gv3).status_code == 200
-    assert c_sv2.get(f"/api/gia-han/{gh_id}/minh-chung?download=true", headers=h_sv2).status_code == 403
-    assert c_gv4.get(f"/api/gia-han/{gh_id}/minh-chung?download=true", headers=h_gv4).status_code == 403
+        r_inline = c_ct.get(f"/api/gia-han/{gh_id}/minh-chung", headers=h_ct)
+        assert r_inline.status_code == 200
+        assert r_inline.headers.get("content-type", "").startswith("application/pdf")
+        assert "inline;" in r_inline.headers.get("content-disposition", "")
 
-    # Dọn đơn gia hạn cho_duyet để không gây xung đột 409 với test_f04 / test_f06
-    with db.ket_noi() as conn:
-        conn.execute("DELETE FROM hang_doi_gia_han WHERE id = ?", (gh_id,))
+        # Phân quyền tải về
+        assert c_sv1.get(f"/api/gia-han/{gh_id}/minh-chung?download=true", headers=h_sv1).content == pdf_mc
+        assert c_gv3.get(f"/api/gia-han/{gh_id}/minh-chung?download=true", headers=h_gv3).status_code == 200
+        assert c_sv2.get(f"/api/gia-han/{gh_id}/minh-chung?download=true", headers=h_sv2).status_code == 403
+        assert c_gv4.get(f"/api/gia-han/{gh_id}/minh-chung?download=true", headers=h_gv4).status_code == 403
+    finally:
+        # Dọn đơn gia hạn cho_duyet để không gây xung đột 409 với test_f04 / test_f06
+        with db.ket_noi() as conn:
+            conn.execute("DELETE FROM hang_doi_gia_han WHERE id = ?", (gh_id,))

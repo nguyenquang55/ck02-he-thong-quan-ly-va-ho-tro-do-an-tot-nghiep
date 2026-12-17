@@ -49,12 +49,12 @@ def test_f02_tai_len_multipart_va_base64():
     db.nap_du_lieu_mau_neu_trong()
     client = TestClient(app)
     hdr = dang_nhap_client(client, "SV22001")
-    duong_dan = config.lay_data_dir() / "bao_cao_mau" / "BC03.docx"
+    duong_dan = config.lay_data_dir() / "bao_cao_mau" / "BC03.pdf"
     raw = duong_dan.read_bytes()
 
     r_mp = client.post(
         "/api/bao-cao/kiem-tra",
-        files={"file": ("BC03.docx", raw, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        files={"file": ("BC03.pdf", raw, "application/pdf")},
         headers=hdr,
     )
     assert r_mp.status_code == 200
@@ -62,7 +62,7 @@ def test_f02_tai_len_multipart_va_base64():
 
     r_b64 = client.post(
         "/api/bao-cao/kiem-tra",
-        json={"ten_tep": "BC03.docx", "du_lieu_base64": base64.b64encode(raw).decode("ascii")},
+        json={"ten_tep": "BC03.pdf", "du_lieu_base64": base64.b64encode(raw).decode("ascii")},
         headers=hdr,
     )
     assert r_b64.status_code == 200
@@ -75,14 +75,27 @@ def test_f02_tu_choi_tep_khong_hop_le():
     hdr = dang_nhap_client(client, "SV22001")
     r_txt = client.post(
         "/api/bao-cao/kiem-tra",
-        files={"file": ("ghi_chu.txt", b"khong phai docx", "text/plain")},
+        files={"file": ("ghi_chu.txt", b"khong phai pdf", "text/plain")},
         headers=hdr,
     )
     assert r_txt.status_code == 400
 
+    r_docx = client.post(
+        "/api/bao-cao/kiem-tra",
+        files={
+            "file": (
+                "tu_choi.docx",
+                b"PK\x03\x04dummy-docx",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        },
+        headers=hdr,
+    )
+    assert r_docx.status_code == 400
+
     r_corrupt = client.post(
         "/api/bao-cao/kiem-tra",
-        files={"file": ("hong.docx", b"not-a-zip-docx", "application/octet-stream")},
+        files={"file": ("hong.pdf", b"not-a-valid-pdf", "application/pdf")},
         headers=hdr,
     )
     assert r_corrupt.status_code == 400

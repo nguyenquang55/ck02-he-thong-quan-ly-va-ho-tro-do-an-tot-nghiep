@@ -14,7 +14,7 @@ const ROLE_TAB_TITLES = {
   sinh_vien: {
     "tong-quan": "Đồ án của tôi",
     "dang-ky": "Đề tài & Ngân hàng",
-    "tien-do": "Tiến độ, .docx & Gia hạn",
+    "tien-do": "Tiến độ, .pdf & Gia hạn",
     "hoi-dong": "Bảo vệ & Kết quả",
     "tro-ly-ai": "Trợ lý AI",
     "khieu-nai": "Khiếu nại (Hạn 48h)",
@@ -30,7 +30,7 @@ const ROLE_TAB_TITLES = {
   thu_ky_khoa: {
     "tong-quan": "Bảng điều khiển",
     "dang-ky": "Đề tài & Duyệt trùng",
-    "tien-do": "Tiến độ, .docx & Gia hạn",
+    "tien-do": "Tiến độ, .pdf & Gia hạn",
     "hoi-dong": "Hội đồng & Bảo vệ",
     "tro-ly-ai": "Trợ lý AI & Cổng ghi",
     "khieu-nai": "Khiếu nại (Hạn 48h)",
