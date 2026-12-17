@@ -646,6 +646,13 @@
   color: var(--ck-primary);
   border-bottom-color: var(--ck-primary);
 }
+.ck-nav-count--sub {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  font-size: 10.5px;
+  line-height: 17px;
+}
 .ck-subpanel { display: none; }
 .ck-subpanel.is-active { display: block; }
 

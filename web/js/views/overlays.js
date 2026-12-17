@@ -30,16 +30,18 @@ function renderNotifDrawer() {
 
   const dtSource = store.deTaiAll.length ? store.deTaiAll : store.deTai;
   const dtPending = dtSource.filter(
-    (d) => d.trang_thai === "cho_duyet" && (role === "thu_ky_khoa" || (role === "giang_vien" && d.ma_gv === maLk))
+    (d) =>
+      (d.trang_thai === "cho_duyet" || (role === "giang_vien" && d.xac_nhan_gv === "cho_xac_nhan" && d.trang_thai === "da_duyet")) &&
+      (role === "thu_ky_khoa" || (role === "giang_vien" && d.ma_gv === maLk))
   );
   for (const d of dtPending.slice(0, 8)) {
     items.push({
       tab: "dang-ky",
       sub: "duyet",
       code: d.ma_de_tai,
-      title: `Đề tài chờ duyệt: ${d.ten_de_tai}`,
+      title: d.trang_thai === "cho_duyet" ? `Đề tài chờ duyệt: ${d.ten_de_tai}` : `Chờ GV xác nhận HD: ${d.ten_de_tai}`,
       meta: `SV ${d.ma_sv} · GV ${d.ma_gv} · Trùng ${Number(d.diem_trung_max || 0).toFixed(2)}`,
-      tag: d.trang_thai,
+      tag: d.trang_thai === "cho_duyet" ? d.trang_thai : d.xac_nhan_gv,
     });
   }
 
@@ -64,7 +66,29 @@ function renderNotifDrawer() {
         tag: g.trang_thai,
       });
     }
+  } else if (role === "giang_vien") {
+    for (const n of store.nopBaiGv.filter((x) => x.danh_gia_gv === "chua_danh_gia").slice(0, 6)) {
+      items.push({
+        tab: "tien-do",
+        sub: "nop-bai",
+        code: `${n.ma_sv} · ${n.ma_moc}`,
+        title: `Bài nộp chờ chấm: ${n.ten_tep || n.ten_moc || n.ma_moc}`,
+        meta: `Đề tài ${n.ma_de_tai} · ${n.ho_ten_sv}`,
+        tag: n.danh_gia_gv,
+      });
+    }
+    for (const g of store.giaHan.filter((x) => x.trang_thai === "cho_duyet" && x.y_kien_gv === "chua_co_y_kien").slice(0, 6)) {
+      items.push({
+        tab: "tien-do",
+        sub: "gia-han",
+        code: `#${g.id}`,
+        title: `Xin gia hạn ${g.ma_moc} chờ ý kiến GVHD (+${g.so_ngay_xin} ngày)`,
+        meta: `SV ${g.ma_sv} · ${g.ly_do}`,
+        tag: g.y_kien_gv,
+      });
+    }
   }
+
   if (role === "thu_ky_khoa") {
     for (const a of store.deXuat.filter((x) => x.trang_thai === "cho_xac_nhan").slice(0, 8)) {
       items.push({
@@ -77,6 +101,16 @@ function renderNotifDrawer() {
       });
     }
   } else if (role === "sinh_vien") {
+    for (const a of store.deXuat.filter((x) => x.trang_thai === "cho_xac_nhan" && x.nguoi_yeu_cau === maLk && ["xin_gia_han", "dang_ky_de_tai"].includes(x.hanh_dong)).slice(0, 6)) {
+      items.push({
+        tab: "tro-ly-ai",
+        sub: "agent",
+        code: a.ma_xac_nhan,
+        title: `Đề xuất AI chờ xác nhận: ${actionLabel(a.hanh_dong)}`,
+        meta: a.mo_ta,
+        tag: a.trang_thai,
+      });
+    }
     for (const n of store.nhacMoc.slice(0, 8)) {
       items.push({
         tab: "tien-do",

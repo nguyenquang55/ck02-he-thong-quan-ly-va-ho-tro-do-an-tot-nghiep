@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quản lý &amp; Hỗ trợ Đồ án Tốt nghiệp</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261224" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261225" />
 </head>
 <body>
   <!-- LOGIN CANVAS: Thesis Lifecycle Workflow Backdrop + Central Session Auth Card -->
@@ -369,7 +369,7 @@
             <div class="ck-subtabs" role="tablist">
               <button type="button" class="ck-subtab is-active" data-sub="goi-y">Ngân hàng Đề tài gợi ý</button>
               <button type="button" class="ck-subtab" data-sub="kho">Kho Đề tài &amp; Hạn mức GVHD</button>
-              <button type="button" class="ck-subtab" data-sub="duyet" data-roles="giang_vien,thu_ky_khoa">Hộp thư Duyệt Đề tài</button>
+              <button type="button" class="ck-subtab" data-sub="duyet" data-roles="giang_vien,thu_ky_khoa">Hộp thư Duyệt Đề tài <span id="sub-count-dt-duyet" class="ck-nav-count ck-nav-count--sub hidden">0</span></button>
             </div>
 
             <!-- Sub-tab 2.1: Topic Bank -->
@@ -490,8 +490,8 @@
             </div>
 
             <div class="ck-subtabs" role="tablist">
-              <button type="button" class="ck-subtab is-active" data-sub="nop-bai" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">Kiểm định &amp; Bài nộp .pdf</button>
-              <button type="button" class="ck-subtab" data-sub="gia-han">Gia hạn nộp bài (Điều 5)</button>
+              <button type="button" class="ck-subtab is-active" data-sub="nop-bai" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">Kiểm định &amp; Bài nộp .pdf <span id="sub-count-td-nop-bai" class="ck-nav-count ck-nav-count--sub hidden">0</span></button>
+              <button type="button" class="ck-subtab" data-sub="gia-han">Gia hạn nộp bài (Điều 5) <span id="sub-count-td-gia-han" class="ck-nav-count ck-nav-count--sub hidden">0</span></button>
               <button type="button" class="ck-subtab" data-sub="nhac-moc" data-roles="sinh_vien,giang_vien,thu_ky_khoa">Nhắc mốc tự động</button>
             </div>
 
@@ -733,7 +733,7 @@
 
             <div class="ck-subtabs" role="tablist">
               <button type="button" class="ck-subtab is-active" data-sub="rag">Hỏi đáp Quy chế</button>
-              <button type="button" class="ck-subtab" data-sub="agent" data-roles="sinh_vien,giang_vien,thu_ky_khoa">Tác vụ AI &amp; Cổng xác nhận</button>
+              <button type="button" class="ck-subtab" data-sub="agent" data-roles="sinh_vien,giang_vien,thu_ky_khoa">Tác vụ AI &amp; Cổng xác nhận <span id="sub-count-ai-agent" class="ck-nav-count ck-nav-count--sub hidden">0</span></button>
             </div>
 
             <!-- Sub-tab 5.1: RAG -->
@@ -1246,6 +1246,6 @@
     </form>
   </div>
 
-  <script type="module" src="/static/app.js?v=20261224"></script>
+  <script type="module" src="/static/app.js?v=20261225"></script>
 </body>
 </html>

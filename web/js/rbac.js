@@ -57,7 +57,12 @@ export function chonSubTab(tabName, subName = null) {
 
   let targetBtn = subName ? visibleBtns.find((b) => b.dataset.sub === subName) : null;
   if (!targetBtn) {
-    targetBtn = visibleBtns.find((b) => b.classList.contains("is-active")) || visibleBtns[0];
+    const hasCount = (btn) => {
+      const badge = btn?.querySelector(".ck-nav-count:not(.hidden)");
+      return Boolean(badge && Number(badge.textContent) > 0);
+    };
+    const currentActive = visibleBtns.find((b) => b.classList.contains("is-active"));
+    targetBtn = (hasCount(currentActive) ? currentActive : visibleBtns.find(hasCount)) || currentActive || visibleBtns[0];
   }
   const activeSub = targetBtn.dataset.sub;
 
@@ -205,8 +210,12 @@ export function capNhatSoDemThongBao() {
     el.classList.toggle("hidden", n <= 0);
   };
   setCount("#nav-count-dt", dtPending);
+  setCount("#sub-count-dt-duyet", dtPending);
   setCount("#nav-count-td", ghPending + nbPending);
+  setCount("#sub-count-td-nop-bai", nbPending);
+  setCount("#sub-count-td-gia-han", ghPending);
   setCount("#nav-count-ai", agPending);
+  setCount("#sub-count-ai-agent", agPending);
   setCount("#nav-count-kn", knPending);
 
   const total =
