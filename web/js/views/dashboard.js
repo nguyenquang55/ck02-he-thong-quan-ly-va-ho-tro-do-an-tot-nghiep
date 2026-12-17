@@ -1,8 +1,9 @@
 /**
- * F05: DORA-inspired 3-tier KPI Cards, Charts & Progress Tables.
+ * Thesis Management Dashboard View: 3-tier KPI Cards, Charts & CSV Export.
  */
 import { $, $$, apiFetch, esc } from "../api.js";
 import { ICONS } from "../icons.js";
+import { showToast, withLoading } from "../ui.js";
 
 let currentChart = "giang_vien";
 
@@ -21,7 +22,7 @@ export async function taiThongKe() {
       value: `${tq.tong_giang_vien}`,
       unit: "giảng viên",
       foot: "Khóa nguyên tử SQLite",
-      ref: "[Điều 2]",
+      ref: "[Điều 3]",
     },
     {
       icon: ICONS.book(17),
@@ -33,7 +34,7 @@ export async function taiThongKe() {
       value: `${tq.de_tai_hoat_dong}`,
       unit: `/ ${tq.tong_de_tai_kho} kho`,
       foot: "Chống trùng TF-IDF ≥ 0.72",
-      ref: "[Điều 3]",
+      ref: "[Điều 2]",
     },
     {
       icon: ICONS.check(17),
@@ -45,7 +46,7 @@ export async function taiThongKe() {
       value: `${tq.ty_le_hoan_thanh_moc_pct}%`,
       unit: "đã nộp",
       foot: "Tính trung thực từ SQLite",
-      ref: "[Điều 5]",
+      ref: "[Điều 4]",
     },
     {
       icon: ICONS.alert(17),
@@ -113,5 +114,32 @@ export function bindDashboardEvents() {
       $("#chart-img").src = `/api/thong-ke/bieu-do/${currentChart}?t=${Date.now()}`;
     });
   });
-  $("#btn-refresh-stats")?.addEventListener("click", taiThongKe);
+
+  $("#btn-refresh-stats")?.addEventListener("click", async (ev) => {
+    await withLoading(ev.currentTarget, "Đang tải...", async () => {
+      await taiThongKe();
+      showToast("Đã cập nhật số liệu thống kê mới nhất.", "ok");
+    });
+  });
+
+  $("#btn-export-csv")?.addEventListener("click", async (ev) => {
+    const loai = $("#csv-type-select")?.value || "giang_vien";
+    await withLoading(ev.currentTarget, "Đang xuất...", async () => {
+      const res = await fetch(`/api/thong-ke/xuat-csv?loai=${encodeURIComponent(loai)}`, { credentials: "same-origin" });
+      if (!res.ok) {
+        showToast("Không thể xuất báo cáo CSV.", "err");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bao_cao_${loai}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Đã tải xuống báo cáo CSV (${loai}).`, "ok");
+    });
+  });
 }

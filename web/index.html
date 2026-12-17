@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quản lý &amp; Hỗ trợ Đồ án Tốt nghiệp</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261215e" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261217" />
 </head>
 <body>
   <!-- LOGIN CANVAS: Thesis Lifecycle Workflow Backdrop + Central Session Auth Card -->
@@ -159,6 +159,12 @@
               <div id="dd-user-name" class="ck-user-dropdown__name">-</div>
               <div id="dd-user-sub" class="ck-user-dropdown__sub">-</div>
             </div>
+            <button id="btn-open-pw" type="button" class="ck-user-dropdown__btn" style="color:var(--ck-text-strong)">
+              <span>Đổi mật khẩu</span>
+            </button>
+            <button id="btn-open-accounts" type="button" class="ck-user-dropdown__btn" data-roles="thu_ky_khoa" style="color:var(--ck-primary)">
+              <span>Quản lý tài khoản</span>
+            </button>
             <button id="btn-logout" type="button" class="ck-user-dropdown__btn">
               <span id="dd-logout-icon"></span>
               <span>Đăng xuất phiên</span>
@@ -234,7 +240,18 @@
                 </div>
                 <p class="ck-page-sub">Thống kê trung thực từ CSDL (trục số luôn bắt đầu từ 0, ghi rõ cỡ mẫu n) phục vụ điều phối &amp; giám sát toàn khoa.</p>
               </div>
-              <button id="btn-refresh-stats" type="button" class="ck-btn">Làm mới số liệu</button>
+              <div class="ck-btn-row">
+                <div class="ck-btn-row" data-roles="thu_ky_khoa,chu_tich_hd">
+                  <select id="csv-type-select" class="ck-inline-input" aria-label="Loại báo cáo CSV">
+                    <option value="giang_vien">CSV: GVHD</option>
+                    <option value="nganh">CSV: Theo Ngành</option>
+                    <option value="moc">CSV: Theo Mốc</option>
+                    <option value="de_tai">CSV: Danh sách Đề tài</option>
+                  </select>
+                  <button id="btn-export-csv" type="button" class="ck-btn">Xuất CSV</button>
+                </div>
+                <button id="btn-refresh-stats" type="button" class="ck-btn">Làm mới số liệu</button>
+              </div>
             </div>
 
             <div id="kpi-cards" class="ck-kpi-grid"></div>
@@ -357,14 +374,24 @@
             <div class="ck-card">
               <div class="ck-card__head">
                 <h2 class="ck-card__title">Danh sách đề tài gần đây</h2>
-                <select id="filter-nganh-dt" class="ck-inline-input">
-                  <option value="">Tất cả ngành</option>
-                  <option value="CNTT">CNTT</option>
-                  <option value="KHMT">KHMT</option>
-                  <option value="HTTT">HTTT</option>
-                  <option value="KTPM">KTPM</option>
-                  <option value="ATTT">ATTT</option>
-                </select>
+                <div class="ck-btn-row">
+                  <input id="filter-q-dt" type="text" class="ck-inline-input" placeholder="Tìm mã ĐT, tên, SV, GV..." />
+                  <select id="filter-tt-dt" class="ck-inline-input">
+                    <option value="">Mọi trạng thái</option>
+                    <option value="cho_duyet">Chờ duyệt</option>
+                    <option value="da_duyet">Đã duyệt</option>
+                    <option value="tu_choi">Từ chối</option>
+                    <option value="luu_tru">Lưu trữ</option>
+                  </select>
+                  <select id="filter-nganh-dt" class="ck-inline-input">
+                    <option value="">Tất cả ngành</option>
+                    <option value="CNTT">CNTT</option>
+                    <option value="KHMT">KHMT</option>
+                    <option value="HTTT">HTTT</option>
+                    <option value="KTPM">KTPM</option>
+                    <option value="ATTT">ATTT</option>
+                  </select>
+                </div>
               </div>
               <div class="ck-table-wrap ck-scroll-md">
                 <table id="tbl-de-tai" class="ck-table">
@@ -372,6 +399,7 @@
                   <tbody></tbody>
                 </table>
               </div>
+              <div id="dt-pager" class="ck-pager"></div>
             </div>
           </section>
 
@@ -390,9 +418,18 @@
             <div class="ck-grid-2">
               <div class="ck-card">
                 <div class="ck-card__head"><h2 class="ck-card__title">Tải tệp hoặc chọn mẫu kiểm thử</h2></div>
-                <div class="ck-upload-box">
+                <div id="docx-dropzone" class="ck-upload-box">
                   <input id="docx-file" type="file" accept=".docx" />
-                  <button id="btn-check-docx" type="button" class="ck-btn ck-btn--primary">Kiểm tra tệp đã chọn</button>
+                  <button id="btn-check-docx" type="button" class="ck-btn">Chỉ kiểm tra .docx</button>
+                  <div class="ck-btn-row" data-roles="sinh_vien,thu_ky_khoa">
+                    <select id="nop-moc-select" class="ck-inline-input" aria-label="Chọn mốc nộp">
+                      <option value="M2">Mốc M2</option>
+                      <option value="M3">Mốc M3</option>
+                      <option value="M4" selected>Mốc M4 (Bản thảo)</option>
+                      <option value="M5">Mốc M5 (Bảo vệ)</option>
+                    </select>
+                    <button id="btn-submit-docx" type="button" class="ck-btn ck-btn--primary">Kiểm định &amp; Nộp mốc</button>
+                  </div>
                 </div>
                 <p class="ck-hint">Hoặc kiểm tra nhanh 10 báo cáo mẫu (BC01–BC10):</p>
                 <div id="sample-docx-list" class="ck-sample-pills"></div>
@@ -432,8 +469,9 @@
               </div>
               <form id="form-rag" class="ck-rag-form">
                 <input id="rag-input" type="text" required placeholder="Nhập câu hỏi về quy định đồ án tốt nghiệp..." />
-                <button type="submit" class="ck-btn ck-btn--primary">Hỏi RAG</button>
+                <button id="btn-rag-submit" type="submit" class="ck-btn ck-btn--primary">Hỏi trợ lý</button>
               </form>
+              <div id="rag-thread" class="ck-chat-thread hidden"></div>
               <div id="rag-result" class="ck-result-box hidden"></div>
             </div>
           </section>
@@ -447,6 +485,26 @@
                   <span class="ck-rule-tag">Chạy lại không gửi trùng · Gia hạn 1–7 ngày</span>
                 </div>
                 <p class="ck-page-sub">Quét nhắc mốc chạy lại an toàn (0 gửi trùng) và quy trình sinh viên xin gia hạn 1–7 ngày chờ Thư ký khoa phê duyệt.</p>
+              </div>
+            </div>
+
+            <div id="sv-timeline-card" class="ck-card hidden" data-roles="sinh_vien">
+              <div class="ck-card__head">
+                <h2 class="ck-card__title">Tiến độ 5 mốc &amp; Điều kiện ra hội đồng (Điều 8)</h2>
+                <span id="sv-defense-badge" class="ck-tag ck-tag--warn">Đang kiểm tra...</span>
+              </div>
+              <div id="sv-timeline" class="ck-timeline"></div>
+              <div id="sv-defense-detail" class="ck-hint" style="margin:0"></div>
+            </div>
+
+            <div id="gh-inbox-card" class="ck-card hidden" data-roles="thu_ky_khoa">
+              <div class="ck-card__head">
+                <h2 class="ck-card__title">Hộp thư Phê duyệt Gia hạn (Master-Detail)</h2>
+                <span class="ck-tag ck-tag--info">Cộng thẳng vào hạn nộp hiệu lực</span>
+              </div>
+              <div class="ck-inbox">
+                <div id="gh-inbox-list" class="ck-inbox__list"></div>
+                <div id="gh-inbox-detail" class="ck-inbox__detail"></div>
               </div>
             </div>
 
@@ -518,8 +576,9 @@
                 <form id="form-agent" class="ck-form">
                   <label>Người yêu cầu <input id="ag-user" type="text" value="SV22001" required /></label>
                   <label>Nội dung nhiệm vụ <textarea id="ag-prompt" rows="3" required placeholder="Nhập yêu cầu tra cứu hoặc đề xuất thao tác..."></textarea></label>
-                  <button type="submit" class="ck-btn ck-btn--primary">Gửi nhiệm vụ tới Trợ lý AI</button>
+                  <button id="btn-agent-submit" type="submit" class="ck-btn ck-btn--primary">Gửi nhiệm vụ tới Trợ lý AI</button>
                 </form>
+                <div id="ag-thread" class="ck-chat-thread hidden"></div>
                 <div id="ag-result" class="ck-result-box hidden"></div>
               </div>
 
@@ -540,7 +599,20 @@
             <div class="ck-card" data-roles="thu_ky_khoa,chu_tich_hd">
               <div class="ck-card__head">
                 <h2 class="ck-card__title">Nhật ký kiểm toán hệ thống</h2>
-                <button id="btn-reload-log" type="button" class="ck-btn ck-btn--sm">Tải lại nhật ký</button>
+                <div class="ck-btn-row">
+                  <input id="log-q" type="text" class="ck-inline-input" placeholder="Tìm người dùng, đối tượng..." />
+                  <select id="log-action" class="ck-inline-input">
+                    <option value="">Mọi hành động</option>
+                    <option value="dang_nhap_thanh_cong">Đăng nhập</option>
+                    <option value="dang_ky_de_tai">Đăng ký đề tài</option>
+                    <option value="duyet_de_tai">Duyệt đề tài</option>
+                    <option value="huy_de_tai">Hủy đề tài</option>
+                    <option value="nop_bai_moc">Nộp bài mốc</option>
+                    <option value="duyet_gia_han">Duyệt gia hạn</option>
+                    <option value="agent_chan_tiem_chi_thi">Chặn tiêm chỉ thị</option>
+                  </select>
+                  <button id="btn-reload-log" type="button" class="ck-btn ck-btn--sm">Tải lại</button>
+                </div>
               </div>
               <div class="ck-table-wrap ck-scroll-sm">
                 <table id="tbl-nhat-ky" class="ck-table">
@@ -548,6 +620,7 @@
                   <tbody></tbody>
                 </table>
               </div>
+              <div id="log-pager" class="ck-pager"></div>
             </div>
           </section>
         </div>
@@ -575,6 +648,62 @@
     <div id="quick-search-results" class="ck-modal__results"></div>
   </div>
 
-  <script type="module" src="/static/app.js?v=20261215e"></script>
+  <div id="toast-host" class="ck-toast-host" aria-live="polite"></div>
+
+  <div id="confirm-modal" class="ck-dialog hidden" role="dialog" aria-label="Xác nhận thao tác">
+    <div class="ck-dialog__head"><h3 id="confirm-modal-title" class="ck-dialog__title">Xác nhận</h3></div>
+    <p id="confirm-modal-msg" class="ck-hint"></p>
+    <div id="confirm-modal-reason-wrap" class="ck-form hidden">
+      <label>Lý do / Ghi chú
+        <textarea id="confirm-modal-reason" rows="3"></textarea>
+      </label>
+      <div id="confirm-modal-err" class="ck-hint hidden" style="color:var(--ck-status-err);margin:0"></div>
+    </div>
+    <div class="ck-dialog__foot">
+      <button id="confirm-modal-cancel" type="button" class="ck-btn">Hủy bỏ</button>
+      <button id="confirm-modal-ok" type="button" class="ck-btn ck-btn--primary">Xác nhận</button>
+    </div>
+  </div>
+
+  <div id="citation-modal" class="ck-dialog hidden" role="dialog" aria-label="Chi tiết điều khoản quy chế">
+    <div class="ck-dialog__head">
+      <h3 id="citation-modal-title" class="ck-dialog__title">Điều khoản</h3>
+      <button id="citation-modal-close" type="button" class="ck-btn ck-btn--sm">Đóng</button>
+    </div>
+    <div id="citation-modal-body" class="ck-result-box" style="margin-top:0"></div>
+  </div>
+
+  <div id="password-modal" class="ck-dialog hidden" role="dialog" aria-label="Đổi mật khẩu">
+    <div class="ck-dialog__head">
+      <h3 class="ck-dialog__title">Đổi mật khẩu tài khoản</h3>
+      <button id="pw-modal-close" type="button" class="ck-btn ck-btn--sm">Đóng</button>
+    </div>
+    <form id="form-change-pw" class="ck-form">
+      <label>Mật khẩu hiện tại <input id="pw-old" type="password" required /></label>
+      <label>Mật khẩu mới (tối thiểu 8 ký tự) <input id="pw-new" type="password" minlength="8" required /></label>
+      <div class="ck-dialog__foot" style="margin-top:6px">
+        <button id="btn-submit-pw" type="submit" class="ck-btn ck-btn--primary">Cập nhật mật khẩu</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="accounts-modal" class="ck-dialog hidden" style="width:680px" role="dialog" aria-label="Quản lý tài khoản">
+    <div class="ck-dialog__head">
+      <h3 class="ck-dialog__title">Quản lý Khóa / Mở tài khoản</h3>
+      <button id="acc-modal-close" type="button" class="ck-btn ck-btn--sm">Đóng</button>
+    </div>
+    <div class="ck-btn-row" style="margin-bottom:10px">
+      <input id="acc-search" type="text" class="ck-inline-input" style="flex:1" placeholder="Tìm mã SV, mã GV, họ tên..." />
+      <button id="btn-acc-refresh" type="button" class="ck-btn ck-btn--sm">Tìm</button>
+    </div>
+    <div class="ck-table-wrap ck-scroll-sm">
+      <table id="tbl-accounts" class="ck-table">
+        <thead><tr><th>Tài khoản</th><th>Họ tên</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module" src="/static/app.js?v=20261217"></script>
 </body>
 </html>

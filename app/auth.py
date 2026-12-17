@@ -2,6 +2,8 @@
 import hashlib
 import hmac
 import secrets
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Cookie, Depends, Header, HTTPException
@@ -9,6 +11,41 @@ from fastapi import Cookie, Depends, Header, HTTPException
 from . import config, db
 
 VAI_TRO_HOP_LE = {"sinh_vien", "giang_vien", "thu_ky_khoa", "chu_tich_hd"}
+_login_fails: dict[tuple[str, str], list[float]] = {}
+_login_lock = threading.Lock()
+
+
+def xoa_bo_dem_rate_limit() -> None:
+    with _login_lock:
+        _login_fails.clear()
+
+
+def _kiem_tra_rate_limit(khoa: tuple[str, str]) -> None:
+    now = time.time()
+    cua_so = config.LOGIN_WINDOW_SECONDS
+    with _login_lock:
+        moc_list = [t for t in _login_fails.get(khoa, []) if now - t < cua_so]
+        _login_fails[khoa] = moc_list
+        if len(moc_list) >= config.LOGIN_MAX_FAILS:
+            raise db.LoiNghiepVu(
+                429,
+                "QUA_NHIEU_LAN_THU",
+                f"Thử đăng nhập sai quá {config.LOGIN_MAX_FAILS} lần. Vui lòng thử lại sau ít phút.",
+            )
+
+
+def _ghi_lan_sai(khoa: tuple[str, str]) -> None:
+    now = time.time()
+    cua_so = config.LOGIN_WINDOW_SECONDS
+    with _login_lock:
+        moc_list = [t for t in _login_fails.get(khoa, []) if now - t < cua_so]
+        moc_list.append(now)
+        _login_fails[khoa] = moc_list
+
+
+def _xoa_lan_sai(khoa: tuple[str, str]) -> None:
+    with _login_lock:
+        _login_fails.pop(khoa, None)
 
 
 def bam_mat_khau(mat_khau: str, salt: bytes | None = None) -> str:
@@ -42,9 +79,17 @@ def _now_utc() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def dang_nhap(ten_dang_nhap: str, mat_khau: str, db_path: str | None = None) -> tuple[dict, str]:
-    """Xác thực tài khoản và tạo phiên mới trong phien_dang_nhap."""
+def dang_nhap(
+    ten_dang_nhap: str,
+    mat_khau: str,
+    db_path: str | None = None,
+    client_ip: str = "local",
+) -> tuple[dict, str]:
+    """Xác thực tài khoản (kèm rate-limit trượt) và tạo phiên mới trong phien_dang_nhap."""
     ten = ten_dang_nhap.strip()
+    khoa_rl = (client_ip or "local", ten.lower())
+    _kiem_tra_rate_limit(khoa_rl)
+
     with db.ket_noi(db_path) as conn:
         tk = conn.execute(
             "SELECT id, ten_dang_nhap, mat_khau_hash, ho_ten, vai_tro, ma_lien_ket, trang_thai "
@@ -53,12 +98,14 @@ def dang_nhap(ten_dang_nhap: str, mat_khau: str, db_path: str | None = None) -> 
         ).fetchone()
         ten_chuan = tk["ten_dang_nhap"] if tk is not None else (ten or "an_danh")
         if tk is None or not kiem_tra_mat_khau(mat_khau, tk["mat_khau_hash"]):
-            db.ghi_nhat_ky(ten_chuan, "dang_nhap_that_bai", "tai_khoan", {"ly_do": "SAI_THONG_TIN"}, conn=conn)
+            _ghi_lan_sai(khoa_rl)
+            db.ghi_nhat_ky(ten_chuan, "dang_nhap_that_bai", "tai_khoan", {"ly_do": "SAI_THONG_TIN", "ip": client_ip}, conn=conn)
             raise db.LoiNghiepVu(401, "SAI_THONG_TIN_DANG_NHAP", "Tên đăng nhập hoặc mật khẩu không đúng.")
         if tk["trang_thai"] != "hoat_dong":
             db.ghi_nhat_ky(ten_chuan, "dang_nhap_bi_chan", "tai_khoan", {"trang_thai": tk["trang_thai"]}, conn=conn)
             raise db.LoiNghiepVu(403, "TAI_KHOAN_BI_KHOA", "Tài khoản hiện đang bị khóa.")
 
+        _xoa_lan_sai(khoa_rl)
         raw_token = secrets.token_urlsafe(32)
         token_hash = _hash_token(raw_token)
         now = _now_utc()
@@ -187,3 +234,105 @@ def yeu_cau_vai_tro(*cac_vai_tro: str):
         return user
 
     return _kiem_tra
+
+
+def doi_mat_khau(
+    ten_dang_nhap: str,
+    mat_khau_cu: str,
+    mat_khau_moi: str,
+    raw_token_hien_tai: str | None = None,
+    db_path: str | None = None,
+) -> dict:
+    """Đổi mật khẩu người dùng và thu hồi các phiên cũ khác."""
+    if len(mat_khau_moi or "") < 8:
+        raise db.LoiNghiepVu(422, "MAT_KHAU_YEU", "Mật khẩu mới phải có tối thiểu 8 ký tự.")
+    hash_hien_tai = _hash_token(raw_token_hien_tai) if raw_token_hien_tai else None
+    with db.ket_noi(db_path) as conn:
+        tk = conn.execute(
+            "SELECT id, ten_dang_nhap, mat_khau_hash FROM tai_khoan WHERE LOWER(ten_dang_nhap) = LOWER(?)",
+            (ten_dang_nhap,),
+        ).fetchone()
+        if tk is None or not kiem_tra_mat_khau(mat_khau_cu, tk["mat_khau_hash"]):
+            raise db.LoiNghiepVu(401, "SAI_MAT_KHAU_CU", "Mật khẩu hiện tại không đúng.")
+        moi_hash = bam_mat_khau(mat_khau_moi)
+        conn.execute("UPDATE tai_khoan SET mat_khau_hash = ? WHERE id = ?", (moi_hash, tk["id"]))
+        if hash_hien_tai:
+            conn.execute(
+                "UPDATE phien_dang_nhap SET da_thu_hoi = 1 WHERE tai_khoan_id = ? AND token_hash != ?",
+                (tk["id"], hash_hien_tai),
+            )
+        else:
+            conn.execute("UPDATE phien_dang_nhap SET da_thu_hoi = 1 WHERE tai_khoan_id = ?", (tk["id"],))
+        db.ghi_nhat_ky(tk["ten_dang_nhap"], "doi_mat_khau", "tai_khoan", {}, conn=conn)
+    return {"ok": True, "thong_bao": "Đã đổi mật khẩu và thu hồi các phiên đăng nhập khác."}
+
+
+def lay_danh_sach_tai_khoan(
+    q: str | None = None,
+    vai_tro: str | None = None,
+    limit: int = 100,
+    db_path: str | None = None,
+) -> list[dict]:
+    conds, params = [], []
+    if vai_tro:
+        conds.append("vai_tro = ?")
+        params.append(vai_tro)
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        conds.append("(ten_dang_nhap LIKE ? OR ho_ten LIKE ? OR ma_lien_ket LIKE ?)")
+        params.extend([like, like, like])
+    where = f"WHERE {' AND '.join(conds)}" if conds else ""
+    params.append(max(1, min(limit, 500)))
+    with db.ket_noi(db_path) as conn:
+        rows = conn.execute(
+            f"SELECT ten_dang_nhap, ho_ten, vai_tro, ma_lien_ket, trang_thai, ngay_tao "
+            f"FROM tai_khoan {where} ORDER BY id ASC LIMIT ?",
+            tuple(params),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def cap_nhat_trang_thai_tai_khoan(
+    ten_dang_nhap: str,
+    trang_thai: str,
+    nguoi_thuc_hien: str,
+    db_path: str | None = None,
+) -> dict:
+    if trang_thai not in ("hoat_dong", "khoa"):
+        raise db.LoiNghiepVu(422, "TRANG_THAI_KHONG_HOP_LE", "Trạng thái phải là 'hoat_dong' hoặc 'khoa'.")
+    with db.ket_noi(db_path) as conn:
+        tk = conn.execute(
+            "SELECT id, ten_dang_nhap, ho_ten, vai_tro, ma_lien_ket, trang_thai "
+            "FROM tai_khoan WHERE LOWER(ten_dang_nhap) = LOWER(?)",
+            (ten_dang_nhap.strip(),),
+        ).fetchone()
+        if tk is None:
+            raise db.LoiNghiepVu(404, "KHONG_TIM_THAY_TAI_KHOAN", f"Không tìm thấy tài khoản {ten_dang_nhap}.")
+        if trang_thai == "khoa" and tk["ten_dang_nhap"].lower() == nguoi_thuc_hien.lower():
+            raise db.LoiNghiepVu(400, "KHONG_THE_TU_KHOA", "Không thể tự khóa tài khoản đang sử dụng.")
+        conn.execute("UPDATE tai_khoan SET trang_thai = ? WHERE id = ?", (trang_thai, tk["id"]))
+        if trang_thai == "khoa":
+            conn.execute("UPDATE phien_dang_nhap SET da_thu_hoi = 1 WHERE tai_khoan_id = ?", (tk["id"],))
+        db.ghi_nhat_ky(
+            nguoi_thuc_hien,
+            "cap_nhat_trang_thai_tai_khoan",
+            tk["ten_dang_nhap"],
+            {"trang_thai_moi": trang_thai},
+            conn=conn,
+        )
+        sau = dict(
+            conn.execute(
+                "SELECT ten_dang_nhap, ho_ten, vai_tro, ma_lien_ket, trang_thai, ngay_tao "
+                "FROM tai_khoan WHERE id = ?",
+                (tk["id"],),
+            ).fetchone()
+        )
+    return sau
+
+
+def don_phien_het_han(db_path: str | None = None) -> int:
+    """Dọn các phiên đã hết hạn quá 7 ngày để giữ bảng phien_dang_nhap gọn nhẹ."""
+    cutoff = (_now_utc() - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with db.ket_noi(db_path) as conn:
+        cur = conn.execute("DELETE FROM phien_dang_nhap WHERE het_han_luc < ?", (cutoff,))
+    return cur.rowcount

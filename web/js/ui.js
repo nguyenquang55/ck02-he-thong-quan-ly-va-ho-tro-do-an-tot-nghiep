@@ -1,0 +1,108 @@
+/**
+ * Reusable UI Feedback Layer: Toasts, Reason Confirm Modal, Citation Viewer & Loading Button.
+ */
+import { $, esc } from "./api.js";
+
+export function showToast(msg, kind = "info") {
+  const host = $("#toast-host");
+  if (!host) return;
+  const el = document.createElement("div");
+  el.className = `ck-toast ck-toast--${kind}`;
+  el.innerHTML = `<div class="ck-toast__msg">${esc(msg)}</div>`;
+  host.appendChild(el);
+  setTimeout(() => {
+    el.classList.add("is-leaving");
+    setTimeout(() => el.remove(), 220);
+  }, 4200);
+}
+
+export async function withLoading(btn, loadingLabel, fn) {
+  if (!btn) return fn();
+  const prevHtml = btn.innerHTML;
+  const prevDisabled = btn.disabled;
+  btn.disabled = true;
+  btn.innerHTML = `<span class="ck-spinner"></span><span>${esc(loadingLabel)}</span>`;
+  try {
+    return await fn();
+  } finally {
+    btn.disabled = prevDisabled;
+    btn.innerHTML = prevHtml;
+  }
+}
+
+export function openConfirmModal({
+  title = "Xác nhận thao tác",
+  message = "",
+  requireReason = false,
+  placeholder = "Nhập lý do hoặc ghi chú (tối thiểu 3 ký tự)...",
+  confirmText = "Xác nhận",
+  danger = false,
+} = {}) {
+  return new Promise((resolve) => {
+    const modal = $("#confirm-modal");
+    const backdrop = $("#overlay-backdrop");
+    const titleEl = $("#confirm-modal-title");
+    const msgEl = $("#confirm-modal-msg");
+    const reasonWrap = $("#confirm-modal-reason-wrap");
+    const reasonInp = $("#confirm-modal-reason");
+    const errEl = $("#confirm-modal-err");
+    const okBtn = $("#confirm-modal-ok");
+    const cancelBtn = $("#confirm-modal-cancel");
+
+    titleEl.textContent = title;
+    msgEl.textContent = message;
+    reasonInp.value = "";
+    reasonInp.placeholder = placeholder;
+    reasonWrap.classList.toggle("hidden", !requireReason);
+    errEl.classList.add("hidden");
+    okBtn.textContent = confirmText;
+    okBtn.className = danger ? "ck-btn ck-btn--danger" : "ck-btn ck-btn--primary";
+
+    backdrop.classList.remove("hidden");
+    modal.classList.remove("hidden");
+    if (requireReason) setTimeout(() => reasonInp.focus(), 20);
+
+    const cleanup = (result) => {
+      modal.classList.add("hidden");
+      backdrop.classList.add("hidden");
+      okBtn.removeEventListener("click", onOk);
+      cancelBtn.removeEventListener("click", onCancel);
+      backdrop.removeEventListener("click", onCancel);
+      resolve(result);
+    };
+
+    const onOk = () => {
+      const reason = reasonInp.value.trim();
+      if (requireReason && reason.length < 3) {
+        errEl.textContent = "Vui lòng nhập lý do tối thiểu 3 ký tự.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      cleanup({ ok: true, reason });
+    };
+
+    const onCancel = () => cleanup({ ok: false, reason: "" });
+
+    okBtn.addEventListener("click", onOk);
+    cancelBtn.addEventListener("click", onCancel);
+    backdrop.addEventListener("click", onCancel);
+  });
+}
+
+export function openCitationModal(title, content) {
+  const modal = $("#citation-modal");
+  const backdrop = $("#overlay-backdrop");
+  $("#citation-modal-title").textContent = title;
+  $("#citation-modal-body").textContent = content;
+  backdrop.classList.remove("hidden");
+  modal.classList.remove("hidden");
+
+  const close = () => {
+    modal.classList.add("hidden");
+    backdrop.classList.add("hidden");
+    $("#citation-modal-close")?.removeEventListener("click", close);
+    backdrop.removeEventListener("click", close);
+  };
+  $("#citation-modal-close")?.addEventListener("click", close);
+  backdrop.addEventListener("click", close);
+}

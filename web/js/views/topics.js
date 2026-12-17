@@ -1,8 +1,12 @@
 /**
- * F01: Topic Registration, Similarity Check, GVHD Quotas & Master-Detail Approval Inbox.
+ * Topic Registration, Similarity Check, GVHD Quotas, Master-Detail Inbox, Cancel & Pagination.
  */
 import { $, $$, apiFetch, esc, showBox, statusTag, store } from "../api.js";
 import { capNhatSoDemThongBao } from "../rbac.js";
+import { openConfirmModal, showToast, withLoading } from "../ui.js";
+
+let dtPage = 1;
+const DT_PAGE_SIZE = 20;
 
 export async function taiGiangVien() {
   const data = await apiFetch("/api/giang-vien");
@@ -23,6 +27,62 @@ export async function taiGiangVien() {
       return `<tr><td><span class="ck-mono-pill">${esc(g.ma_gv)}</span></td><td>${esc(g.ho_ten)}</td><td>${esc(g.nganh)}</td><td class="mono">${g.so_sv_hien_tai} / ${g.han_muc}</td><td>${badge}</td></tr>`;
     })
     .join("");
+}
+
+async function xuLyDuyetDeTai(maDt, chapNhan, onChanged) {
+  const resModal = chapNhan
+    ? await openConfirmModal({
+        title: `Phê duyệt đề tài ${maDt}`,
+        message: "Xác nhận phê duyệt đề tài này để sinh viên tiến hành các mốc nộp bài?",
+        requireReason: false,
+        confirmText: "Phê duyệt",
+      })
+    : await openConfirmModal({
+        title: `Từ chối đề tài ${maDt}`,
+        message: "Từ chối sẽ giải phóng 1 chỉ tiêu cho GVHD. Vui lòng ghi rõ lý do minh bạch theo Điều 10:",
+        requireReason: true,
+        confirmText: "Từ chối đề tài",
+        danger: true,
+      });
+  if (!resModal.ok) return;
+
+  try {
+    await apiFetch(`/api/de-tai/${encodeURIComponent(maDt)}/duyet`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chap_nhan: chapNhan,
+        ghi_chu: resModal.reason || "Phê duyệt từ hệ thống",
+      }),
+    });
+    showToast(chapNhan ? `Đã phê duyệt đề tài ${maDt}.` : `Đã từ chối đề tài ${maDt}.`, "ok");
+    await onChanged();
+  } catch (e) {
+    showToast(e.message, "err");
+  }
+}
+
+async function xuLyHuyDeTai(maDt, onChanged) {
+  const resModal = await openConfirmModal({
+    title: `Hủy đề tài ${maDt} (trước mốc M2)`,
+    message: "Theo Điều 1 Khoản 3, sinh viên chỉ được tự hủy khi chưa nộp mốc M2. Hủy xong có thể đăng ký đề tài mới.",
+    requireReason: true,
+    confirmText: "Xác nhận hủy đề tài",
+    danger: true,
+  });
+  if (!resModal.ok) return;
+
+  try {
+    await apiFetch(`/api/de-tai/${encodeURIComponent(maDt)}/huy`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ly_do: resModal.reason }),
+    });
+    showToast(`Đã hủy đề tài ${maDt} và hoàn trả chỉ tiêu GVHD.`, "ok");
+    await onChanged();
+  } catch (e) {
+    showToast(e.message, "err");
+  }
 }
 
 function renderTopicInbox(onChanged) {
@@ -90,54 +150,64 @@ function renderTopicInbox(onChanged) {
   });
 
   $$(".dt-inbox-act").forEach((b) => {
-    b.addEventListener("click", async () => {
-      try {
-        await apiFetch(`/api/de-tai/${encodeURIComponent(b.dataset.ma)}/duyet`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ chap_nhan: b.dataset.ok === "1", ghi_chu: "Duyệt từ Master-Detail Inbox" }),
-        });
-        await onChanged();
-      } catch (e) {
-        alert(e.message);
-      }
-    });
+    b.addEventListener("click", () => xuLyDuyetDeTai(b.dataset.ma, b.dataset.ok === "1", onChanged));
   });
 }
 
 export async function taiDeTai(onChanged) {
-  const nganh = $("#filter-nganh-dt").value;
-  const q = nganh ? `?nganh=${encodeURIComponent(nganh)}&limit=100` : "?limit=100";
-  const data = await apiFetch(`/api/de-tai${q}`);
+  const nganh = $("#filter-nganh-dt")?.value || "";
+  const tt = $("#filter-tt-dt")?.value || "";
+  const qVal = $("#filter-q-dt")?.value.trim() || "";
+  const params = new URLSearchParams({ page: String(dtPage), page_size: String(DT_PAGE_SIZE) });
+  if (nganh) params.set("nganh", nganh);
+  if (tt) params.set("trang_thai", tt);
+  if (qVal) params.set("q", qVal);
+
+  const data = await apiFetch(`/api/de-tai?${params.toString()}`);
   store.deTai = data.danh_sach || [];
+  const tongSo = data.tong_so ?? store.deTai.length;
+  const maxPage = Math.max(1, Math.ceil(tongSo / DT_PAGE_SIZE));
+  if (dtPage > maxPage) dtPage = maxPage;
 
   const role = store.user?.vai_tro;
   const maLk = store.user?.ma_lien_ket;
-  $("#tbl-de-tai tbody").innerHTML = store.deTai
-    .map((d) => {
-      const canApprove =
-        d.trang_thai === "cho_duyet" &&
-        (role === "thu_ky_khoa" || (role === "giang_vien" && d.ma_gv === maLk));
-      const actions = canApprove
-        ? `<div class="ck-btn-row"><button class="ck-btn ck-btn--success ck-btn--sm dt-act" data-ma="${esc(d.ma_de_tai)}" data-ok="1">Duyệt</button><button class="ck-btn ck-btn--danger ck-btn--sm dt-act" data-ma="${esc(d.ma_de_tai)}" data-ok="0">Từ chối</button></div>`
-        : "-";
-      return `<tr><td><span class="ck-mono-pill">${esc(d.ma_de_tai)}</span></td><td>${esc(d.ten_de_tai)}</td><td>${esc(d.nganh)}</td><td class="mono">${esc(d.ma_sv)}</td><td class="mono">${esc(d.ma_gv)}</td><td>${statusTag(d.trang_thai)}</td><td class="mono">${Number(d.diem_trung_max || 0).toFixed(2)}</td><td>${actions}</td></tr>`;
-    })
-    .join("");
+  $("#tbl-de-tai tbody").innerHTML = store.deTai.length
+    ? store.deTai
+        .map((d) => {
+          const canApprove =
+            d.trang_thai === "cho_duyet" &&
+            (role === "thu_ky_khoa" || (role === "giang_vien" && d.ma_gv === maLk));
+          const canCancel =
+            ["da_duyet", "cho_duyet"].includes(d.trang_thai) &&
+            (role === "thu_ky_khoa" || (role === "sinh_vien" && d.ma_sv === maLk));
+          const btns = [];
+          if (canApprove) {
+            btns.push(`<button class="ck-btn ck-btn--success ck-btn--sm dt-act" data-ma="${esc(d.ma_de_tai)}" data-ok="1">Duyệt</button>`);
+            btns.push(`<button class="ck-btn ck-btn--danger ck-btn--sm dt-act" data-ma="${esc(d.ma_de_tai)}" data-ok="0">Từ chối</button>`);
+          }
+          if (canCancel) {
+            btns.push(`<button class="ck-btn ck-btn--sm dt-cancel" data-ma="${esc(d.ma_de_tai)}">Hủy ĐT</button>`);
+          }
+          const actions = btns.length ? `<div class="ck-btn-row">${btns.join("")}</div>` : "-";
+          return `<tr><td><span class="ck-mono-pill">${esc(d.ma_de_tai)}</span></td><td>${esc(d.ten_de_tai)}</td><td>${esc(d.nganh)}</td><td class="mono">${esc(d.ma_sv)}</td><td class="mono">${esc(d.ma_gv)}</td><td>${statusTag(d.trang_thai)}</td><td class="mono">${Number(d.diem_trung_max || 0).toFixed(2)}</td><td>${actions}</td></tr>`;
+        })
+        .join("")
+    : `<tr><td colspan="8" class="ck-empty-state">Không có đề tài phù hợp bộ lọc.</td></tr>`;
+
+  $("#dt-pager").innerHTML = `
+    <span>Tổng <b>${tongSo}</b> đề tài · Trang <b>${dtPage}/${maxPage}</b></span>
+    <div class="ck-btn-row">
+      <button type="button" id="dt-prev" class="ck-btn ck-btn--sm" ${dtPage <= 1 ? "disabled" : ""}>Trang trước</button>
+      <button type="button" id="dt-next" class="ck-btn ck-btn--sm" ${dtPage >= maxPage ? "disabled" : ""}>Trang sau</button>
+    </div>`;
+  $("#dt-prev")?.addEventListener("click", () => { if (dtPage > 1) { dtPage--; taiDeTai(onChanged); } });
+  $("#dt-next")?.addEventListener("click", () => { if (dtPage < maxPage) { dtPage++; taiDeTai(onChanged); } });
 
   $$(".dt-act").forEach((b) => {
-    b.addEventListener("click", async () => {
-      try {
-        await apiFetch(`/api/de-tai/${encodeURIComponent(b.dataset.ma)}/duyet`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ chap_nhan: b.dataset.ok === "1", ghi_chu: "Duyệt từ bảng đề tài" }),
-        });
-        await onChanged();
-      } catch (e) {
-        alert(e.message);
-      }
-    });
+    b.addEventListener("click", () => xuLyDuyetDeTai(b.dataset.ma, b.dataset.ok === "1", onChanged));
+  });
+  $$(".dt-cancel").forEach((b) => {
+    b.addEventListener("click", () => xuLyHuyDeTai(b.dataset.ma, onChanged));
   });
 
   renderTopicInbox(onChanged);
@@ -146,57 +216,70 @@ export async function taiDeTai(onChanged) {
 
 export function bindTopicEvents(onChanged) {
   $("#btn-reload-gv")?.addEventListener("click", taiGiangVien);
-  $("#filter-nganh-dt")?.addEventListener("change", () => taiDeTai(onChanged));
+  const resetAndReload = () => { dtPage = 1; taiDeTai(onChanged); };
+  $("#filter-nganh-dt")?.addEventListener("change", resetAndReload);
+  $("#filter-tt-dt")?.addEventListener("change", resetAndReload);
+  let tId = null;
+  $("#filter-q-dt")?.addEventListener("input", () => {
+    clearTimeout(tId);
+    tId = setTimeout(resetAndReload, 250);
+  });
 
-  $("#btn-check-dup")?.addEventListener("click", async () => {
+  $("#btn-check-dup")?.addEventListener("click", async (ev) => {
     const box = $("#dk-result");
-    try {
-      const res = await apiFetch("/api/de-tai/kiem-tra-trung", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ten_de_tai: $("#dk-ten").value,
-          tom_tat: $("#dk-tom-tat").value,
-          tu_khoa: $("#dk-tu-khoa").value,
-        }),
-      });
-      const topHtml = (res.ket_qua_gan_nhat || [])
-        .slice(0, 3)
-        .map((x) => `- [${esc(x.ma_de_tai)}] (${Number(x.diem_tuong_dong).toFixed(3)}): ${esc(x.ten_de_tai)}`)
-        .join("\n");
-      const kind = res.muc_do === "chan" ? "ck-result-err" : res.muc_do === "canh_bao" ? "ck-result-warn" : "ck-result-ok";
-      showBox(box, `<b>Kết quả (${esc(res.muc_do)}):</b> ${esc(res.thong_bao)}\n\n<b>Top tương đồng gần nhất:</b>\n${topHtml}`, kind);
-    } catch (e) {
-      showBox(box, `<b>Lỗi:</b> ${esc(e.message)}`, "ck-result-err");
-    }
+    await withLoading(ev.currentTarget, "Đang rà soát...", async () => {
+      try {
+        const res = await apiFetch("/api/de-tai/kiem-tra-trung", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ten_de_tai: $("#dk-ten").value,
+            tom_tat: $("#dk-tom-tat").value,
+            tu_khoa: $("#dk-tu-khoa").value,
+          }),
+        });
+        const topHtml = (res.ket_qua_gan_nhat || [])
+          .slice(0, 3)
+          .map((x) => `- [${esc(x.ma_de_tai)}] (${Number(x.diem_tuong_dong).toFixed(3)}): ${esc(x.ten_de_tai)}`)
+          .join("\n");
+        const kind = res.muc_do === "chan" ? "ck-result-err" : res.muc_do === "canh_bao" ? "ck-result-warn" : "ck-result-ok";
+        showBox(box, `<b>Kết quả (${esc(res.muc_do)}):</b> ${esc(res.thong_bao)}\n\n<b>Top tương đồng gần nhất:</b>\n${topHtml}`, kind);
+      } catch (e) {
+        showBox(box, `<b>Lỗi:</b> ${esc(e.message)}`, "ck-result-err");
+      }
+    });
   });
 
   $("#form-dang-ky")?.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const box = $("#dk-result");
-    try {
-      const res = await apiFetch("/api/de-tai/dang-ky", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ten_de_tai: $("#dk-ten").value,
-          tom_tat: $("#dk-tom-tat").value,
-          tu_khoa: $("#dk-tu-khoa").value,
-          nganh: $("#dk-nganh").value,
-          ma_sv: $("#dk-ma-sv").value.trim(),
-          ho_ten_sv: $("#dk-ten-sv").value.trim(),
-          ma_gv: $("#dk-gv").value,
-        }),
-      });
-      const kind = res.trang_thai === "cho_duyet" ? "ck-result-warn" : "ck-result-ok";
-      showBox(
-        box,
-        `<b>Đăng ký thành công:</b> <span class="ck-mono-pill">${esc(res.ma_de_tai)}</span> · Trạng thái: <b>${esc(res.trang_thai)}</b> · GVHD ${esc(res.ma_gv)} (${res.gv_so_sv_hien_tai}/${res.gv_han_muc}).`,
-        kind
-      );
-      await onChanged();
-    } catch (e) {
-      showBox(box, `<b>Từ chối đăng ký (${esc(e.payload?.ma_loi || e.status)}):</b> ${esc(e.message)}`, "ck-result-err");
-    }
+    await withLoading($("#btn-submit-dang-ky"), "Đang đăng ký...", async () => {
+      try {
+        const res = await apiFetch("/api/de-tai/dang-ky", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ten_de_tai: $("#dk-ten").value,
+            tom_tat: $("#dk-tom-tat").value,
+            tu_khoa: $("#dk-tu-khoa").value,
+            nganh: $("#dk-nganh").value,
+            ma_sv: $("#dk-ma-sv").value.trim(),
+            ho_ten_sv: $("#dk-ten-sv").value.trim(),
+            ma_gv: $("#dk-gv").value,
+          }),
+        });
+        const kind = res.trang_thai === "cho_duyet" ? "ck-result-warn" : "ck-result-ok";
+        showBox(
+          box,
+          `<b>Đăng ký thành công:</b> <span class="ck-mono-pill">${esc(res.ma_de_tai)}</span> · Trạng thái: <b>${esc(res.trang_thai)}</b> · GVHD ${esc(res.ma_gv)} (${res.gv_so_sv_hien_tai}/${res.gv_han_muc}).`,
+          kind
+        );
+        showToast(`Đã đăng ký đề tài ${res.ma_de_tai} (${res.trang_thai}).`, "ok");
+        await onChanged();
+      } catch (e) {
+        showBox(box, `<b>Từ chối đăng ký (${esc(e.payload?.ma_loi || e.status)}):</b> ${esc(e.message)}`, "ck-result-err");
+        showToast(e.message, "err");
+      }
+    });
   });
 }

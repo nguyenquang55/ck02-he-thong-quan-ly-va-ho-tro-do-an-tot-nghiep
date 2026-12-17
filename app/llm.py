@@ -6,6 +6,8 @@
   các mô-đun RAG và agent chuyển sang chế độ offline (không cần mô hình), để hệ thống
   vẫn vận hành an toàn và có thể kiểm thử tự động trên máy CI.
 """
+from collections import OrderedDict
+import hashlib
 import time
 
 import httpx
@@ -13,6 +15,7 @@ import httpx
 from . import config
 
 _trang_thai = {"luc": 0.0, "models": [], "ok": False}
+_embed_cache: OrderedDict[tuple[str, str], list[float]] = OrderedDict()
 
 
 def _khop_mo_hinh(ten_cau_hinh: str, danh_sach: list[str]) -> bool:
@@ -53,6 +56,27 @@ def co_ollama_nhung() -> bool:
     return _khop_mo_hinh(config.MO_HINH_NHUNG, ten)
 
 
+def thong_tin_llm() -> dict:
+    """Trả về trạng thái kết nối và tên mô hình sinh/nhúng đang cấu hình."""
+    if config.LLM_MODE == "offline":
+        return {
+            "llm": "offline",
+            "mo_hinh_sinh": config.MO_HINH_SINH,
+            "mo_hinh_nhung": config.MO_HINH_NHUNG,
+            "co_nhung": False,
+            "danh_sach_mo_hinh": [],
+        }
+    ok, ten = _lay_ds_mo_hinh()
+    co = ok and _khop_mo_hinh(config.MO_HINH_SINH, ten)
+    return {
+        "llm": "ollama" if co else "offline",
+        "mo_hinh_sinh": config.MO_HINH_SINH,
+        "mo_hinh_nhung": config.MO_HINH_NHUNG,
+        "co_nhung": co and _khop_mo_hinh(config.MO_HINH_NHUNG, ten),
+        "danh_sach_mo_hinh": ten if ok else [],
+    }
+
+
 def chat(messages: list, tools: list | None = None) -> dict:
     body = {"model": config.MO_HINH_SINH, "messages": messages, "stream": False,
             "options": {"temperature": 0}}
@@ -64,7 +88,34 @@ def chat(messages: list, tools: list | None = None) -> dict:
 
 
 def embed(texts: list[str]) -> list[list[float]]:
-    r = httpx.post(f"{config.OLLAMA_URL}/api/embed",
-                   json={"model": config.MO_HINH_NHUNG, "input": texts}, timeout=180)
-    r.raise_for_status()
-    return r.json()["embeddings"]
+    if not texts:
+        return []
+    model = config.MO_HINH_NHUNG
+    ket_qua: list[list[float] | None] = [None] * len(texts)
+    can_goi_idx: list[int] = []
+    can_goi_txt: list[str] = []
+
+    for idx, t in enumerate(texts):
+        key = (model, hashlib.sha256(t.encode("utf-8")).hexdigest())
+        cached = _embed_cache.get(key)
+        if cached is not None:
+            _embed_cache.move_to_end(key)
+            ket_qua[idx] = cached
+        else:
+            can_goi_idx.append(idx)
+            can_goi_txt.append(t)
+
+    if can_goi_txt:
+        r = httpx.post(f"{config.OLLAMA_URL}/api/embed",
+                       json={"model": model, "input": can_goi_txt}, timeout=180)
+        r.raise_for_status()
+        embs = r.json()["embeddings"]
+        for pos, vec in zip(can_goi_idx, embs):
+            ket_qua[pos] = vec
+            key = (model, hashlib.sha256(texts[pos].encode("utf-8")).hexdigest())
+            _embed_cache[key] = vec
+            _embed_cache.move_to_end(key)
+            while len(_embed_cache) > config.EMBED_CACHE_MAX:
+                _embed_cache.popitem(last=False)
+
+    return [v for v in ket_qua if v is not None]

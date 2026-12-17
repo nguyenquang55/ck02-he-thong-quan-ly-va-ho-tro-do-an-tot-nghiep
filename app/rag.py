@@ -251,7 +251,13 @@ def hoi_quy_dinh(cau_hoi: str, top_k: int = 3, duong_dan_quy_dinh: Path | None =
             ])
             tra_loi = resp.get("message", {}).get("content", "").strip()
             if tra_loi:
-                che_do = "ollama"
+                # Nếu mô hình trả lời từ chối nhầm dù ngữ cảnh đạt ngưỡng, fallback về trích đoạn chuẩn
+                if "không có trong quy chế" in tra_loi.lower():
+                    tra_loi = ""
+                else:
+                    che_do = "ollama"
+                    if "[Điều" not in tra_loi and trich_dan_list:
+                        tra_loi = f"{tra_loi}\n\nCăn cứ: {', '.join(trich_dan_list)}"
         except Exception:
             tra_loi = ""
             che_do = "offline"

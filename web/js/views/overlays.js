@@ -1,14 +1,19 @@
 /**
- * Header Overlays: Ctrl+K Quick Search Modal, Notification Drawer & User Profile Menu.
+ * Header Overlays: Ctrl+K Quick Search, Notification Drawer, User Menu, Change Password & Accounts Admin.
  */
-import { $, esc, statusTag, store } from "../api.js";
-import { chonTab } from "../rbac.js";
+import { $, $$, apiFetch, esc, statusTag, store } from "../api.js";
+import { chonTab, ROLE_LABELS } from "../rbac.js";
+import { showToast, withLoading } from "../ui.js";
 
 function closeAllOverlays() {
   $("#overlay-backdrop")?.classList.add("hidden");
   $("#notif-drawer")?.classList.add("hidden");
   $("#quick-search-modal")?.classList.add("hidden");
   $("#user-dropdown")?.classList.add("hidden");
+  $("#password-modal")?.classList.add("hidden");
+  $("#accounts-modal")?.classList.add("hidden");
+  $("#confirm-modal")?.classList.add("hidden");
+  $("#citation-modal")?.classList.add("hidden");
 }
 
 function renderNotifDrawer() {
@@ -139,9 +144,44 @@ function renderQuickSearchResults(raw) {
   });
 }
 
+async function taiDanhSachTaiKhoan() {
+  const q = $("#acc-search")?.value.trim() || "";
+  const url = q ? `/api/admin/tai-khoan?q=${encodeURIComponent(q)}&limit=60` : "/api/admin/tai-khoan?limit=60";
+  const data = await apiFetch(url);
+  $("#tbl-accounts tbody").innerHTML = (data.danh_sach || [])
+    .map((u) => {
+      const active = u.trang_thai === "hoat_dong";
+      const next = active ? "khoa" : "hoat_dong";
+      const btnText = active ? "Khóa" : "Mở khóa";
+      const btnCls = active ? "ck-btn--danger" : "ck-btn--success";
+      const tag = active ? `<span class="ck-tag ck-tag--ok">Hoạt động</span>` : `<span class="ck-tag ck-tag--err">Đã khóa</span>`;
+      const isMe = u.ten_dang_nhap === store.user?.ten_dang_nhap;
+      return `<tr><td class="mono">${esc(u.ten_dang_nhap)}</td><td>${esc(u.ho_ten)}</td><td>${esc(ROLE_LABELS[u.vai_tro] || u.vai_tro)}</td><td>${tag}</td><td>${isMe ? "-" : `<button type="button" class="ck-btn ck-btn--sm ${btnCls} acc-toggle" data-user="${esc(u.ten_dang_nhap)}" data-next="${next}">${btnText}</button>`}</td></tr>`;
+    })
+    .join("");
+
+  $$(".acc-toggle").forEach((b) => {
+    b.addEventListener("click", async () => {
+      try {
+        await apiFetch(`/api/admin/tai-khoan/${encodeURIComponent(b.dataset.user)}/trang-thai`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ trang_thai: b.dataset.next }),
+        });
+        showToast(`Đã cập nhật trạng thái tài khoản ${b.dataset.user}.`, "ok");
+        await taiDanhSachTaiKhoan();
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    });
+  });
+}
+
 export function bindOverlayEvents() {
   $("#overlay-backdrop")?.addEventListener("click", closeAllOverlays);
   $("#btn-close-drawer")?.addEventListener("click", closeAllOverlays);
+  $("#pw-modal-close")?.addEventListener("click", closeAllOverlays);
+  $("#acc-modal-close")?.addEventListener("click", closeAllOverlays);
 
   $("#btn-notifications")?.addEventListener("click", () => {
     closeAllOverlays();
@@ -162,6 +202,39 @@ export function bindOverlayEvents() {
 
   $("#btn-open-search")?.addEventListener("click", openSearch);
   $("#quick-search-modal-input")?.addEventListener("input", (e) => renderQuickSearchResults(e.target.value));
+
+  $("#btn-open-pw")?.addEventListener("click", () => {
+    closeAllOverlays();
+    $("#overlay-backdrop").classList.remove("hidden");
+    $("#password-modal").classList.remove("hidden");
+    $("#pw-old").value = "";
+    $("#pw-new").value = "";
+  });
+
+  $("#form-change-pw")?.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    await withLoading($("#btn-submit-pw"), "Đang lưu...", async () => {
+      try {
+        await apiFetch("/api/auth/change-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mat_khau_cu: $("#pw-old").value, mat_khau_moi: $("#pw-new").value }),
+        });
+        closeAllOverlays();
+        showToast("Đã đổi mật khẩu thành công.", "ok");
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    });
+  });
+
+  $("#btn-open-accounts")?.addEventListener("click", async () => {
+    closeAllOverlays();
+    $("#overlay-backdrop").classList.remove("hidden");
+    $("#accounts-modal").classList.remove("hidden");
+    await taiDanhSachTaiKhoan();
+  });
+  $("#btn-acc-refresh")?.addEventListener("click", taiDanhSachTaiKhoan);
 
   window.addEventListener("keydown", (ev) => {
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k" && store.user) {

@@ -38,6 +38,10 @@ ADMIN_GROUP = os.getenv("ADMIN_GROUP", "thu_ky_khoa")
 SESSION_SECRET = os.getenv("SESSION_SECRET", "ck02-dev-secret-doi-khi-trien-khai")
 SESSION_TTL_HOURS = int(os.getenv("SESSION_TTL_HOURS", "12"))
 COOKIE_NAME = "ck02_session"
+DOT_HIEN_TAI = os.getenv("DOT_HIEN_TAI", "2026-HK2")
+LOGIN_MAX_FAILS = int(os.getenv("LOGIN_MAX_FAILS", "5"))
+LOGIN_WINDOW_SECONDS = int(os.getenv("LOGIN_WINDOW_SECONDS", "300"))
+EMBED_CACHE_MAX = int(os.getenv("EMBED_CACHE_MAX", "1024"))
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:8000,http://localhost:8000").split(",") if o.strip()]
 
 # Ngưỡng nghiệp vụ mặc định (F01 & F03)

@@ -1,5 +1,5 @@
 /**
- * CK02 Thesis Orchestrator — Entry Script (Enterprise Shell + 4-Role RBAC + F01..F06).
+ * Thesis Management System — Entry Script (Enterprise Shell + 4-Role RBAC + Full Lifecycle).
  */
 import { $, $$, apiFetch, esc, showBox, store } from "./js/api.js";
 import { ICONS } from "./js/icons.js";
@@ -61,7 +61,11 @@ async function taiSucKhoe() {
     const isOllama = data.llm === "ollama";
     llmDot.className = `ck-live-dot ${isOllama ? "ck-live-dot--up" : "ck-live-dot--warn"}`;
     llmPill.className = `ck-health-pill ${isOllama ? "ck-health-pill--up" : "ck-health-pill--warn"}`;
-    llmPill.textContent = isOllama ? "OLLAMA" : "OFFLINE";
+    const shortModel = (data.mo_hinh_sinh || "OLLAMA").split(":")[0].slice(0, 12);
+    llmPill.textContent = isOllama ? shortModel : "OFFLINE";
+    llmPill.title = isOllama
+      ? `Sinh: ${data.mo_hinh_sinh || "?"} | Nhúng: ${data.co_nhung ? data.mo_hinh_nhung : "BM25/TF-IDF cục bộ"}`
+      : "Chế độ offline an toàn";
   } catch {
     apiDot.className = "ck-live-dot ck-live-dot--down";
     apiPill.className = "ck-health-pill ck-health-pill--down";
@@ -138,7 +142,7 @@ ganIconShell();
 const redrawCanvas = initLoginCanvas();
 bindDashboardEvents();
 bindTopicEvents(taiDuLieuSauDangNhap);
-bindDocxRagEvents();
+bindDocxRagEvents(taiDuLieuSauDangNhap);
 bindExtensionAgentEvents(taiDuLieuSauDangNhap);
 bindOverlayEvents();
 

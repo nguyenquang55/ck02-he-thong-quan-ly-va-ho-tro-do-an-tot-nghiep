@@ -78,6 +78,11 @@ CREATE TABLE IF NOT EXISTS nop_bai (
     trang_thai TEXT NOT NULL CHECK (trang_thai IN ('da_nop', 'nop_tre', 'chua_nop')),
     ngay_nop TEXT NOT NULL DEFAULT '',
     ghi_chu TEXT NOT NULL DEFAULT '',
+    ten_tep TEXT NOT NULL DEFAULT '',
+    sha256_tep TEXT NOT NULL DEFAULT '',
+    dat_chuan_docx INTEGER NOT NULL DEFAULT 0 CHECK (dat_chuan_docx IN (0, 1)),
+    tong_loi_docx INTEGER NOT NULL DEFAULT 0,
+    han_nop_hieu_luc TEXT NOT NULL DEFAULT '',
     UNIQUE (ma_sv, ma_moc)
 );
 
@@ -145,6 +150,12 @@ CREATE TABLE IF NOT EXISTS phien_dang_nhap (
     da_thu_hoi INTEGER NOT NULL DEFAULT 0 CHECK (da_thu_hoi IN (0, 1)),
     tao_luc TEXT NOT NULL
 );
+
+CREATE INDEX IF NOT EXISTS idx_de_tai_gv_tt ON de_tai(ma_gv, trang_thai);
+CREATE INDEX IF NOT EXISTS idx_nop_bai_dt ON nop_bai(ma_de_tai);
+CREATE INDEX IF NOT EXISTS idx_gia_han_sv_moc_tt ON hang_doi_gia_han(ma_sv, ma_moc, trang_thai);
+CREATE INDEX IF NOT EXISTS idx_phien_tk ON phien_dang_nhap(tai_khoan_id);
+CREATE INDEX IF NOT EXISTS idx_nhat_ky_tg ON nhat_ky_he_thong(thoi_gian DESC);
 """
 
 
@@ -187,10 +198,26 @@ def ket_noi(db_path: str | None = None):
         conn.close()
 
 
+def _dam_bao_cot_mo_rong(conn: sqlite3.Connection) -> None:
+    """Nâng cấp an toàn cột mới cho bảng nop_bai trên CSDL cũ nếu chưa có."""
+    cot_hien_co = {r[1] for r in conn.execute("PRAGMA table_info(nop_bai)").fetchall()}
+    cac_cot = [
+        ("ten_tep", "TEXT NOT NULL DEFAULT ''"),
+        ("sha256_tep", "TEXT NOT NULL DEFAULT ''"),
+        ("dat_chuan_docx", "INTEGER NOT NULL DEFAULT 0"),
+        ("tong_loi_docx", "INTEGER NOT NULL DEFAULT 0"),
+        ("han_nop_hieu_luc", "TEXT NOT NULL DEFAULT ''"),
+    ]
+    for ten_cot, kieu in cac_cot:
+        if ten_cot not in cot_hien_co:
+            conn.execute(f"ALTER TABLE nop_bai ADD COLUMN {ten_cot} {kieu}")
+
+
 def khoi_tao_csdl(db_path: str | None = None) -> None:
     with ket_noi(db_path) as conn:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(LUOC_DO_SQL)
+        _dam_bao_cot_mo_rong(conn)
 
 
 def ghi_nhat_ky(
@@ -393,11 +420,11 @@ def dang_ky_de_tai_nguyen_tu(
                 conn.execute(
                     "INSERT INTO de_tai (ma_de_tai, ten_de_tai, tom_tat, tu_khoa, nganh, ma_sv, ho_ten_sv, "
                     "ma_gv, trang_thai, diem_trung_max, de_tai_trung_ma, ly_do_canh_bao, ngay_dang_ky, dot) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '2026-HK2')",
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (
                         ma_de_tai, ten_de_tai, tom_tat, tu_khoa, nganh, ma_sv, ho_ten_sv,
                         ma_gv, trang_thai, round(float(diem_trung_max), 4),
-                        de_tai_trung_ma, ly_do_canh_bao, ngay_hom_nay,
+                        de_tai_trung_ma, ly_do_canh_bao, ngay_hom_nay, config.DOT_HIEN_TAI,
                     ),
                 )
 
@@ -514,3 +541,88 @@ def duyet_de_tai_trong_kho(
         "nguoi_duyet": nguoi_duyet,
         "ghi_chu": ghi_chu,
     }
+
+
+def huy_de_tai_truoc_m2(
+    ma_de_tai: str,
+    nguoi_thuc_hien: str,
+    ly_do: str = "",
+    ma_sv_kiem_tra: str | None = None,
+    la_thu_ky: bool = False,
+    db_path: str | None = None,
+) -> dict:
+    """Hủy đề tài trước mốc M2 ([Điều 1, Khoản 3]) và hoàn trả hạn mức GVHD nguyên tử."""
+    ma_dt = ma_de_tai.strip().upper()
+    ly_do_sach = (ly_do or "").strip()
+    if len(ly_do_sach) < 3:
+        raise LoiNghiepVu(422, "THIEU_LY_DO", "Vui lòng nêu rõ lý do hủy đề tài.")
+
+    for lan in range(30):
+        conn = _mo_ket_noi(db_path, autocommit=True)
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = conn.execute(
+                    "SELECT ma_de_tai, ma_sv, ma_gv, trang_thai FROM de_tai WHERE ma_de_tai = ?",
+                    (ma_dt,),
+                ).fetchone()
+                if row is None:
+                    raise LoiNghiepVu(404, "KHONG_TIM_THAY_DE_TAI", f"Không tìm thấy đề tài {ma_dt}.")
+                if ma_sv_kiem_tra and row["ma_sv"] != ma_sv_kiem_tra:
+                    raise LoiNghiepVu(403, "KHONG_CO_QUYEN", f"Bạn không phải chủ sở hữu đề tài {ma_dt}.")
+                if row["trang_thai"] not in ("da_duyet", "cho_duyet"):
+                    raise LoiNghiepVu(409, "DA_XU_LY", f"Đề tài {ma_dt} đang ở trạng thái '{row['trang_thai']}', không thể hủy.")
+
+                if not la_thu_ky:
+                    m2_row = conn.execute(
+                        "SELECT nb.trang_thai, m.han_nop FROM moc_tien_do m "
+                        "LEFT JOIN nop_bai nb ON nb.ma_moc = m.ma_moc AND nb.ma_sv = ? "
+                        "WHERE m.ma_moc = 'M2'",
+                        (row["ma_sv"],),
+                    ).fetchone()
+                    if m2_row and m2_row["trang_thai"] == "da_nop":
+                        raise LoiNghiepVu(
+                            409,
+                            "DA_QUA_MOC_M2",
+                            "Sinh viên đã nộp mốc M2 nên không thể tự hủy đề tài; vui lòng liên hệ Thư ký khoa ([Điều 1, Khoản 3]).",
+                        )
+
+                cur = conn.execute(
+                    "UPDATE de_tai SET trang_thai = 'tu_choi' WHERE ma_de_tai = ? AND trang_thai IN ('da_duyet', 'cho_duyet')",
+                    (ma_dt,),
+                )
+                if cur.rowcount != 1:
+                    raise LoiNghiepVu(409, "DA_XU_LY", f"Đề tài {ma_dt} vừa được cập nhật trước đó.")
+
+                conn.execute(
+                    "UPDATE giang_vien SET so_sv_hien_tai = MAX(0, so_sv_hien_tai - 1) WHERE ma_gv = ?",
+                    (row["ma_gv"],),
+                )
+                conn.execute("DELETE FROM nop_bai WHERE ma_de_tai = ?", (ma_dt,))
+                ghi_nhat_ky(
+                    nguoi_thuc_hien,
+                    "huy_de_tai",
+                    ma_dt,
+                    {"ma_sv": row["ma_sv"], "ma_gv": row["ma_gv"], "ly_do": ly_do_sach},
+                    conn=conn,
+                )
+                conn.execute("COMMIT")
+                return {
+                    "ma_de_tai": ma_dt,
+                    "ma_sv": row["ma_sv"],
+                    "ma_gv": row["ma_gv"],
+                    "trang_thai": "tu_choi",
+                    "ly_do": ly_do_sach,
+                }
+            except Exception:
+                conn.execute("ROLLBACK")
+                raise
+        except sqlite3.OperationalError as exc:
+            if "locked" in str(exc).lower() and lan < 29:
+                time.sleep(random.uniform(0.005, 0.03))
+                continue
+            raise
+        finally:
+            conn.close()
+
+    raise LoiNghiepVu(503, "CSDL_BAN", "Cơ sở dữ liệu đang bận, vui lòng thử lại.")

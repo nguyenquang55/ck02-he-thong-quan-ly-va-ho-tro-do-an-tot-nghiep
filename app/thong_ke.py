@@ -1,10 +1,10 @@
-"""F05 — Thống kê tiến độ theo giảng viên, ngành, mốc và biểu đồ trung thực."""
+"""F05 — Thống kê tiến độ theo giảng viên, ngành, mốc, biểu đồ thread-safe và xuất CSV."""
+import csv
 import io
 from datetime import datetime, timezone
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
+from matplotlib.figure import Figure
 
 from . import db
 
@@ -121,8 +121,9 @@ def ve_bieu_do(loai: str, db_path: str | None = None) -> bytes:
     du_lieu = thong_ke_tong_quan(db_path)
     ngay_ve = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
-    fig, ax = plt.subplots(figsize=(10, 5.2), dpi=130)
-    plt.rcParams["font.sans-serif"] = ["DejaVu Sans"]
+    fig = Figure(figsize=(10, 5.2), dpi=130)
+    FigureCanvas(fig)
+    ax = fig.add_subplot(111)
 
     if loai == "giang_vien":
         ds = du_lieu["theo_giang_vien"]
@@ -133,8 +134,8 @@ def ve_bieu_do(loai: str, db_path: str | None = None) -> bytes:
         han_muc = [r["han_muc"] for r in ds]
         x = list(range(len(nhan)))
 
-        ax.bar([i - 0.18 for i in x], hien_tai, width=0.36, label="SV đang hướng dẫn", color="#1d4ed8")
-        ax.bar([i + 0.18 for i in x], han_muc, width=0.36, label="Hạn mức tối đa", color="#cbd5e1")
+        ax.bar([i - 0.18 for i in x], hien_tai, width=0.36, label="SV đang hướng dẫn", color="#82141A")
+        ax.bar([i + 0.18 for i in x], han_muc, width=0.36, label="Hạn mức tối đa", color="#CBD5E1")
         ax.set_xticks(x)
         ax.set_xticklabels(nhan, rotation=45, ha="right", fontsize=8)
         ax.set_ylabel("Số sinh viên")
@@ -153,10 +154,10 @@ def ve_bieu_do(loai: str, db_path: str | None = None) -> bytes:
         chua_nop = [r["chua_nop"] or 0 for r in ds]
         x = list(range(len(nhan)))
 
-        ax.bar(x, da_nop, width=0.5, label="Đã nộp", color="#16a34a")
-        ax.bar(x, nop_tre, width=0.5, bottom=da_nop, label="Nộp trễ", color="#dc2626")
+        ax.bar(x, da_nop, width=0.5, label="Đã nộp", color="#15803D")
+        ax.bar(x, nop_tre, width=0.5, bottom=da_nop, label="Nộp trễ", color="#CF1322")
         tong_duoi = [a + b for a, b in zip(da_nop, nop_tre)]
-        ax.bar(x, chua_nop, width=0.5, bottom=tong_duoi, label="Chưa nộp", color="#f59e0b")
+        ax.bar(x, chua_nop, width=0.5, bottom=tong_duoi, label="Chưa nộp", color="#D97706")
 
         ax.set_xticks(x)
         ax.set_xticklabels(nhan, fontsize=10)
@@ -174,7 +175,7 @@ def ve_bieu_do(loai: str, db_path: str | None = None) -> bytes:
         ty_le = [r["ty_le_da_nop_pct"] for r in ds]
         x = list(range(len(nhan)))
 
-        bars = ax.bar(x, ty_le, width=0.5, color="#0284c7")
+        bars = ax.bar(x, ty_le, width=0.5, color="#82141A")
         for bar, val in zip(bars, ty_le):
             ax.text(bar.get_x() + bar.get_width() / 2, val + 2.0, f"{val:.1f}%", ha="center", va="bottom", fontsize=9)
         ax.set_xticks(x)
@@ -185,7 +186,6 @@ def ve_bieu_do(loai: str, db_path: str | None = None) -> bytes:
         chu_thich = f"Định nghĩa: (Số lượt da_nop / Tổng lượt theo mốc) × 100% · Trục tung bắt đầu từ 0% · Ngày {ngay_ve}"
 
     else:
-        plt.close(fig)
         raise db.LoiNghiepVu(404, "BIEU_DO_KHONG_TON_TAI", f"Không hỗ trợ loại biểu đồ '{loai}'.")
 
     ax.grid(axis="y", linestyle="--", alpha=0.35)
@@ -194,5 +194,50 @@ def ve_bieu_do(loai: str, db_path: str | None = None) -> bytes:
 
     buf = io.BytesIO()
     fig.savefig(buf, format="png")
-    plt.close(fig)
     return buf.getvalue()
+
+
+def _an_toan_csv(val) -> str:
+    s = "" if val is None else str(val)
+    if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + s
+    return s
+
+
+def xuat_bao_cao_csv(loai: str, db_path: str | None = None) -> tuple[str, bytes]:
+    """Xuất CSV kèm UTF-8 BOM an toàn chống CSV formula injection."""
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+
+    if loai == "giang_vien":
+        ds = thong_ke_tong_quan(db_path)["theo_giang_vien"]
+        writer.writerow(["ma_gv", "ho_ten", "hoc_vi", "nganh", "han_muc", "so_sv_hien_tai", "ty_le_tai_pct", "luot_da_nop", "luot_nop_tre"])
+        for r in ds:
+            writer.writerow([_an_toan_csv(r[k]) for k in ("ma_gv", "ho_ten", "hoc_vi", "nganh", "han_muc", "so_sv_hien_tai", "ty_le_tai_pct", "luot_da_nop", "luot_nop_tre")])
+        ten = "bao_cao_giang_vien.csv"
+    elif loai == "nganh":
+        ds = thong_ke_tong_quan(db_path)["theo_nganh"]
+        writer.writerow(["nganh", "so_de_tai_hoat_dong", "tong_luot_moc", "da_nop", "nop_tre", "chua_nop", "ty_le_hoan_thanh_pct"])
+        for r in ds:
+            writer.writerow([_an_toan_csv(r[k]) for k in ("nganh", "so_de_tai_hoat_dong", "tong_luot_moc", "da_nop", "nop_tre", "chua_nop", "ty_le_hoan_thanh_pct")])
+        ten = "bao_cao_nganh.csv"
+    elif loai == "moc":
+        ds = thong_ke_tong_quan(db_path)["theo_moc"]
+        writer.writerow(["ma_moc", "ten_moc", "han_nop", "tong_sv", "da_nop", "nop_tre", "chua_nop", "ty_le_da_nop_pct"])
+        for r in ds:
+            writer.writerow([_an_toan_csv(r[k]) for k in ("ma_moc", "ten_moc", "han_nop", "tong_sv", "da_nop", "nop_tre", "chua_nop", "ty_le_da_nop_pct")])
+        ten = "bao_cao_moc.csv"
+    elif loai == "de_tai":
+        with db.ket_noi(db_path) as conn:
+            rows = conn.execute(
+                "SELECT ma_de_tai, ten_de_tai, nganh, ma_sv, ho_ten_sv, ma_gv, trang_thai, diem_trung_max, ngay_dang_ky, dot "
+                "FROM de_tai ORDER BY id DESC"
+            ).fetchall()
+        writer.writerow(["ma_de_tai", "ten_de_tai", "nganh", "ma_sv", "ho_ten_sv", "ma_gv", "trang_thai", "diem_trung_max", "ngay_dang_ky", "dot"])
+        for r in rows:
+            writer.writerow([_an_toan_csv(r[k]) for k in ("ma_de_tai", "ten_de_tai", "nganh", "ma_sv", "ho_ten_sv", "ma_gv", "trang_thai", "diem_trung_max", "ngay_dang_ky", "dot")])
+        ten = "danh_sach_de_tai.csv"
+    else:
+        raise db.LoiNghiepVu(404, "BAO_CAO_KHONG_TON_TAI", f"Không hỗ trợ xuất CSV loại '{loai}'.")
+
+    return ten, buf.getvalue().encode("utf-8-sig")

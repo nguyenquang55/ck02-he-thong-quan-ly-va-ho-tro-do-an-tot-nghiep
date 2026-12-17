@@ -74,20 +74,22 @@ sequenceDiagram
 | `GET` | `/api/suc-khoe` | Kiểm tra máy chủ sống & chế độ `ollama`/`offline` (công khai) | `200` |
 | `POST` | `/api/auth/login` | Đăng nhập tạo phiên SQLite & cookie `HttpOnly` `ck02_session` | `200`, `401`, `403` |
 | `POST`/`GET` | `/api/auth/logout`, `/api/auth/me` | Thu hồi phiên đăng nhập / lấy hồ sơ người dùng hiện tại | `200`, `401` |
-| `GET` | `/api/giang-vien`, `/api/de-tai` | Tra cứu GVHD và kho đề tài (lọc/ẩn danh theo vai trò RBAC) | `200`, `401` |
+| `POST` | `/api/auth/change-password` | Đổi mật khẩu và thu hồi các phiên cũ khác | `200`, `401`, `422` |
+| `GET`/`POST` | `/api/admin/tai-khoan*` | Quản lý danh sách và khóa/mở khóa tài khoản (`thu_ky_khoa`) | `200`, `400`, `403`, `404` |
+| `GET` | `/api/giang-vien`, `/api/de-tai` | Tra cứu GVHD và kho đề tài (lọc/tìm kiếm/phân trang theo RBAC) | `200`, `401` |
 | `POST` | `/api/de-tai/kiem-tra-trung` | Tính điểm tương đồng ngữ nghĩa với kho đề tài | `200`, `401`, `403`, `422` |
 | `POST` | `/api/de-tai/dang-ky` | Đăng ký đề tài (`sinh_vien` tự đăng ký hoặc `thu_ky_khoa` ngoại lệ) | `201`, `401`, `403`, `404`, `409`, `422` |
-| `POST` | `/api/de-tai/{ma_de_tai}/duyet` | GVHD phụ trách hoặc Thư ký khoa duyệt/từ chối đề tài `cho_duyet` | `200`, `401`, `403`, `404`, `409` |
+| `POST` | `/api/de-tai/{ma_de_tai}/duyet`, `/huy` | Duyệt/từ chối đề tài `cho_duyet`; hủy đề tài trước mốc M2 | `200`, `401`, `403`, `404`, `409` |
 | `GET` | `/api/bao-cao/mau` | Liệt kê 10 tệp báo cáo mẫu và nhãn lỗi | `200`, `401` |
 | `POST` | `/api/bao-cao/kiem-tra` | Kiểm tra `.docx` (multipart, raw binary, JSON base64) | `200`, `400`, `401`, `403` |
 | `POST` | `/api/bao-cao/kiem-tra-mau/{ten_tep}` | Kiểm tra nhanh từng tệp mẫu `BC01.docx`–`BC10.docx` | `200`, `400`, `401`, `404` |
 | `POST` | `/api/rag/hoi` | Hỏi đáp quy định có trích dẫn `[Điều X, Khoản Y]` | `200`, `401`, `422` |
 | `GET` | `/api/moc-tien-do`, `/api/nhac-moc/lich-su` | Xem danh mục mốc `M1`–`M5` và lịch sử nhắc mốc | `200`, `401` |
-| `POST` | `/api/nhac-moc/chay` | Chạy quét nhắc mốc idempotent (chỉ `thu_ky_khoa`) | `200`, `401`, `403`, `422` |
-| `POST`/`GET` | `/api/gia-han` | Sinh viên gửi đơn gia hạn (1–7 ngày) / xem hàng đợi theo vai trò | `201`, `200`, `401`, `403`, `404`, `422` |
-| `POST` | `/api/gia-han/{id}/duyet` | Thư ký khoa duyệt/từ chối đơn gia hạn | `200`, `401`, `403`, `404`, `409` |
-| `GET` | `/api/thong-ke/tong-quan` | Thống kê KPI theo GVHD, ngành, mốc | `200`, `401` |
-| `GET` | `/api/thong-ke/bieu-do/{loai}` | Xuất biểu đồ PNG (`giang_vien`, `nganh`, `moc`) | `200`, `401`, `404` |
+| `GET`/`POST` | `/api/bao-ve/dieu-kien`, `/api/nop-bai` | Xem timeline 5 mốc + điều kiện bảo vệ `[Điều 8]`; nộp bài `.docx` theo mốc | `200`, `400`, `401`, `409`, `422` |
+| `POST` | `/api/nhac-moc/chay` | Chạy quét nhắc mốc idempotent (tôn trọng hạn hiệu lực gia hạn) | `200`, `401`, `403`, `422` |
+| `POST`/`GET` | `/api/gia-han` | Sinh viên gửi đơn gia hạn (1–7 ngày) / xem hàng đợi theo vai trò | `201`, `200`, `401`, `403`, `404`, `409`, `422` |
+| `POST` | `/api/gia-han/{id}/duyet` | Thư ký khoa duyệt/từ chối đơn gia hạn (cộng ngày vào `han_nop_hieu_luc`) | `200`, `401`, `403`, `404`, `409` |
+| `GET` | `/api/thong-ke/tong-quan`, `/bieu-do/{loai}`, `/xuat-csv` | Thống kê KPI, biểu đồ PNG thread-safe và xuất báo cáo CSV | `200`, `401`, `403`, `404` |
 | `POST`/`GET` | `/api/agent/nhiem-vu`, `/api/agent/de-xuat` | Gửi nhiệm vụ Agent M8 / xem hàng đợi xác nhận theo vai trò | `200`, `401`, `403`, `422` |
 | `POST` | `/api/agent/xac-nhan/{ma_xac_nhan}` | Thư ký khoa xác nhận hoặc hủy thao tác ghi AI đề xuất | `200`, `401`, `403`, `404`, `409` |
 | `GET` | `/api/nhat-ky` | Tra cứu nhật ký kiểm toán (`thu_ky_khoa`, `chu_tich_hd`) | `200`, `401`, `403` |
@@ -121,3 +123,7 @@ sequenceDiagram
    - *Bối cảnh:* Cần xác thực thật có thu hồi phiên khi đăng xuất, chống giả mạo mã sinh viên/giảng viên và sẵn sàng cho `AUTH_MODE=header` khi triển khai sau SSO.
    - *Lựa chọn:* Băm mật khẩu bằng `scrypt`, lưu băm token phiên trong bảng `phien_dang_nhap` (cấp qua cookie `HttpOnly` hoặc `Bearer`), và ép kiểm tra vai trò qua `yeu_cau_vai_tro(...)` ở tầng dependency FastAPI.
    - *Hệ quả:* Đăng xuất thu hồi phiên ngay lập tức; `X-Admin-Key` chỉ còn giữ làm khóa fallback cho script dịch vụ nội bộ.
+5. **ADR-05 — Tách router mô-đun (`app/routers/*`) & Matplotlib `Figure` không dùng global `pyplot`:**
+   - *Bối cảnh:* Giữ mã nguồn gọn nhẹ khi mở rộng tính năng nộp bài `.docx`, bảo vệ, phân trang và vẽ biểu đồ đồng thời dưới FastAPI threadpool.
+   - *Lựa chọn:* Nhóm endpoint theo miền nghiệp vụ (`auth_router`, `topics_router`, `docx_router`, `rag_router`, `milestones_router`, `stats_router`, `agent_router`) dùng chung `app/schemas.py`, và vẽ biểu đồ trực tiếp qua `Figure` + `FigureCanvasAgg`.
+   - *Hệ quả:* Bảo toàn 100% đường dẫn API và bảo đảm thread-safe tuyệt đối khi nhiều người dùng tải biểu đồ cùng lúc.

@@ -1,14 +1,15 @@
 /**
- * F02 (.docx Format Check) & F03 (RAG Regulation Q&A).
+ * Docx Format Validation + Milestone Submission & RAG Conversation Thread with Clickable Citations.
  */
 import { $, $$, apiFetch, esc, showBox } from "../api.js";
+import { openCitationModal, showToast, withLoading } from "../ui.js";
 
-function renderDocxResult(res) {
+function renderDocxResult(res, extraMsg = "") {
   const box = $("#docx-summary");
   const kind = res.dat_chuan ? "ck-result-ok" : "ck-result-warn";
   showBox(
     box,
-    `<b>Tệp:</b> ${esc(res.ten_tep)} · <b>Kết luận:</b> ${res.dat_chuan ? "ĐẠT CHUẨN (0 lỗi)" : `CẦN SỬA (${res.tong_loi} lỗi)`}\n<b>SHA-256 (không sửa tệp gốc):</b> <code>${esc(res.sha256)}</code>`,
+    `${extraMsg}<b>Tệp:</b> ${esc(res.ten_tep)} · <b>Kết luận:</b> ${res.dat_chuan ? "ĐẠT CHUẨN (0 lỗi)" : `CẦN SỬA (${res.tong_loi} lỗi)`}\n<b>SHA-256 (không sửa tệp gốc):</b> <code>${esc(res.sha256)}</code>`,
     kind
   );
   $("#tbl-docx-errors tbody").innerHTML = (res.chi_tiet_loi || []).length
@@ -35,14 +36,39 @@ export async function taiBaoCaoMau() {
         const res = await apiFetch(`/api/bao-cao/kiem-tra-mau/${encodeURIComponent(b.dataset.file)}`, { method: "POST" });
         renderDocxResult(res);
       } catch (e) {
-        showBox($("#docx-summary"), `<b>Lỗi:</b> ${esc(e.message)}`, "ck-result-err");
+        showToast(e.message, "err");
       }
     });
   });
 }
 
-export function bindDocxRagEvents() {
-  $("#btn-check-docx")?.addEventListener("click", async () => {
+function appendRagMessage(role, html) {
+  const thread = $("#rag-thread");
+  thread.classList.remove("hidden");
+  const msg = document.createElement("div");
+  msg.className = `ck-chat-msg ck-chat-msg--${role}`;
+  msg.innerHTML = html;
+  thread.appendChild(msg);
+  thread.scrollTop = thread.scrollHeight;
+}
+
+export function bindDocxRagEvents(onChanged) {
+  const drop = $("#docx-dropzone");
+  const fileInp = $("#docx-file");
+  if (drop && fileInp) {
+    drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("is-dragover"); });
+    drop.addEventListener("dragleave", () => drop.classList.remove("is-dragover"));
+    drop.addEventListener("drop", (e) => {
+      e.preventDefault();
+      drop.classList.remove("is-dragover");
+      if (e.dataTransfer?.files?.length) {
+        fileInp.files = e.dataTransfer.files;
+        showToast(`Đã chọn tệp: ${e.dataTransfer.files[0].name}`, "info");
+      }
+    });
+  }
+
+  $("#btn-check-docx")?.addEventListener("click", async (ev) => {
     const file = $("#docx-file").files[0];
     if (!file) {
       showBox($("#docx-summary"), "Vui lòng chọn một tệp .docx trước.", "ck-result-err");
@@ -50,12 +76,41 @@ export function bindDocxRagEvents() {
     }
     const fd = new FormData();
     fd.append("file", file);
-    try {
-      const res = await apiFetch("/api/bao-cao/kiem-tra", { method: "POST", body: fd });
-      renderDocxResult(res);
-    } catch (e) {
-      showBox($("#docx-summary"), `<b>Lỗi kiểm tra:</b> ${esc(e.message)}`, "ck-result-err");
+    await withLoading(ev.currentTarget, "Đang kiểm định...", async () => {
+      try {
+        const res = await apiFetch("/api/bao-cao/kiem-tra", { method: "POST", body: fd });
+        renderDocxResult(res);
+      } catch (e) {
+        showBox($("#docx-summary"), `<b>Lỗi kiểm tra:</b> ${esc(e.message)}`, "ck-result-err");
+      }
+    });
+  });
+
+  $("#btn-submit-docx")?.addEventListener("click", async (ev) => {
+    const file = $("#docx-file").files[0];
+    const maMoc = $("#nop-moc-select")?.value || "M4";
+    if (!file) {
+      showToast("Vui lòng chọn hoặc kéo thả tệp .docx trước khi nộp mốc.", "warn");
+      return;
     }
+    const fd = new FormData();
+    fd.append("ma_moc", maMoc);
+    fd.append("file", file);
+    await withLoading(ev.currentTarget, "Đang nộp mốc...", async () => {
+      try {
+        const res = await apiFetch("/api/nop-bai", { method: "POST", body: fd });
+        if (res.kiem_dinh_docx) {
+          renderDocxResult(
+            res.kiem_dinh_docx,
+            `<span class="ck-tag ck-tag--ok">Đã lưu bài nộp mốc ${esc(maMoc)} (${esc(res.trang_thai)})</span>\n`
+          );
+        }
+        showToast(`Đã nộp ${maMoc} (${res.trang_thai}) và lưu kết quả kiểm định.`, "ok");
+        if (onChanged) await onChanged();
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    });
   });
 
   $$(".rag-sample").forEach((b) => {
@@ -67,20 +122,43 @@ export function bindDocxRagEvents() {
 
   $("#form-rag")?.addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    const box = $("#rag-result");
-    try {
-      const res = await apiFetch("/api/rag/hoi", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cau_hoi: $("#rag-input").value }),
-      });
-      const kind = res.ngoai_pham_vi ? "ck-result-warn" : "ck-result-ok";
-      const cites = (res.trich_dan || []).length
-        ? `\n\n<b>Trích dẫn quy chế:</b> ${res.trich_dan.map((c) => `<span class="ck-mono-pill">${esc(c)}</span>`).join(" ")}`
-        : "";
-      showBox(box, `<b>Chế độ:</b> ${esc(res.che_do)} · <b>Độ liên quan:</b> ${res.diem_lien_quan_max}\n\n${esc(res.tra_loi)}${cites}`, kind);
-    } catch (e) {
-      showBox(box, `<b>Lỗi:</b> ${esc(e.message)}`, "ck-result-err");
-    }
+    const q = $("#rag-input").value.trim();
+    if (!q) return;
+    $("#rag-input").value = "";
+    appendRagMessage("user", esc(q));
+    const btn = $("#btn-rag-submit");
+
+    await withLoading(btn, "Đang tra cứu...", async () => {
+      try {
+        const res = await apiFetch("/api/rag/hoi", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cau_hoi: q }),
+        });
+        const refs = res.nguon_tham_chieu || [];
+        const citeHtml = refs.length
+          ? `<div style="margin-top:8px">${refs
+              .map(
+                (n, i) =>
+                  `<button type="button" class="ck-cite-btn" data-idx="${i}">${esc(n.trich_dan)}</button>`
+              )
+              .join("")}</div>`
+          : "";
+        const modeLabel = res.che_do === "ollama" ? "Ollama AI" : "Tra cứu chuẩn";
+        appendRagMessage(
+          "bot",
+          `<div style="font-size:11px;color:#64748b;margin-bottom:4px"><b>${esc(modeLabel)}</b> · Liên quan: ${res.diem_lien_quan_max}</div><div>${esc(res.tra_loi)}</div>${citeHtml}`
+        );
+        const lastMsg = $("#rag-thread").lastElementChild;
+        lastMsg?.querySelectorAll(".ck-cite-btn").forEach((cBtn) => {
+          cBtn.addEventListener("click", () => {
+            const item = refs[Number(cBtn.dataset.idx)];
+            if (item) openCitationModal(`${item.trich_dan} · ${item.tieu_de_dieu}`, item.noi_dung);
+          });
+        });
+      } catch (e) {
+        appendRagMessage("bot", `<span style="color:var(--ck-status-err)"><b>Lỗi:</b> ${esc(e.message)}</span>`);
+      }
+    });
   });
 }

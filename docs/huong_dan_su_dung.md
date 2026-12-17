@@ -1,6 +1,6 @@
 # Hướng dẫn sử dụng (cho người dùng cuối)
 
-Khởi chạy máy chủ bằng lệnh `uvicorn app.main:app --reload` và mở trình duyệt tại `http://localhost:8000/` (tài liệu OpenAPI tương tác tại `http://localhost:8000/docs`).
+Khởi chạy đồng bộ Ollama và máy chủ web bằng 1 lệnh PowerShell: `powershell -ExecutionPolicy Bypass -File scripts/chay_he_thong.ps1` (hoặc `uvicorn app.main:app --reload`) và mở trình duyệt tại `http://localhost:8000/`.
 
 ## 0. Đăng nhập, Đăng xuất & Phân quyền theo vai trò
 - Khi truy cập hệ thống lần đầu (hoặc sau khi đăng xuất), màn hình **Đăng nhập Hệ thống CK02** sẽ hiển thị với 5 nút chọn nhanh `[MÔ PHỎNG]` (mật khẩu chung `ck02@2026`):

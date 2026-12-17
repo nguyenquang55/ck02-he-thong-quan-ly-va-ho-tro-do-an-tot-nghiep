@@ -68,6 +68,7 @@ def test_f05_bieu_do_png_va_giao_dien_web():
         "/static/styles/components.css",
         "/static/styles/login.css",
         "/static/js/api.js",
+        "/static/js/ui.js",
         "/static/js/rbac.js",
         "/static/js/loginCanvas.js",
         "/static/js/views/topics.js",

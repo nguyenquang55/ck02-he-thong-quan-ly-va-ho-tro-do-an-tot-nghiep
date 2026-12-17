@@ -374,3 +374,132 @@
   .ck-inbox { grid-template-columns: 1fr; }
   .ck-grid-2 { grid-template-columns: 1fr; }
 }
+
+/* ------------------------------------------------------------------ Toasts, Modals, Spinner, Timeline & Chat */
+.ck-toast-host {
+  position: fixed;
+  top: 76px;
+  right: 20px;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 360px;
+}
+.ck-toast {
+  background: #fff;
+  border: 1px solid var(--ck-border-subtle);
+  border-left: 4px solid var(--ck-status-info);
+  border-radius: 8px;
+  padding: 10px 14px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ck-text-strong);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.ck-toast--ok { border-left-color: var(--ck-status-ok); }
+.ck-toast--warn { border-left-color: var(--ck-status-warn); }
+.ck-toast--err { border-left-color: var(--ck-status-err); background: #fffafa; }
+.ck-toast.is-leaving { opacity: 0; transform: translateX(18px); }
+
+.ck-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  display: inline-block;
+  animation: ck-spin 0.65s linear infinite;
+}
+@keyframes ck-spin { to { transform: rotate(360deg); } }
+
+.ck-dialog {
+  position: fixed;
+  top: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 480px;
+  max-width: 92vw;
+  background: #fff;
+  border: 1px solid var(--ck-border-subtle);
+  border-radius: 12px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+  z-index: 90;
+  padding: 18px 20px;
+}
+.ck-dialog__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.ck-dialog__title { margin: 0; font-size: 16px; font-weight: 700; color: var(--ck-text-strong); }
+.ck-dialog__foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+/* 5-Milestone Stepper Timeline */
+.ck-timeline {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.ck-step {
+  border: 1px solid var(--ck-border-subtle);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fff;
+}
+.ck-step--ok { border-color: var(--ck-status-ok-border); background: var(--ck-status-ok-bg); }
+.ck-step--err { border-color: var(--ck-status-err-border); background: var(--ck-status-err-bg); }
+.ck-step--warn { border-color: var(--ck-status-warn-border); background: var(--ck-status-warn-bg); }
+.ck-step__top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.ck-step__title { font-size: 12.5px; font-weight: 600; color: var(--ck-text-strong); margin-bottom: 2px; }
+.ck-step__meta { font-size: 11px; color: var(--ck-text-muted); }
+
+/* Chat Thread for RAG & Agent */
+.ck-chat-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 12px;
+  background: var(--ck-surface-subtle);
+  border: 1px solid var(--ck-border-subtle);
+  border-radius: 8px;
+  margin-top: 12px;
+}
+.ck-chat-msg {
+  padding: 10px 13px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.ck-chat-msg--user {
+  align-self: flex-end;
+  max-width: 85%;
+  background: var(--ck-primary);
+  color: #fff;
+}
+.ck-chat-msg--bot {
+  align-self: flex-start;
+  max-width: 94%;
+  background: #fff;
+  border: 1px solid var(--ck-border-subtle);
+}
+.ck-cite-btn {
+  border: 1px solid var(--ck-primary-border);
+  background: var(--ck-primary-bg);
+  color: var(--ck-primary);
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-family: var(--ck-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-right: 5px;
+}
+.ck-cite-btn:hover { background: var(--ck-primary); color: #fff; }
+.ck-pager { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 12.5px; color: var(--ck-text-muted); }
+.ck-upload-box.is-dragover { border-color: var(--ck-primary); background: var(--ck-primary-bg); }
+
+@media (max-width: 900px) {
+  .ck-timeline { grid-template-columns: 1fr; }
+}
