@@ -100,7 +100,7 @@ def kiem_tra_bao_cao_bytes(raw_bytes: bytes, ten_tep: str = "bao_cao.docx") -> d
         if not (20.7 <= rong <= 21.3 and 29.4 <= cao <= 30.0):
             loi_list.append({
                 "loai_loi": "kho_giay",
-                "vi_tri": f"Phần (Section) {idx_sec}",
+                "vi_tri": f"Phần {idx_sec}",
                 "hien_tai": f"{rong} x {cao} cm",
                 "yeu_cau": "A4 (21.0 x 29.7 cm)",
                 "dieu_khoan": "Điều 6, Khoản 1",
@@ -118,7 +118,7 @@ def kiem_tra_bao_cao_bytes(raw_bytes: bytes, ten_tep: str = "bao_cao.docx") -> d
             if abs(gt - chuan) > 0.15:
                 loi_list.append({
                     "loai_loi": "le_trang",
-                    "vi_tri": f"Phần (Section) {idx_sec} · {ten_le}",
+                    "vi_tri": f"Phần {idx_sec} · {ten_le}",
                     "hien_tai": f"{gt:.2f} cm",
                     "yeu_cau": f"{chuan:.1f} cm (±0.15 cm)",
                     "dieu_khoan": "Điều 6, Khoản 1",

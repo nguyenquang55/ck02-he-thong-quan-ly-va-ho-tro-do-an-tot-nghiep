@@ -1,7 +1,7 @@
 /**
  * Header Overlays: Ctrl+K Quick Search, Notification Drawer, User Menu, Change Password & Accounts Admin.
  */
-import { $, $$, apiFetch, esc, statusTag, store } from "../api.js";
+import { $, $$, actionLabel, apiFetch, esc, reminderTypeLabel, statusTag, store } from "../api.js";
 import { chonTab, ROLE_LABELS } from "../rbac.js";
 import { closeAllFormDrawers, showToast, withLoading } from "../ui.js";
 
@@ -41,7 +41,7 @@ function renderNotifDrawer() {
         tab: "khieu-nai",
         sub: "",
         code: k.ma_khieu_nai,
-        title: `Khiếu nại (${k.qua_han_sla ? "QUÁ HẠN SLA 48h" : `còn ${Number(k.con_lai_gio || 0).toFixed(1)}h`}): ${k.tieu_de}`,
+        title: `Khiếu nại (${k.qua_han_sla ? "QUÁ HẠN 48h" : `còn ${Number(k.con_lai_gio || 0).toFixed(1)}h`}): ${k.tieu_de}`,
         meta: `${k.nguoi_gui} · Hạn: ${k.han_phan_hoi.slice(0, 16).replace("T", " ")}`,
         tag: k.qua_han_sla ? "nop_tre" : k.trang_thai,
       });
@@ -63,7 +63,7 @@ function renderNotifDrawer() {
         tab: "tro-ly-ai",
         sub: "agent",
         code: a.ma_xac_nhan,
-        title: `Cổng Trợ lý AI: ${a.hanh_dong}`,
+        title: `Cổng Trợ lý AI: ${actionLabel(a.hanh_dong)}`,
         meta: a.mo_ta,
         tag: a.trang_thai,
       });
@@ -75,7 +75,7 @@ function renderNotifDrawer() {
         sub: "nhac-moc",
         code: n.ma_moc,
         title: n.noi_dung,
-        meta: `${n.loai_nhac} · ${n.ngay_gui}`,
+        meta: `${reminderTypeLabel(n.loai_nhac)} · ${n.ngay_gui}`,
         tag: "chua_nop",
       });
     }

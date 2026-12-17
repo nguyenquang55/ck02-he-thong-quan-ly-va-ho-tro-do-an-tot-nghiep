@@ -1,7 +1,20 @@
 /**
  * Milestones Timeline + Master-Detail Extension Queue + AI Assistant Chat + Paginated Audit Log.
  */
-import { $, $$, apiFetch, esc, showBox, statusTag, store } from "../api.js";
+import {
+  $,
+  $$,
+  actionLabel,
+  apiFetch,
+  esc,
+  formatAgentResult,
+  formatAuditDetail,
+  reminderTypeLabel,
+  showBox,
+  statusTag,
+  store,
+  targetLabel,
+} from "../api.js";
 import { capNhatSoDemThongBao } from "../rbac.js";
 import { closeAllFormDrawers, openConfirmModal, showToast, withLoading } from "../ui.js";
 
@@ -261,7 +274,7 @@ export async function taiNhacMocVaGiaHan(onChanged) {
   $("#tbl-nhac-moc tbody").innerHTML = store.nhacMoc
     .map(
       (x) =>
-        `<tr><td class="mono">${esc(x.ma_sv)}</td><td><span class="ck-mono-pill">${esc(x.ma_moc)}</span></td><td>${esc(x.loai_nhac)}</td><td class="mono">${esc(x.ngay_gui)}</td><td>${esc(x.noi_dung)}</td></tr>`
+        `<tr><td class="mono">${esc(x.ma_sv)}</td><td><span class="ck-mono-pill">${esc(x.ma_moc)}</span></td><td>${esc(reminderTypeLabel(x.loai_nhac))}</td><td class="mono">${esc(x.ngay_gui)}</td><td>${esc(x.noi_dung)}</td></tr>`
     )
     .join("");
 
@@ -310,7 +323,7 @@ export async function taiAgentDeXuat(onChanged) {
       const btn = canConfirm
         ? `<div class="ck-btn-row"><button class="ck-btn ck-btn--success ck-btn--sm ag-cfm" data-id="${esc(d.ma_xac_nhan)}" data-ok="1">Xác nhận ghi</button><button class="ck-btn ck-btn--danger ck-btn--sm ag-cfm" data-id="${esc(d.ma_xac_nhan)}" data-ok="0">Hủy</button></div>`
         : esc(d.nguoi_xu_ly || (d.trang_thai === "cho_xac_nhan" ? "Chờ xác nhận" : "-"));
-      return `<tr><td><span class="ck-mono-pill">${esc(d.ma_xac_nhan)}</span></td><td>${esc(d.hanh_dong)}</td><td>${esc(d.mo_ta)}</td><td>${statusTag(d.trang_thai)}</td><td>${btn}</td></tr>`;
+      return `<tr><td><span class="ck-mono-pill">${esc(d.ma_xac_nhan)}</span></td><td>${esc(actionLabel(d.hanh_dong))}</td><td>${esc(d.mo_ta)}</td><td>${statusTag(d.trang_thai)}</td><td>${btn}</td></tr>`;
     })
     .join("");
 
@@ -361,7 +374,7 @@ export async function taiNhatKy() {
     ? rows
         .map(
           (l) =>
-            `<tr><td class="mono">${esc(l.thoi_gian)}</td><td><b>${esc(l.nguoi_thuc_hien)}</b></td><td><span class="ck-mono-pill">${esc(l.hanh_dong)}</span></td><td>${esc(l.doi_tuong)}</td><td><code class="ck-cell-code">${esc(l.chi_tiet_json)}</code></td></tr>`
+            `<tr><td class="mono">${esc(l.thoi_gian)}</td><td><b>${esc(targetLabel(l.nguoi_thuc_hien))}</b></td><td><span class="ck-tag ck-tag--info">${esc(actionLabel(l.hanh_dong))}</span></td><td>${esc(targetLabel(l.doi_tuong))}</td><td><span class="ck-cell-code">${esc(formatAuditDetail(l.chi_tiet_json))}</span></td></tr>`
         )
         .join("")
     : `<tr><td colspan="5" class="ck-empty-state">Không có bản ghi nhật ký phù hợp.</td></tr>`;
@@ -490,7 +503,8 @@ export function bindExtensionAgentEvents(onChanged) {
           : res.can_xac_nhan
             ? `<span class="ck-tag ck-tag--warn">Chờ xác nhận</span>`
             : `<span class="ck-tag ck-tag--ok">Hoàn tất đọc</span>`;
-        const extra = res.ket_qua ? `<pre style="margin:6px 0 0;font-size:11.5px;overflow:auto">${esc(JSON.stringify(res.ket_qua, null, 2))}</pre>` : "";
+        const formatted = res.ket_qua ? formatAgentResult(res.ket_qua) : "";
+        const extra = formatted ? `<div class="ck-hint" style="margin:6px 0 0;white-space:pre-wrap;color:var(--ck-text-strong)">${esc(formatted)}</div>` : "";
         appendAgentMessage("bot", `<div style="margin-bottom:4px">${badge}</div><div>${esc(res.thong_bao)}</div>${extra}`);
         await onChanged();
       } catch (e) {

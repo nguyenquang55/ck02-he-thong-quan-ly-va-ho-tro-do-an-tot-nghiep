@@ -23,7 +23,7 @@ export async function taiThongKe() {
       tierCls: tq.giang_vien_da_day > 0 ? "ck-kpi-tier--info" : "ck-kpi-tier--ok",
       value: `${tq.tong_giang_vien}`,
       unit: "giảng viên",
-      foot: "Khóa nguyên tử SQLite",
+      foot: "Khóa giao dịch nguyên tử",
       ref: "[Điều 3]",
     },
     {
@@ -47,7 +47,7 @@ export async function taiThongKe() {
       tierCls: tq.luot_nop_tre > 0 ? "ck-kpi-tier--warn" : "ck-kpi-tier--ok",
       value: `${tq.ty_le_hoan_thanh_moc_pct}%`,
       unit: "đã nộp",
-      foot: "Tính trung thực từ SQLite",
+      foot: "Tính trung thực từ CSDL",
       ref: "[Điều 4]",
     },
     {
@@ -143,7 +143,8 @@ export function bindDashboardEvents() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      showToast(`Đã tải xuống báo cáo CSV (${loai}).`, "ok");
+      const csvNames = { giang_vien: "Giảng viên", nganh: "Theo Ngành", moc: "Theo Mốc", de_tai: "Danh sách Đề tài" };
+      showToast(`Đã tải xuống báo cáo CSV (${csvNames[loai] || loai}).`, "ok");
     });
   });
 }

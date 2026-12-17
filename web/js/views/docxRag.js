@@ -1,7 +1,7 @@
 /**
  * Docx Format Validation + Milestone Submission (Custom Dropzone, Live Điều 6 Checklist, History Strip) & RAG Chat.
  */
-import { $, $$, apiFetch, esc, showBox, statusTag } from "../api.js";
+import { $, $$, apiFetch, docxErrorLabel, esc, showBox, statusLabel, statusTag } from "../api.js";
 import { ICONS } from "../icons.js";
 import { chonTab } from "../rbac.js";
 import { openCitationModal, showToast, withLoading } from "../ui.js";
@@ -126,7 +126,7 @@ function renderDocxResult(res, extraMsg = "") {
     $("#tbl-docx-errors tbody").innerHTML = loiList
       .map(
         (l) =>
-          `<tr><td><span class="ck-mono-pill">${esc(l.loai_loi)}</span></td><td>${esc(l.vi_tri)}</td><td>${esc(l.hien_tai)}</td><td>${esc(l.yeu_cau)}</td><td>${esc(l.dieu_khoan)}</td></tr>`
+          `<tr><td><span class="ck-tag ck-tag--err">${esc(docxErrorLabel(l.loai_loi))}</span></td><td>${esc(l.vi_tri)}</td><td>${esc(l.hien_tai)}</td><td>${esc(l.yeu_cau)}</td><td>${esc(l.dieu_khoan)}</td></tr>`
       )
       .join("");
     if (wrap) wrap.scrollTop = 0;
@@ -233,10 +233,10 @@ export function bindDocxRagEvents(onChanged) {
         if (res.kiem_dinh_docx) {
           renderDocxResult(
             res.kiem_dinh_docx,
-            `<span class="ck-tag ck-tag--ok">Đã lưu bài nộp mốc ${esc(maMoc)} (${esc(res.trang_thai)})</span>\n`
+            `<span class="ck-tag ck-tag--ok">Đã lưu bài nộp mốc ${esc(maMoc)} (${esc(statusLabel(res.trang_thai))})</span>\n`
           );
         }
-        showToast(`Đã nộp ${maMoc} (${res.trang_thai}) và lưu kết quả kiểm định.`, "ok");
+        showToast(`Đã nộp ${maMoc} (${statusLabel(res.trang_thai)}) và lưu kết quả kiểm định.`, "ok");
         if (onChanged) await onChanged();
       } catch (e) {
         showToast(e.message, "err");

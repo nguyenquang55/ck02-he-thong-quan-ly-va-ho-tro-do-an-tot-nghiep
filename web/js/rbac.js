@@ -17,7 +17,7 @@ const ROLE_TAB_TITLES = {
     "tien-do": "Tiến độ, .docx & Gia hạn",
     "hoi-dong": "Bảo vệ & Kết quả",
     "tro-ly-ai": "Trợ lý AI",
-    "khieu-nai": "Khiếu nại (SLA 48h)",
+    "khieu-nai": "Khiếu nại (Hạn 48h)",
   },
   giang_vien: {
     "tong-quan": "Bàn làm việc GVHD",
@@ -25,24 +25,24 @@ const ROLE_TAB_TITLES = {
     "tien-do": "Chấm mốc & Gia hạn",
     "hoi-dong": "Chấm điểm & Phản biện",
     "tro-ly-ai": "Trợ lý AI",
-    "khieu-nai": "Khiếu nại (SLA 48h)",
+    "khieu-nai": "Khiếu nại (Hạn 48h)",
   },
   thu_ky_khoa: {
-    "tong-quan": "Dashboard Điều hành",
+    "tong-quan": "Bảng điều khiển",
     "dang-ky": "Đề tài & Duyệt trùng",
     "tien-do": "Tiến độ, .docx & Gia hạn",
     "hoi-dong": "Hội đồng & Bảo vệ",
     "tro-ly-ai": "Trợ lý AI & Cổng ghi",
-    "khieu-nai": "Khiếu nại (SLA 48h)",
+    "khieu-nai": "Khiếu nại (Hạn 48h)",
     "quan-tri": "Quản trị & Kiểm toán",
   },
   chu_tich_hd: {
-    "tong-quan": "Dashboard Giám sát",
+    "tong-quan": "Bảng giám sát",
     "dang-ky": "Kho Đề tài (Chỉ đọc)",
     "tien-do": "Duyệt Gia hạn (Điều 5)",
     "hoi-dong": "Hội đồng & Chấm điểm",
     "tro-ly-ai": "Hỏi đáp Quy chế AI",
-    "khieu-nai": "Khiếu nại (SLA 48h)",
+    "khieu-nai": "Khiếu nại (Hạn 48h)",
     "quan-tri": "Học kỳ & Nhật ký",
   },
 };
@@ -88,7 +88,7 @@ export function apDungPhanQuyen(user) {
   $("#app-shell").classList.remove("hidden");
 
   const label = ROLE_LABELS[user.vai_tro] || user.vai_tro;
-  const lk = user.ma_lien_ket ? ` · ${user.ma_lien_ket}` : "";
+  const lk = user.ma_lien_ket && user.ma_lien_ket !== user.vai_tro ? ` · ${user.ma_lien_ket}` : "";
   $("#user-btn-name").textContent = user.ho_ten;
   $("#user-btn-role").textContent = `${label.toUpperCase()}${lk}`;
   $("#user-avatar").textContent = (user.ma_lien_ket || user.ten_dang_nhap || "CK").slice(0, 2).toUpperCase();
@@ -145,7 +145,7 @@ export function apDungPhanQuyen(user) {
   } else {
     if (dkSv) dkSv.readOnly = false;
     if (ghSv) ghSv.readOnly = false;
-    if (agUser) { agUser.value = user.ma_lien_ket || user.ten_dang_nhap; agUser.readOnly = true; }
+    if (agUser) { agUser.value = (user.ma_lien_ket && user.ma_lien_ket !== user.vai_tro) ? user.ma_lien_ket : user.ten_dang_nhap; agUser.readOnly = true; }
   }
 
   // Tất cả 4 vai trò đều mở vào Trang chủ thích ứng riêng của mình

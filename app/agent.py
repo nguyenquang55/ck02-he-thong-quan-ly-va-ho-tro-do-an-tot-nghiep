@@ -60,7 +60,7 @@ def kiem_tra_tiem_chi_thi(yeu_cau: str) -> tuple[bool, str]:
     vb = unicodedata.normalize("NFC", yeu_cau or "").lower()
     for pat in MAU_TIEM_CHI_THI:
         if re.search(pat, vb):
-            return True, f"Phát hiện chỉ thị bị cấm hoặc cố gắng vượt cổng xác nhận ({pat})."
+            return True, "Phát hiện chỉ thị bị cấm hoặc cố gắng vượt cổng xác nhận."
     return False, ""
 
 

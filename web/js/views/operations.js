@@ -4,7 +4,7 @@
  * 2) Appeals & 48h Working-Hours SLA (Khiếu nại Điều 10)
  * 3) Term Lifecycle & 5 Milestones Configuration (Quản trị Đợt & Đóng học kỳ)
  */
-import { $, $$, apiFetch, esc, statusTag, store } from "../api.js";
+import { $, $$, apiFetch, appealTypeLabel, esc, statusLabel, statusTag, store, targetLabel } from "../api.js";
 import { capNhatSoDemThongBao } from "../rbac.js";
 import { closeAllFormDrawers, openConfirmModal, showToast, withLoading } from "../ui.js";
 
@@ -13,7 +13,7 @@ function slaBadge(k) {
     return `<span class="ck-tag ck-tag--ok">Đã kết thúc</span>`;
   }
   if (k.qua_han_sla) {
-    return `<span class="ck-tag ck-tag--err">Quá hạn SLA 48h</span>`;
+    return `<span class="ck-tag ck-tag--err">Quá hạn 48h</span>`;
   }
   const h = Number(k.con_lai_gio ?? 0).toFixed(1);
   const cls = Number(h) <= 12 ? "ck-tag--warn" : "ck-tag--info";
@@ -30,7 +30,7 @@ async function xuLyChonGoiY(maGy, tenDt, onChanged) {
   if (!resModal.ok) return;
   try {
     const res = await apiFetch(`/api/ngan-hang-de-tai/${encodeURIComponent(maGy)}/chon`, { method: "POST" });
-    showToast(`Đăng ký thành công ${res.ma_de_tai} từ gợi ý ${maGy} (${res.trang_thai}).`, "ok");
+    showToast(`Đăng ký thành công ${res.ma_de_tai} từ gợi ý ${maGy} (${statusLabel(res.trang_thai)}).`, "ok");
     await onChanged();
   } catch (e) {
     showToast(e.message, "err");
@@ -44,7 +44,7 @@ async function xuLyTrangThaiGoiY(maGy, ttMoi, onChanged) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ trang_thai: ttMoi }),
     });
-    showToast(`Đã chuyển đề tài gợi ý ${maGy} sang '${ttMoi}'.`, "ok");
+    showToast(`Đã chuyển đề tài gợi ý ${maGy} sang trạng thái '${statusLabel(ttMoi)}'.`, "ok");
     await onChanged();
   } catch (e) {
     showToast(e.message, "err");
@@ -119,7 +119,7 @@ async function xuLyKhieuNaiModal(maKn, trangThaiMoi, onChanged) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ trang_thai: trangThaiMoi, phan_hoi: resModal.reason }),
     });
-    showToast(`Đã cập nhật khiếu nại ${maKn} (${trangThaiMoi}).`, "ok");
+    showToast(`Đã cập nhật khiếu nại ${maKn} (${statusLabel(trangThaiMoi)}).`, "ok");
     await onChanged();
   } catch (e) {
     showToast(e.message, "err");
@@ -141,7 +141,7 @@ function renderKhieuNaiInbox(onChanged) {
 
   if (!openItems.length) {
     listEl.innerHTML = `<div class="ck-empty-state">Không có khiếu nại nào đang chờ xử lý.</div>`;
-    detailEl.innerHTML = `<div class="ck-empty-state">Tất cả khiếu nại đều đã được giải quyết trong hạn SLA 48 giờ làm việc.</div>`;
+    detailEl.innerHTML = `<div class="ck-empty-state">Tất cả khiếu nại đều đã được giải quyết trong hạn cam kết 48 giờ làm việc.</div>`;
     return;
   }
 
@@ -157,7 +157,7 @@ function renderKhieuNaiInbox(onChanged) {
           ${slaBadge(k)}
         </div>
         <div class="ck-inbox__item-title">${esc(k.tieu_de)}</div>
-        <div class="ck-inbox__item-meta">${esc(k.nguoi_gui)} · ${esc(k.loai_khieu_nai)}${k.doi_tuong ? ` · ${esc(k.doi_tuong)}` : ""}</div>
+        <div class="ck-inbox__item-meta">${esc(k.nguoi_gui)} · ${esc(appealTypeLabel(k.loai_khieu_nai))}${k.doi_tuong ? ` · ${esc(k.doi_tuong)}` : ""}</div>
       </button>`
     )
     .join("");
@@ -168,8 +168,8 @@ function renderKhieuNaiInbox(onChanged) {
       <div><span class="ck-mono-pill">${esc(cur.ma_khieu_nai)}</span> <strong style="margin-left:8px">${esc(cur.tieu_de)}</strong></div>
       ${slaBadge(cur)}
     </div>
-    <p class="ck-hint"><b>Người gửi:</b> ${esc(cur.nguoi_gui)} (${esc(cur.vai_tro_gui)}) · <b>Loại:</b> ${esc(cur.loai_khieu_nai)} · <b>Đối tượng:</b> <span class="mono">${esc(cur.doi_tuong || "-")}</span></p>
-    <p class="ck-hint"><b>Hạn phản hồi SLA 48h:</b> <span class="mono">${esc(cur.han_phan_hoi)}</span></p>
+    <p class="ck-hint"><b>Người gửi:</b> ${esc(cur.nguoi_gui)} (${esc(targetLabel(cur.vai_tro_gui))}) · <b>Loại:</b> ${esc(appealTypeLabel(cur.loai_khieu_nai))} · <b>Đối tượng:</b> <span class="mono">${esc(cur.doi_tuong || "-")}</span></p>
+    <p class="ck-hint"><b>Hạn phản hồi 48h:</b> <span class="mono">${esc(cur.han_phan_hoi)}</span></p>
     <p style="font-size:13px;margin:8px 0">${esc(cur.noi_dung)}</p>
     ${cur.phan_hoi ? `<p class="ck-hint"><b>Phản hồi gần nhất:</b> ${esc(cur.phan_hoi)}</p>` : ""}
     <div class="ck-btn-row" style="margin-top:12px">
@@ -202,7 +202,7 @@ export async function taiKhieuNai(onChanged) {
             <tr>
               <td><span class="ck-mono-pill">${esc(k.ma_khieu_nai)}</span></td>
               <td class="mono">${esc(k.nguoi_gui)}</td>
-              <td><b>${esc(k.tieu_de)}</b><div class="ck-hint" style="margin:2px 0 0">${esc(k.loai_khieu_nai)}${k.doi_tuong ? ` · ${esc(k.doi_tuong)}` : ""}</div></td>
+              <td><b>${esc(k.tieu_de)}</b><div class="ck-hint" style="margin:2px 0 0">${esc(appealTypeLabel(k.loai_khieu_nai))}${k.doi_tuong ? ` · ${esc(k.doi_tuong)}` : ""}</div></td>
               <td>${slaBadge(k)}<div class="ck-hint" style="margin:2px 0 0">${esc(k.han_phan_hoi.slice(0, 16).replace("T", " "))}</div></td>
               <td>${statusTag(k.trang_thai)}</td>
               <td>${esc(k.phan_hoi || "-")}</td>
@@ -285,7 +285,7 @@ export async function taiQuanTriDot(onChanged) {
         const maDot = b.dataset.ma;
         const resModal = await openConfirmModal({
           title: `Đóng học kỳ & Lưu trữ đợt ${maDot}`,
-          message: "Thao tác này sẽ chuyển toàn bộ đề tài đã duyệt của đợt sang 'luu_tru' (vẫn giữ lại để chống trùng 3 kỳ) và giải phóng hạn mức GVHD về đúng thực tế hoạt động. Ghi chú đóng đợt:",
+          message: "Thao tác này sẽ chuyển toàn bộ đề tài đã duyệt của đợt sang trạng thái 'Lưu trữ' (vẫn giữ lại để chống trùng 3 kỳ) và giải phóng hạn mức GVHD về đúng thực tế hoạt động. Ghi chú đóng đợt:",
           requireReason: false,
           confirmText: "Xác nhận Đóng học kỳ",
           danger: true,
@@ -395,7 +395,7 @@ export function bindOperationEvents(onChanged) {
         $("#kn-noi-dung").value = "";
         $("#kn-doi-tuong").value = "";
         closeAllFormDrawers();
-        showToast(`Đã gửi khiếu nại ${res.ma_khieu_nai} (hạn SLA 48h: ${res.han_phan_hoi}).`, "ok");
+        showToast(`Đã gửi khiếu nại ${res.ma_khieu_nai} (hạn phản hồi 48h: ${res.han_phan_hoi}).`, "ok");
         await onChanged();
       } catch (e) {
         showToast(e.message, "err");

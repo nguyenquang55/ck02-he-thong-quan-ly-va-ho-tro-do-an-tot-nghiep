@@ -62,22 +62,21 @@ async function taiSucKhoe() {
     const data = await apiFetch("/api/suc-khoe");
     apiDot.className = "ck-live-dot ck-live-dot--up";
     apiPill.className = "ck-health-pill ck-health-pill--up";
-    apiPill.textContent = "UP";
+    apiPill.textContent = "Hoạt động";
     const isOllama = data.llm === "ollama";
     llmDot.className = `ck-live-dot ${isOllama ? "ck-live-dot--up" : "ck-live-dot--warn"}`;
     llmPill.className = `ck-health-pill ${isOllama ? "ck-health-pill--up" : "ck-health-pill--warn"}`;
-    const shortModel = (data.mo_hinh_sinh || "OLLAMA").split(":")[0].slice(0, 12);
-    llmPill.textContent = isOllama ? shortModel : "OFFLINE";
+    llmPill.textContent = isOllama ? "Trực tuyến" : "Cục bộ";
     llmPill.title = isOllama
-      ? `Sinh: ${data.mo_hinh_sinh || "?"} | Nhúng: ${data.co_nhung ? data.mo_hinh_nhung : "BM25/TF-IDF cục bộ"}`
-      : "Chế độ offline an toàn";
+      ? `Mô hình: ${data.mo_hinh_sinh || "?"} | Nhúng: ${data.co_nhung ? data.mo_hinh_nhung : "Tìm kiếm cục bộ"}`
+      : "Chế độ cục bộ an toàn";
   } catch {
     apiDot.className = "ck-live-dot ck-live-dot--down";
     apiPill.className = "ck-health-pill ck-health-pill--down";
-    apiPill.textContent = "DOWN";
+    apiPill.textContent = "Ngừng";
     llmDot.className = "ck-live-dot ck-live-dot--down";
     llmPill.className = "ck-health-pill ck-health-pill--down";
-    llmPill.textContent = "ERR";
+    llmPill.textContent = "Lỗi";
   }
 }
 

@@ -108,7 +108,7 @@ async function renderStudentHome() {
       { tab: "tien-do", sub: "nhac-moc", icon: ICONS.bell(17), num: store.nhacMoc.length, title: "Thông báo nhắc mốc", subText: "Xem lịch sử nhắc hạn của bạn" },
       { tab: "tien-do", sub: "gia-han", icon: ICONS.clock(17), num: store.giaHan.length, title: "Đơn xin gia hạn", subText: "Theo dõi trạng thái & ý kiến GVHD" },
       { tab: "hoi-dong", sub: "lich", icon: ICONS.gavel(17), num: hdCount, title: "Lịch Hội đồng & Điểm", subText: hdCount ? "Đã phân công hội đồng bảo vệ" : "Chưa phân công hội đồng" },
-      { tab: "khieu-nai", sub: null, icon: ICONS.alert(17), num: openKn, title: "Khiếu nại đang mở", subText: "Cam kết phản hồi SLA 48h làm việc" },
+      { tab: "khieu-nai", sub: null, icon: ICONS.alert(17), num: openKn, title: "Khiếu nại đang mở", subText: "Cam kết phản hồi trong 48 giờ làm việc" },
     ];
     quick.innerHTML = cards
       .map(

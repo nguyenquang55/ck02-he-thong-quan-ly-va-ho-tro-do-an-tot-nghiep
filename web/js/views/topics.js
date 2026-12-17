@@ -1,7 +1,7 @@
 /**
  * Topic Registration, Similarity Check, GVHD Quotas, Master-Detail Inbox, Cancel & Pagination.
  */
-import { $, $$, apiFetch, esc, showBox, statusTag, store } from "../api.js";
+import { $, $$, apiFetch, dupLevelLabel, esc, showBox, statusLabel, statusTag, store } from "../api.js";
 import { capNhatSoDemThongBao } from "../rbac.js";
 import { openConfirmModal, showToast, withLoading, closeAllFormDrawers } from "../ui.js";
 
@@ -172,7 +172,7 @@ function renderTopicInbox(onChanged) {
     <p class="ck-hint"><b>Mức tương đồng cao nhất:</b> <span class="mono">${Number(cur.diem_trung_max || 0).toFixed(3)}</span> ${cur.de_tai_trung_ma ? `(gần với <code>${esc(cur.de_tai_trung_ma)}</code>)` : ""}</p>
     <div class="ck-btn-row" style="margin-top:12px">
       <button type="button" class="ck-btn ck-btn--success dt-inbox-act" data-ma="${esc(cur.ma_de_tai)}" data-ok="1">Phê duyệt đề tài</button>
-      <button type="button" class="ck-btn ck-btn--danger dt-inbox-act" data-ma="${esc(cur.ma_de_tai)}" data-ok="0">Từ chối (nhả slot GV)</button>
+      <button type="button" class="ck-btn ck-btn--danger dt-inbox-act" data-ma="${esc(cur.ma_de_tai)}" data-ok="0">Từ chối (hoàn trả chỉ tiêu GV)</button>
     </div>`;
 
   $$("#dt-inbox-list .ck-inbox__item").forEach((b) => {
@@ -291,7 +291,7 @@ export function bindTopicEvents(onChanged) {
           .map((x) => `- [${esc(x.ma_de_tai)}] (${Number(x.diem_tuong_dong).toFixed(3)}): ${esc(x.ten_de_tai)}`)
           .join("\n");
         const kind = res.muc_do === "chan" ? "ck-result-err" : res.muc_do === "canh_bao" ? "ck-result-warn" : "ck-result-ok";
-        showBox(box, `<b>Kết quả (${esc(res.muc_do)}):</b> ${esc(res.thong_bao)}\n\n<b>Top tương đồng gần nhất:</b>\n${topHtml}`, kind);
+        showBox(box, `<b>Kết quả (${esc(dupLevelLabel(res.muc_do))}):</b> ${esc(res.thong_bao)}\n\n<b>Các đề tài tương đồng gần nhất:</b>\n${topHtml}`, kind);
       } catch (e) {
         showBox(box, `<b>Lỗi:</b> ${esc(e.message)}`, "ck-result-err");
       }
@@ -319,14 +319,14 @@ export function bindTopicEvents(onChanged) {
         const kind = res.trang_thai === "cho_duyet" ? "ck-result-warn" : "ck-result-ok";
         showBox(
           box,
-          `<b>Đăng ký thành công:</b> <span class="ck-mono-pill">${esc(res.ma_de_tai)}</span> · Trạng thái: <b>${esc(res.trang_thai)}</b> · GVHD ${esc(res.ma_gv)} (${res.gv_so_sv_hien_tai}/${res.gv_han_muc}).`,
+          `<b>Đăng ký thành công:</b> <span class="ck-mono-pill">${esc(res.ma_de_tai)}</span> · Trạng thái: <b>${esc(statusLabel(res.trang_thai))}</b> · GVHD ${esc(res.ma_gv)} (${res.gv_so_sv_hien_tai}/${res.gv_han_muc}).`,
           kind
         );
-        showToast(`Đã đăng ký đề tài ${res.ma_de_tai} (${res.trang_thai}).`, "ok");
+        showToast(`Đã đăng ký đề tài ${res.ma_de_tai} (${statusLabel(res.trang_thai)}).`, "ok");
         closeAllFormDrawers();
         await onChanged();
       } catch (e) {
-        showBox(box, `<b>Từ chối đăng ký (${esc(e.payload?.ma_loi || e.status)}):</b> ${esc(e.message)}`, "ck-result-err");
+        showBox(box, `<b>Từ chối đăng ký:</b> ${esc(e.message)}`, "ck-result-err");
         showToast(e.message, "err");
       }
     });

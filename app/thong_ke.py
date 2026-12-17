@@ -220,7 +220,7 @@ def ve_bieu_do(loai: str, db_path: str | None = None) -> bytes:
         ax.set_ylim(bottom=0, top=max(han_muc + [8]) + 2)
         ax.set_title(f"Tải hướng dẫn theo Giảng viên (n = {n_gv} GVHD, {n_sv} SV hoạt động)", fontsize=11, fontweight="bold")
         ax.legend(loc="upper right", fontsize=8)
-        chu_thich = f"Định nghĩa: Số đề tài trạng thái da_duyet/cho_duyet trên hạn mức quy định (Điều 3) · Ngày {ngay_ve}"
+        chu_thich = f"Định nghĩa: Số đề tài Đã duyệt / Chờ duyệt trên hạn mức quy định (Điều 3) · Ngày {ngay_ve}"
 
     elif loai == "nganh":
         ds = du_lieu["theo_nganh"]
@@ -244,7 +244,7 @@ def ve_bieu_do(loai: str, db_path: str | None = None) -> bytes:
         ax.set_ylim(bottom=0, top=max_y * 1.18)
         ax.set_title(f"Tiến độ nộp mốc theo Ngành (n = {n_dt} đề tài, {n_luot} lượt mốc)", fontsize=11, fontweight="bold")
         ax.legend(loc="upper right", fontsize=8)
-        chu_thich = f"Định nghĩa: Tổng hợp trạng thái bảng nop_bai cho đề tài hoạt động theo ngành · Ngày {ngay_ve}"
+        chu_thich = f"Định nghĩa: Tổng hợp trạng thái nộp bài cho đề tài hoạt động theo ngành · Ngày {ngay_ve}"
 
     elif loai == "moc":
         ds = du_lieu["theo_moc"]
@@ -261,7 +261,7 @@ def ve_bieu_do(loai: str, db_path: str | None = None) -> bytes:
         ax.set_ylabel("Tỷ lệ đã nộp (%)")
         ax.set_ylim(bottom=0, top=112)
         ax.set_title(f"Tỷ lệ hoàn thành theo từng Mốc tiến độ (n = {n_luot} lượt bản ghi)", fontsize=11, fontweight="bold")
-        chu_thich = f"Định nghĩa: (Số lượt da_nop / Tổng lượt theo mốc) × 100% · Trục tung bắt đầu từ 0% · Ngày {ngay_ve}"
+        chu_thich = f"Định nghĩa: (Số lượt đã nộp / Tổng lượt theo mốc) × 100% · Trục tung bắt đầu từ 0% · Ngày {ngay_ve}"
 
     else:
         raise db.LoiNghiepVu(404, "BIEU_DO_KHONG_TON_TAI", f"Không hỗ trợ loại biểu đồ '{loai}'.")
