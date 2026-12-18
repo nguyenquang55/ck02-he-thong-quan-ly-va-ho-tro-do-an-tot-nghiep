@@ -463,7 +463,7 @@ def build_slides():
     # SLIDE 6 — PHẦN 3: DEMO (1/2)
     # =========================================================================
     s6 = prs.slides.add_slide(blank)
-    add_header(s6, "PHẦN 3 · DEMO (1/2)", "Luồng chính: Duyệt đề tài trùng & Kiểm định nộp bài .pdf", "Ảnh chụp trực tiếp từ hệ thống đang chạy (localhost:8000) — kèm video dự phòng sẵn sàng.", 6)
+    add_header(s6, "PHẦN 3 · DEMO (1/2)", "Luồng chính: Duyệt đề tài trùng & Kiểm định nộp bài .pdf", "Ảnh chụp trực tiếp từ hệ thống đang chạy (localhost:8000) — kèm video demo 3 phút tích hợp ở Slide 7.", 6)
 
     add_card(s6, 0.55, 1.56, 5.95, 5.28, "1. Thư ký/GVHD duyệt đề tài cảnh báo trùng")
     add_picture_fit(s6, SHOT_DIR / "final_step_315.png", 0.72, 2.12, 5.61, 3.45)
@@ -485,16 +485,29 @@ def build_slides():
     s7 = prs.slides.add_slide(blank)
     add_header(s7, "PHẦN 3 · DEMO (2/2)", "Xem trực tiếp PDF 4 vai trò & Xử lý ca lỗi / từ chối", "Đảm bảo cả luồng đạt chuẩn (Hội đồng xem PDF trước khi chấm) và các ca biên bị chặn đúng chuẩn.", 7)
 
-    add_card(s7, 0.55, 1.56, 7.15, 5.28, "Chủ tịch Hội đồng xem trực tiếp BC01.pdf (PDF.js Canvas)")
-    add_picture_fit(s7, SHOT_DIR / "final_step_277.png", 0.72, 2.12, 6.81, 3.85)
+    add_card(s7, 0.55, 1.56, 7.15, 5.28, "Video Demo Đầy đủ 4 Vai trò (3 phút 02 giây · Có phụ đề)")
+    demo_mp4 = SHOT_DIR / "demo_ck02.mp4"
+    poster_png = SHOT_DIR / "final_step_277.png"
+    if demo_mp4.is_file():
+        s7.shapes.add_movie(
+            str(demo_mp4),
+            Inches(0.72),
+            Inches(2.12),
+            Inches(6.81),
+            Inches(3.83),
+            poster_frame_image=str(poster_png) if poster_png.is_file() else None,
+            mime_type="video/mp4",
+        )
+    else:
+        add_picture_fit(s7, poster_png, 0.72, 2.12, 6.81, 3.83)
     add_text(
         s7,
         0.72,
-        6.06,
+        6.04,
         6.81,
-        0.65,
-        "• Tệp gốc lưu theo SHA-256 và phân quyền RBAC 4 vai trò (SV lạ / GV không phụ trách bị chặn 403).\n• Hiển thị trang PDF sắc nét, có nút thu phóng, mở tab mới và tab kết quả Điều 6.",
-        size=11.5,
+        0.68,
+        "• Nhấp để phát trực tiếp (1280×720 H.264, 3:02): đủ 4 vai trò SV → GVHD → Thư ký → Chủ tịch HĐ.\n• Xem trực tiếp PDF.js (chặn 403 tài khoản lạ) · Tệp rời: docs/assets/demo_ck02.mp4 & .srt.",
+        size=10.5,
         color=INK_700,
     )
 
