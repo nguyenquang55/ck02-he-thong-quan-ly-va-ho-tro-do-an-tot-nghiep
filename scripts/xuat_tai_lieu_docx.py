@@ -27,18 +27,18 @@ DOCS = ROOT / "docs"
 OUT_DIR = DOCS / "docx"
 LOGO_PATH = DOCS / "assets" / "vju_logo.png"
 
-# Bảng màu học thuật xanh nhạt — tối giản, rõ nét khi in
-TBL_HEADER_BG_HEX = "DBEAFE"     # Xanh dương nhạt cho header bảng
-TBL_HEADER_TXT_RGB = RGBColor(0x1E, 0x3A, 0x8A)  # Xanh navy đậm
-TBL_BORDER_HEX = "93C5FD"
-TBL_BOTTOM_HEX = "2563EB"
-ROW_ALT_HEX = "F8FAFC"
+# Bảng màu theo yêu cầu: chữ tiêu đề/header màu đen, nền header bảng màu xanh #548DD4
+TBL_HEADER_BG_HEX = "548DD4"     # Xanh dương đậm (Office Dark Blue, Text 2, Lighter 40%)
+TBL_HEADER_TXT_RGB = RGBColor(0x00, 0x00, 0x00)  # Chữ màu đen
+TBL_BORDER_HEX = "8DB3E2"
+TBL_BOTTOM_HEX = "548DD4"
+ROW_ALT_HEX = "F5F9FE"
 
-NAVY_RGB = RGBColor(0x1E, 0x3A, 0x8A)
-BLUE_ACCENT_RGB = RGBColor(0x1D, 0x4E, 0xD8)
-INK_900 = RGBColor(0x0F, 0x17, 0x2A)
-INK_700 = RGBColor(0x33, 0x41, 0x55)
-INK_500 = RGBColor(0x64, 0x74, 0x8B)
+NAVY_RGB = RGBColor(0x00, 0x00, 0x00)
+BLUE_ACCENT_RGB = RGBColor(0x00, 0x00, 0x00)
+INK_900 = RGBColor(0x00, 0x00, 0x00)
+INK_700 = RGBColor(0x1F, 0x29, 0x37)
+INK_500 = RGBColor(0x37, 0x41, 0x51)
 
 
 def _set_cell_shading(cell, fill_hex: str) -> None:
@@ -78,10 +78,10 @@ def _set_cover_page_border(section) -> None:
     sect_pr = section._sectPr
     pg_borders = parse_xml(
         f'<w:pgBorders {nsdecls("w")} w:offsetFrom="page" w:display="firstPage">'
-        f'<w:top w:val="double" w:sz="12" w:space="24" w:color="1E3A8A"/>'
-        f'<w:left w:val="double" w:sz="12" w:space="24" w:color="1E3A8A"/>'
-        f'<w:bottom w:val="double" w:sz="12" w:space="24" w:color="1E3A8A"/>'
-        f'<w:right w:val="double" w:sz="12" w:space="24" w:color="1E3A8A"/>'
+        f'<w:top w:val="double" w:sz="12" w:space="24" w:color="548DD4"/>'
+        f'<w:left w:val="double" w:sz="12" w:space="24" w:color="548DD4"/>'
+        f'<w:bottom w:val="double" w:sz="12" w:space="24" w:color="548DD4"/>'
+        f'<w:right w:val="double" w:sz="12" w:space="24" w:color="548DD4"/>'
         "</w:pgBorders>"
     )
     sect_pr.append(pg_borders)
