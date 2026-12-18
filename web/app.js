@@ -16,7 +16,7 @@ import {
 import { ICONS } from "./js/icons.js";
 import { initLoginCanvas } from "./js/loginCanvas.js";
 import { apDungPhanQuyen, chonSubTab, chonTab } from "./js/rbac.js";
-import { closeAllFormDrawers, openFormDrawer } from "./js/ui.js";
+import { closeAllFormDrawers, openFormDrawer, showToast } from "./js/ui.js";
 import { bindDashboardEvents, resetDashboardView, taiThongKe } from "./js/views/dashboard.js";
 import { bindDefenseEvents, taiHoiDong } from "./js/views/defense.js";
 import { bindDocViewerEvents, closeDocPreviewModal } from "./js/views/docViewer.js";
@@ -193,8 +193,9 @@ $("#btn-toggle-sider")?.addEventListener("click", () => {
 $("#form-login").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   $("#login-error").classList.add("hidden");
+  let data;
   try {
-    const data = await apiFetch("/api/auth/login", {
+    data = await apiFetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -202,12 +203,18 @@ $("#form-login").addEventListener("submit", async (ev) => {
         mat_khau: $("#login-pass").value,
       }),
     });
-    resetClientSessionState();
-    setSessionToken(data.access_token || "");
-    apDungPhanQuyen(data.nguoi_dung);
-    await taiDuLieuSauDangNhap();
   } catch (e) {
     showBox($("#login-error"), `<b>Đăng nhập thất bại:</b> ${esc(e.message)}`, "ck-result-err");
+    return;
+  }
+  resetClientSessionState();
+  setSessionToken(data.access_token || "");
+  apDungPhanQuyen(data.nguoi_dung);
+  try {
+    await taiDuLieuSauDangNhap();
+  } catch (e) {
+    console.error("Lỗi tải dữ liệu sau đăng nhập:", e);
+    showToast(`Không thể tải đầy đủ dữ liệu: ${e.message || e}`, "err");
   }
 });
 

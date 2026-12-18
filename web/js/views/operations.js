@@ -377,6 +377,7 @@ export async function taiQuanTriDot(onChanged) {
 
   const tbodyMoc = $("#tbl-cau-hinh-moc tbody");
   if (tbodyMoc) {
+    const isTk = store.user?.vai_tro === "thu_ky_khoa";
     const mocs = mocRes.danh_sach || [];
     tbodyMoc.innerHTML = mocs
       .map(
