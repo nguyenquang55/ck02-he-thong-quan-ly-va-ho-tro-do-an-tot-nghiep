@@ -500,25 +500,25 @@ def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     outputs = [
         _build_single_md(
-            "01_Cam_Ket_Nhom.docx",
+            "01. Cam kết nhóm.docx",
             "CAM KẾT NHÓM DỰ ÁN CK02",
             "Quy tắc làm việc, kênh liên lạc, cơ chế xử lý vi phạm và xác nhận thành viên",
             DOCS / "quan_ly_nhom" / "cam_ket_nhom.md",
         ),
         _build_single_md(
-            "02_Bien_Ban_Hop_Nhom_4_Buoi.docx",
+            "02. Biên bản họp nhóm (4 buổi).docx",
             "TỔNG HỢP BIÊN BẢN HỌP NHÓM (04 BUỔI)",
             "Ghi nhận tiến độ, phân công lại và tình trạng thành viên từ 10/12/2026 đến 18/12/2026",
             DOCS / "quan_ly_nhom" / "bien_ban_hop.md",
         ),
         _build_single_md(
-            "03_Nhat_Ky_Dong_Gop_3_Tuan.docx",
+            "03. Nhật ký đóng góp (3 tuần).docx",
             "NHẬT KÝ ĐÓNG GÓP HÀNG TUẦN (03 TUẦN)",
             "Đối chiếu thực tế theo lịch sử commit GitHub & sản phẩm bàn giao",
             DOCS / "quan_ly_nhom" / "nhat_ky_dong_gop.md",
         ),
         _build_peer_review_docx(
-            "04a_Phieu_Danh_Gia_Cheo_NguyenTheQuang.docx",
+            "04a. Phiếu đánh giá chéo - Nguyễn Thế Quang.docx",
             "Nguyễn Thế Quang",
             "Trưởng nhóm (Lead · Back-end)",
             [
@@ -543,7 +543,7 @@ def main() -> None:
             ],
         ),
         _build_peer_review_docx(
-            "04b_Phieu_Danh_Gia_Cheo_BuiQuangVinh.docx",
+            "04b. Phiếu đánh giá chéo - Bùi Quang Vinh.docx",
             "Bùi Quang Vinh",
             "Back-end · Front-end",
             [
@@ -568,13 +568,13 @@ def main() -> None:
             ],
         ),
         _build_single_md(
-            "05_Khai_Bao_Su_Dung_AI.docx",
+            "05. Khai báo sử dụng AI.docx",
             "KHAI BÁO SỬ DỤNG CÔNG CỤ AI TRONG DỰ ÁN",
             "Minh bạch mục đích sử dụng, phần kết quả giữ lại và phương pháp kiểm chứng",
             DOCS / "khai_bao_ai.md",
         ),
         _build_combined_md(
-            "06_Tai_Lieu_Ky_Thuat_Tong_Hop.docx",
+            "06. Tài liệu kỹ thuật tổng hợp.docx",
             "HỒ SƠ TÀI LIỆU KỸ THUẬT TỔNG HỢP",
             "Gồm: SRS rút gọn · Kiến trúc hệ thống · Thẻ dữ liệu (Data Card) · Hợp đồng chỉ số · Báo cáo đánh giá KPI",
             [
@@ -586,7 +586,7 @@ def main() -> None:
             ],
         ),
         _build_combined_md(
-            "07_Huong_Dan_Trien_Khai_Va_Su_Dung.docx",
+            "07. Hướng dẫn triển khai và sử dụng.docx",
             "HƯỚNG DẪN TRIỂN KHAI & HƯỚNG DẪN SỬ DỤNG",
             "Dành cho Quản trị hệ thống và 4 vai trò người dùng cuối (SV, GVHD, Thư ký khoa, Chủ tịch HĐ)",
             [
@@ -595,7 +595,7 @@ def main() -> None:
             ],
         ),
         _build_single_md(
-            "08_Bo_10_Cau_Hoi_Bao_Ve_Va_Bang_Chung.docx",
+            "08. Bộ 10 câu hỏi bảo vệ và bằng chứng.docx",
             "KỊCH BẢN THUYẾT TRÌNH 10 PHÚT & BỘ 10 CÂU HỎI BẢO VỆ",
             "Đối chiếu 1–1 với 10 trang chiếu slide_bao_ve_ck02.pptx và tệp bằng chứng mở trong < 10 giây",
             DOCS / "bo_cau_hoi_bao_ve.md",

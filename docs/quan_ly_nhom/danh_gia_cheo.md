@@ -1,6 +1,6 @@
 # Phiếu đánh giá chéo thành viên nhóm — Dự án CK02
 
-> **Lưu ý nộp riêng:** Mỗi thành viên xuất và nộp riêng bản `.docx` của cá nhân mình cho giảng viên (`docs/docx/04a_Phieu_Danh_Gia_Cheo_NguyenTheQuang.docx` và `docs/docx/04b_Phieu_Danh_Gia_Cheo_BuiQuangVinh.docx`).
+> **Lưu ý nộp riêng:** Mỗi thành viên xuất và nộp riêng bản `.docx` của cá nhân mình cho giảng viên (`docs/docx/04a. Phiếu đánh giá chéo - Nguyễn Thế Quang.docx` và `docs/docx/04b. Phiếu đánh giá chéo - Bùi Quang Vinh.docx`).
 > **Thang điểm chuẩn:** 1–5 cho mỗi tiêu chí (`Chất lượng`, `Đúng hạn`, `Hợp tác`, `Chủ động`); trường hợp thành viên hoàn toàn không liên lạc được và không tham gia bất kỳ hạng mục nào được ghi **0 điểm** kèm dẫn chứng khách quan.
 
 ---
