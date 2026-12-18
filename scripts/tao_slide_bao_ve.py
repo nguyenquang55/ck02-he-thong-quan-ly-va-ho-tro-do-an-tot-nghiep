@@ -1,10 +1,19 @@
-"""Sinh bộ slide thuyết trình bảo vệ tối giản (<= 10 trang, 16:9) cho dự án CK02.
+"""Sinh bộ slide thuyết trình bảo vệ tối giản (đúng 10 trang, 16:9) cho dự án CK02.
+
+Bố cục:
+  Slide 1: Trang bìa
+  Slide 2: Thành viên nhóm (3 thành viên)
+  Slide 3: Phân công công việc chi tiết
+  Slide 4: Phần 1 · Vấn đề & Mục tiêu KPI
+  Slide 5: Phần 2 · Kiến trúc 3 tầng, RBAC 4 vai trò & Quyết định kỹ thuật
+  Slide 6: Phần 3 · Demo (1/2) — Duyệt đề tài trùng & Kiểm định nộp bài .pdf
+  Slide 7: Phần 3 · Demo (2/2) — Xem trực tiếp PDF 4 vai trò & Ca từ chối
+  Slide 8: Phần 4 · Bằng chứng (1/2) — Bảng kết quả KPI thực nghiệm
+  Slide 9: Phần 4 · Bằng chứng (2/2) — Thí nghiệm ngưỡng chi phí & đồng thời
+  Slide 10: Phần 5 · Giới hạn, Rủi ro, ROI & Bằng chứng Q&A (< 10 giây)
 
 Chạy:
     python scripts/tao_slide_bao_ve.py
-
-Đầu ra:
-    docs/slide_bao_ve_ck02.pptx
 """
 from pathlib import Path
 from PIL import Image
@@ -113,7 +122,7 @@ def add_bullets(slide, x, y, w, h, items, size=12.5, color=INK_700, space_after=
     for idx, item in enumerate(items):
         p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
         p.space_after = Pt(space_after)
-        p.line_spacing = 1.18
+        p.line_spacing = 1.16
         if isinstance(item, tuple):
             lead, rest = item
             r1 = p.add_run()
@@ -139,7 +148,7 @@ def add_bullets(slide, x, y, w, h, items, size=12.5, color=INK_700, space_after=
 def add_header(slide, section_tag: str, title: str, subtitle: str, page_num: int):
     set_bg(slide, WHITE)
     add_rect(slide, 0.55, 0.34, 0.10, 0.24, fill_color=ACCENT)
-    add_text(slide, 0.72, 0.30, 6.0, 0.30, section_tag, size=10.5, bold=True, color=ACCENT, valign=MSO_ANCHOR.MIDDLE)
+    add_text(slide, 0.72, 0.30, 6.5, 0.30, section_tag, size=10.5, bold=True, color=ACCENT, valign=MSO_ANCHOR.MIDDLE)
     add_text(slide, 0.55, 0.62, 12.2, 0.44, title, size=23, bold=True, color=INK_900)
     add_text(slide, 0.55, 1.06, 12.2, 0.30, subtitle, size=12, color=INK_500)
     add_rect(slide, 0.55, 1.40, 12.23, 0.012, fill_color=BORDER)
@@ -151,8 +160,8 @@ def add_header(slide, section_tag: str, title: str, subtitle: str, page_num: int
 
 def add_card(slide, x, y, w, h, title: str, fill=WHITE, border=BORDER):
     add_rect(slide, x, y, w, h, fill_color=fill, border_color=border, border_pt=0.9, radius=True)
-    add_text(slide, x + 0.16, y + 0.12, w - 0.32, 0.34, title, size=13.5, bold=True, color=INK_900)
-    add_rect(slide, x + 0.16, y + 0.48, w - 0.32, 0.010, fill_color=BORDER)
+    add_text(slide, x + 0.16, y + 0.11, w - 0.32, 0.32, title, size=13.5, bold=True, color=INK_900)
+    add_rect(slide, x + 0.16, y + 0.46, w - 0.32, 0.010, fill_color=BORDER)
 
 
 def add_picture_fit(slide, img_path: Path, box_x, box_y, box_w, box_h):
@@ -211,7 +220,7 @@ def build_slides():
     blank = prs.slide_layouts[6]
 
     # =========================================================================
-    # SLIDE 1 — COVER (Tối giản trên nền trắng)
+    # SLIDE 1 — TRANG BÌA
     # =========================================================================
     s1 = prs.slides.add_slide(blank)
     set_bg(s1, WHITE)
@@ -244,30 +253,145 @@ def build_slides():
         add_text(s1, cx + 0.16, 5.22, 2.46, 0.30, sub, size=10.5, color=INK_500)
 
     add_rect(s1, 0.75, 6.08, 11.78, 0.012, fill_color=BORDER)
-    add_text(s1, 0.75, 6.25, 11.8, 0.38, "Nhóm thực hiện: [Điền tên nhóm & thành viên]   ·   GVHD: ThS. Nguyễn Văn Tánh   ·   Ngày: 18/12/2026", size=12.5, color=INK_700)
+    add_text(
+        s1,
+        0.75,
+        6.24,
+        11.8,
+        0.38,
+        "Thành viên: Nguyễn Thế Quang (Lead) · Bùi Quang Vinh · Phạm Văn Quang   ·   GVHD: ThS. Nguyễn Văn Tánh   ·   18/12/2026",
+        size=12.5,
+        color=INK_700,
+    )
     add_text(s1, 0.75, 6.68, 11.8, 0.30, "github.com/nguyenquang55/ck02-he-thong-quan-ly-va-ho-tro-do-an-tot-nghiep", size=10.5, color=INK_500, font=FONT_MONO)
 
     # =========================================================================
-    # SLIDE 2 — 1. VẤN ĐỀ & MỤC TIÊU (1 PHÚT)
+    # SLIDE 2 — THÀNH VIÊN NHÓM
     # =========================================================================
     s2 = prs.slides.add_slide(blank)
-    add_header(s2, "PHẦN 1 · VẤN ĐỀ (1 PHÚT)", "Vì sao cần số hóa & kiểm soát AI trong quản lý đồ án?", "Khảo sát quy trình quản lý ~150 sinh viên/đợt & 25 GVHD cho thấy 4 điểm nghẽn chi phí cao và rủi ro học vụ.", 2)
+    add_header(s2, "GIỚI THIỆU NHÓM", "Thành viên nhóm thực hiện (3 thành viên)", "Tổ chức nhóm gọn nhẹ theo quy chuẩn Git Flow, code review chéo và kiểm thử tự động trước khi hợp nhất.", 2)
 
-    add_card(s2, 0.55, 1.56, 6.0, 2.58, "Ai gặp vấn đề & Chi phí thủ công (~95 giờ/tháng)")
-    add_bullets(s2, 0.72, 2.12, 5.66, 1.90, [
+    members = [
+        (
+            "01",
+            "Nguyễn Thế Quang",
+            "Trưởng nhóm (Lead) · Back-end",
+            "Điều phối tiến độ, thiết kế kiến trúc CSDL nguyên tử và các lớp an toàn AI.",
+            [
+                ("Vai trò chính", "Team Lead & Back-end Core"),
+                ("Trọng tâm", "SQLite WAL, Auth/RBAC, F01, F03 RAG, F06 Agent"),
+                ("Cam kết", "Review PR, giữ chuẩn bảo mật & CI xanh trên main"),
+            ],
+        ),
+        (
+            "02",
+            "Bùi Quang Vinh",
+            "Back-end · Front-end",
+            "Phát triển các API nghiệp vụ, kiểm định PDF Điều 6 và tích hợp đầu–cuối FE–BE.",
+            [
+                ("Vai trò chính", "Back-end API & Front-end Integration"),
+                ("Trọng tâm", "F02 PyMuPDF, Hội đồng, Nhắc mốc, Khiếu nại 48h"),
+                ("Cam kết", "Viết & duy trì 48 pytest + đo đạc script KPI"),
+            ],
+        ),
+        (
+            "03",
+            "Phạm Văn Quang",
+            "Front-end · Tài liệu",
+            "Thiết kế giao diện 4 vai trò, trình xem PDF.js và hoàn thiện hồ sơ kỹ thuật/bảo vệ.",
+            [
+                ("Vai trò chính", "Front-end UI/UX & Documentation"),
+                ("Trọng tâm", "Web ES Modules, phân trang 15 bảng, PDF.js, docs/"),
+                ("Cam kết", "Đồng bộ hướng dẫn sử dụng, ROI, slide & Q&A"),
+            ],
+        ),
+    ]
+    for i, (num, name, role_lbl, summary, bullets) in enumerate(members):
+        mx = 0.55 + i * 4.18
+        add_rect(s2, mx, 1.62, 3.88, 4.18, fill_color=WHITE, border_color=BORDER_DARK if i == 0 else BORDER, border_pt=1.0 if i == 0 else 0.9, radius=True)
+        add_rect(s2, mx + 0.20, 1.82, 0.52, 0.52, fill_color=SURFACE, border_color=ACCENT if i == 0 else BORDER_DARK, radius=True)
+        add_text(s2, mx + 0.20, 1.82, 0.52, 0.52, num, size=14, bold=True, color=ACCENT if i == 0 else INK_900, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+        add_text(s2, mx + 0.84, 1.80, 2.86, 0.32, name, size=15.5, bold=True, color=INK_900)
+        add_text(s2, mx + 0.84, 2.12, 2.86, 0.26, role_lbl, size=11, bold=True, color=ACCENT)
+        add_rect(s2, mx + 0.20, 2.50, 3.48, 0.010, fill_color=BORDER)
+        add_text(s2, mx + 0.20, 2.62, 3.48, 0.62, summary, size=11.5, color=INK_500)
+        add_bullets(s2, mx + 0.18, 3.36, 3.52, 2.28, bullets, size=11.5, space_after=8)
+
+    add_rect(s2, 0.55, 6.02, 12.23, 0.82, fill_color=SURFACE, border_color=BORDER, radius=True)
+    add_text(
+        s2,
+        0.75,
+        6.10,
+        11.83,
+        0.64,
+        "Nguyên tắc làm việc nhóm: Phân chia rõ đầu–cuối theo vai trò, mọi thay đổi đều qua Git commit/nhánh riêng, kiểm tra chéo 5 câu hỏi review và xác minh lại bằng pytest + trình duyệt trước khi chốt.",
+        size=12,
+        color=INK_700,
+        align=PP_ALIGN.CENTER,
+        valign=MSO_ANCHOR.MIDDLE,
+    )
+
+    # =========================================================================
+    # SLIDE 3 — PHÂN CÔNG CÔNG VIỆC
+    # =========================================================================
+    s3 = prs.slides.add_slide(blank)
+    add_header(s3, "PHÂN CÔNG CÔNG VIỆC", "Ma trận phân công trách nhiệm theo mô-đun dự án", "Phân rõ người chịu trách nhiệm chính (Lead, Back-end, Front-end & Tài liệu) gắn với tệp mã nguồn và sản phẩm bàn giao.", 3)
+
+    t_assign = s3.shapes.add_table(4, 4, Inches(0.55), Inches(1.58), Inches(12.23), Inches(3.85))
+    style_table(
+        t_assign.table,
+        [2.25, 1.95, 4.78, 3.25],
+        ["Thành viên", "Vai trò", "Phạm vi phụ trách kỹ thuật chính", "Sản phẩm / Tệp minh chứng"],
+        [
+            [
+                "Nguyễn Thế Quang",
+                "Lead · Back-end",
+                "Điều phối kế hoạch & Git/CI; thiết kế SQLite WAL & khóa nguyên tử GVHD; Auth/RBAC phiên đăng nhập; bộ phát hiện trùng F01, RAG quy chế F03 và Agent cổng xác nhận F06.",
+                "app/db.py, app/auth.py, app/trung_de_tai.py, app/rag.py, app/agent.py, .github/workflows/",
+            ],
+            [
+                "Bùi Quang Vinh",
+                "Back-end · Front-end",
+                "Xây dựng các router FastAPI (đề tài, bảo vệ, nhắc mốc, khiếu nại 48h, học kỳ); kiểm định .pdf Điều 6 bằng PyMuPDF giữ SHA-256; kết nối API FE–BE, cô lập phiên & bộ test KPI.",
+                "app/routers/*, app/kiem_tra_docx.py, app/hoi_dong.py, app/nhac_moc.py, tests/, scripts/danh_gia_kpi.py",
+            ],
+            [
+                "Phạm Văn Quang",
+                "Front-end · Tài liệu",
+                "Thiết kế giao diện Web 4 vai trò tối giản, bảng điều khiển, trình xem PDF.js Canvas, phân trang 15 bảng & badge sub-tab; soạn SRS, đặc tả, hướng dẫn, ROI, Q&A và slide bảo vệ.",
+                "web/index.html, web/styles/*, web/js/*, docs/SRS.md, docs/huong_dan_su_dung.md, docs/slide_bao_ve_ck02.pptx",
+            ],
+        ],
+        font_size=11.5,
+    )
+
+    add_card(s3, 0.55, 5.62, 12.23, 1.24, "Phối hợp kiểm thử chéo & Quy trình nghiệm thu chung")
+    add_bullets(s3, 0.75, 6.12, 11.83, 0.66, [
+        ("Kiểm thử tự động & đo KPI", "Cả 3 thành viên cùng rà soát ca biên, chạy pytest (48/48 passed) và scripts/danh_gia_kpi.py (đạt 7/7 KPI)."),
+        ("Chuẩn bị bảo vệ", "Mỗi thành viên nắm vững phần mã mình phụ trách để demo trực tiếp và giải thích hàm lõi trong < 10 giây."),
+    ], size=11.5, space_after=4)
+
+    # =========================================================================
+    # SLIDE 4 — PHẦN 1: VẤN ĐỀ & MỤC TIÊU (1 PHÚT)
+    # =========================================================================
+    s4 = prs.slides.add_slide(blank)
+    add_header(s4, "PHẦN 1 · VẤN ĐỀ (1 PHÚT)", "Vì sao cần số hóa & kiểm soát AI trong quản lý đồ án?", "Khảo sát quy trình ~150 sinh viên/đợt & 25 GVHD cho thấy 4 điểm nghẽn chi phí cao và rủi ro học vụ.", 4)
+
+    add_card(s4, 0.55, 1.56, 6.0, 2.58, "Ai gặp vấn đề & Chi phí thủ công (~95 giờ/tháng)")
+    add_bullets(s4, 0.72, 2.12, 5.66, 1.90, [
         ("Thư ký khoa (~30h rà trùng + 25h nhắc mốc)", "Rà soát thủ công 200 đề tài dễ sót trùng ý; nhắc mốc dễ gửi trùng hoặc bỏ sót ca trễ."),
         ("GVHD & Sinh viên (~40h kiểm tra thể thức)", "Đăng ký giờ cao điểm dễ gây race condition vượt hạn mức; sửa định dạng dễ làm hỏng tệp."),
         ("Chủ tịch Hội đồng & Phản biện", "Thiếu kho lưu trữ tập trung tệp báo cáo PDF gốc và nhật ký minh chứng gia hạn/khiếu nại."),
     ], size=12)
 
-    add_card(s2, 6.78, 1.56, 6.0, 2.58, "Rủi ro nếu dùng AI thuần túy không ràng buộc")
-    add_bullets(s2, 6.95, 2.12, 5.66, 1.90, [
+    add_card(s4, 6.78, 1.56, 6.0, 2.58, "Rủi ro nếu dùng AI thuần túy không ràng buộc")
+    add_bullets(s4, 6.95, 2.12, 5.66, 1.90, [
         ("Bịa đặt quy định (Hallucination)", "Chatbot hỏi đáp quy chế nếu không neo điều khoản sẽ bịa mức điểm/thời hạn sai."),
         ("Tự ý ghi đè dữ liệu & Tiêm chỉ thị", "Agent không có cổng xác nhận có thể sửa DB hoặc chạy lệnh trái phép khi gặp prompt độc hại."),
         ("Can thiệp học thuật nhạy cảm", "Tuyệt đối không để AI tự chấm điểm, kết luận đạo văn hay phê duyệt ngoại lệ thay con người."),
     ], size=12)
 
-    add_card(s2, 0.55, 4.32, 12.23, 2.52, "Mục tiêu đo lường được của hệ thống (KPI Nghiệm thu)")
+    add_card(s4, 0.55, 4.32, 12.23, 2.52, "Mục tiêu đo lường được của hệ thống (KPI Nghiệm thu)")
     kpi_targets = [
         ("Chống trùng đề tài", ">= 9/10 cặp trùng", "Tách rõ trùng thật với hard-negative cùng ngành"),
         ("An toàn đồng thời", "0 vượt hạn mức", "Chịu tải 50 luồng bấm đăng ký cùng lúc vào 1 GVHD"),
@@ -276,27 +400,28 @@ def build_slides():
     ]
     for i, (t1, t2, t3) in enumerate(kpi_targets):
         bx = 0.78 + i * 2.98
-        add_rect(s2, bx, 4.92, 2.80, 1.72, fill_color=SURFACE, border_color=BORDER, radius=True)
-        add_text(s2, bx + 0.14, 5.04, 2.52, 0.28, t1, size=11.5, bold=True, color=INK_900)
-        add_text(s2, bx + 0.14, 5.36, 2.52, 0.38, t2, size=16.5, bold=True, color=ACCENT)
-        add_text(s2, bx + 0.14, 5.82, 2.52, 0.68, t3, size=11, color=INK_500)
+        add_rect(s4, bx, 4.92, 2.80, 1.72, fill_color=SURFACE, border_color=BORDER, radius=True)
+        add_text(s4, bx + 0.14, 5.04, 2.52, 0.28, t1, size=11.5, bold=True, color=INK_900)
+        add_text(s4, bx + 0.14, 5.36, 2.52, 0.38, t2, size=16.5, bold=True, color=ACCENT)
+        add_text(s4, bx + 0.14, 5.82, 2.52, 0.68, t3, size=11, color=INK_500)
 
     # =========================================================================
-    # SLIDE 3 — 2. KIẾN TRÚC TỔNG THỂ & 4 VAI TRÒ (1 PHÚT)
+    # SLIDE 5 — PHẦN 2: KIẾN TRÚC, RBAC & 3 QUYẾT ĐỊNH KỸ THUẬT (2 PHÚT)
     # =========================================================================
-    s3 = prs.slides.add_slide(blank)
-    add_header(s3, "PHẦN 2 · CÁCH LÀM (1/2)", "Kiến trúc hệ thống 3 tầng & Phân quyền RBAC 4 vai trò", "Tách rõ tầng trình bày, lớp nghiệp vụ FastAPI có kiểm soát quyền và tầng lưu trữ SQLite WAL + Ollama cục bộ.", 3)
+    s5 = prs.slides.add_slide(blank)
+    add_header(s5, "PHẦN 2 · CÁCH LÀM (2 PHÚT)", "Kiến trúc 3 tầng, RBAC 4 vai trò & 3 Quyết định kỹ thuật", "Mọi điểm rủi ro cao được khóa bằng ràng buộc trong mã nguồn và SQLite, AI chỉ hỗ trợ có trích dẫn & xác nhận.", 5)
 
-    add_card(s3, 0.55, 1.56, 7.35, 5.28, "Sơ đồ kiến trúc khớp mã nguồn (app/ & web/)")
-    add_rect(s3, 0.80, 2.16, 6.85, 0.88, fill_color=SURFACE, border_color=BORDER_DARK, radius=True)
-    add_text(s3, 0.95, 2.22, 6.55, 0.28, "1. Giao diện Web ES Modules (web/index.html + 7 views)", size=12, bold=True, color=INK_900)
-    add_text(s3, 0.95, 2.52, 6.55, 0.44, "RBAC 4 vai trò · Phân trang 15 bảng · PDF.js Canvas viewer · Badge tự điều hướng sub-tab", size=11, color=INK_500)
+    # Left: 3-tier architecture + 4 roles
+    add_card(s5, 0.55, 1.56, 6.25, 5.28, "Kiến trúc 3 tầng & Phân quyền RBAC")
+    add_rect(s5, 0.75, 2.12, 5.85, 0.76, fill_color=SURFACE, border_color=BORDER_DARK, radius=True)
+    add_text(s5, 0.90, 2.16, 5.55, 0.26, "1. Web ES Modules (web/ · 4 vai trò: SV, GVHD, Thư ký, Chủ tịch HĐ)", size=11.5, bold=True, color=INK_900)
+    add_text(s5, 0.90, 2.44, 5.55, 0.38, "Phân trang 15 bảng · Trình xem PDF.js Canvas · Badge tự chuyển sub-tab", size=10.5, color=INK_500)
 
-    add_text(s3, 1.80, 3.07, 4.85, 0.25, "▼ Cookie HttpOnly / Bearer + JSON", size=10, bold=True, color=INK_500, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+    add_text(s5, 1.20, 2.91, 4.95, 0.22, "▼ Cookie HttpOnly / Bearer + JSON", size=9.5, bold=True, color=INK_500, align=PP_ALIGN.CENTER)
 
-    add_rect(s3, 0.80, 3.35, 6.85, 1.56, fill_color=SURFACE, border_color=BORDER_DARK, radius=True)
-    add_text(s3, 0.95, 3.41, 6.55, 0.28, "2. Máy chủ FastAPI + 11 Routers (app/main.py, app/auth.py)", size=12, bold=True, color=ACCENT)
-    modules = [
+    add_rect(s5, 0.75, 3.16, 5.85, 1.44, fill_color=SURFACE, border_color=BORDER_DARK, radius=True)
+    add_text(s5, 0.90, 3.21, 5.55, 0.26, "2. FastAPI + 11 Routers (app/main.py, app/auth.py)", size=11.5, bold=True, color=ACCENT)
+    mods = [
         ("F01 Đề tài & Ngân hàng", "trung_de_tai.py"),
         ("F02 Kiểm định PDF", "kiem_tra_docx.py"),
         ("F03 RAG Quy chế", "rag.py"),
@@ -304,118 +429,66 @@ def build_slides():
         ("F05 Thống kê & CSV", "thong_ke.py"),
         ("F06 Agent & Hội đồng", "agent.py / hoi_dong.py"),
     ]
-    for idx, (m_title, m_file) in enumerate(modules):
-        mx = 0.95 + (idx % 3) * 2.22
-        my = 3.78 + (idx // 3) * 0.52
-        add_rect(s3, mx, my, 2.10, 0.44, fill_color=WHITE, border_color=BORDER, radius=True)
-        add_text(s3, mx + 0.06, my + 0.02, 1.98, 0.22, m_title, size=10, bold=True, color=INK_900)
-        add_text(s3, mx + 0.06, my + 0.22, 1.98, 0.20, m_file, size=9, color=INK_500, font=FONT_MONO)
+    for idx, (mt, mf) in enumerate(mods):
+        mx = 0.88 + (idx % 3) * 1.90
+        my = 3.55 + (idx // 3) * 0.48
+        add_rect(s5, mx, my, 1.82, 0.42, fill_color=WHITE, border_color=BORDER, radius=True)
+        add_text(s5, mx + 0.05, my + 0.02, 1.72, 0.20, mt, size=9.2, bold=True, color=INK_900)
+        add_text(s5, mx + 0.05, my + 0.21, 1.72, 0.18, mf, size=8.5, color=INK_500, font=FONT_MONO)
 
-    add_text(s3, 1.80, 4.95, 4.85, 0.25, "▼ SQL tham số (?) · BytesIO", size=10, bold=True, color=INK_500, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+    add_text(s5, 1.20, 4.63, 4.95, 0.22, "▼ SQL tham số (?) · BytesIO", size=9.5, bold=True, color=INK_500, align=PP_ALIGN.CENTER)
 
-    add_rect(s3, 0.80, 5.23, 3.32, 1.40, fill_color=SURFACE, border_color=BORDER_DARK, radius=True)
-    add_text(s3, 0.95, 5.31, 3.02, 0.28, "3A. SQLite WAL + Uploads", size=11.5, bold=True, color=INK_900)
-    add_text(s3, 0.95, 5.61, 3.02, 0.92, "• PK / UNIQUE / CHECK / Trigger\n• BEGIN IMMEDIATE chống race\n• Lưu PDF gốc + nhật ký 5 năm", size=10.5, color=INK_700)
+    add_rect(s5, 0.75, 4.88, 2.86, 1.76, fill_color=SURFACE, border_color=BORDER_DARK, radius=True)
+    add_text(s5, 0.88, 4.95, 2.60, 0.26, "3A. SQLite WAL + Uploads", size=11, bold=True, color=INK_900)
+    add_text(s5, 0.88, 5.24, 2.60, 1.32, "• PK / UNIQUE / CHECK / Trigger\n• BEGIN IMMEDIATE chống race\n• Lưu PDF gốc (SHA-256)\n• Nhật ký quyết định 5 năm", size=10.5, color=INK_700)
 
-    add_rect(s3, 4.33, 5.23, 3.32, 1.40, fill_color=SURFACE, border_color=BORDER_DARK, radius=True)
-    add_text(s3, 4.48, 5.31, 3.02, 0.28, "3B. Ollama Cục bộ & Fallback", size=11.5, bold=True, color=INK_900)
-    add_text(s3, 4.48, 5.61, 3.02, 0.92, "• academic-advisor (temperature=0)\n• Tự chuyển offline khi mất dịch vụ\n• Không gửi dữ liệu ra đám mây", size=10.5, color=INK_700)
+    add_rect(s5, 3.74, 4.88, 2.86, 1.76, fill_color=SURFACE, border_color=BORDER_DARK, radius=True)
+    add_text(s5, 3.87, 4.95, 2.60, 0.26, "3B. Ollama & Fallback", size=11, bold=True, color=INK_900)
+    add_text(s5, 3.87, 5.24, 2.60, 1.32, "• academic-advisor (temp=0)\n• Tự động chuyển offline khi\n  mất dịch vụ, 0 lỗi 5xx\n• Không gửi dữ liệu ra ngoài", size=10.5, color=INK_700)
 
-    add_card(s3, 8.12, 1.56, 4.66, 5.28, "Phân quyền RBAC 4 vai trò")
-    roles = [
-        ("Sinh viên (SV)", "Đăng ký đề tài / chọn gợi ý; kiểm định & nộp PDF M1–M5; xem PDF của mình; xin gia hạn & gửi khiếu nại."),
-        ("Giảng viên (GVHD / GVPB)", "Đăng đề tài gợi ý; xác nhận nhận HD; xem PDF & chấm Đạt/Sửa M1–M5; cho ý kiến gia hạn; nhập điểm HD/PB."),
-        ("Thư ký khoa (Điều phối)", "Duyệt trùng & ngoại lệ; chạy nhắc mốc; duyệt gia hạn/khiếu nại 48h; xác nhận Agent ghi; quản trị kỳ & tài khoản."),
-        ("Chủ tịch Hội đồng", "Lập hội đồng & phân công phản biện (GVPB != GVHD); xem PDF toàn khóa; chấm HĐ & chốt điểm 20/30/50%."),
-    ]
-    for idx, (r_name, r_desc) in enumerate(roles):
-        ry = 2.16 + idx * 1.13
-        add_rect(s3, 8.32, ry, 4.26, 1.00, fill_color=SURFACE, border_color=BORDER, radius=True)
-        add_text(s3, 8.46, ry + 0.08, 3.98, 0.26, r_name, size=11.5, bold=True, color=ACCENT)
-        add_text(s3, 8.46, ry + 0.35, 3.98, 0.60, r_desc, size=10.5, color=INK_700)
-
-    # =========================================================================
-    # SLIDE 4 — 2. BA QUYẾT ĐỊNH KỸ THUẬT TRỌNG TÂM (1 PHÚT)
-    # =========================================================================
-    s4 = prs.slides.add_slide(blank)
-    add_header(s4, "PHẦN 2 · CÁCH LÀM (2/2)", "3 Quyết định kỹ thuật cốt lõi & Lý do thiết kế", "Mỗi điểm rủi ro cao được khóa bằng ràng buộc kỹ thuật trong mã nguồn và CSDL, không phó mặc cho prompt.", 4)
-
+    # Right: 3 Core Technical Decisions
+    add_card(s5, 7.02, 1.56, 5.76, 5.28, "3 Quyết định kỹ thuật cốt lõi & Lý do")
     decisions = [
-        (
-            "1. Giữ chỗ GVHD nguyên tử",
-            [
-                ("Vấn đề", "Nếu đọc số SV rồi mới INSERT, 50 luồng đồng thời sẽ vượt chỉ tiêu GVHD."),
-                ("Giải pháp (app/db.py)", "Bọc giao dịch BEGIN IMMEDIATE + UPDATE giang_vien SET so_sv_hien_tai = so_sv_hien_tai + 1 WHERE so_sv_hien_tai < han_muc, kèm CHECK và Trigger."),
-                ("Kết quả", "50/50 luồng phản hồi xác định: 2 thành công đúng slot, 48 chặn mã 409."),
-            ],
-        ),
-        (
-            "2. Kiểm định & Xem PDF chỉ đọc",
-            [
-                ("Vấn đề", "Nộp file .docx dễ lệch font theo máy; sửa tự động làm sai khác bằng chứng gốc."),
-                ("Giải pháp (kiem_tra_docx.py)", "Bắt buộc đuôi .pdf; đọc PyMuPDF trong bộ nhớ kiểm tra 5 nhóm Điều 6 (lề A4, Times New Roman 13pt, giãn 1.5, 6 mục, trích dẫn [k])."),
-                ("Kết quả", "SHA-256 nguyên vẹn 10/10; xem trước PDF.js Canvas cho cả 4 vai trò."),
-            ],
-        ),
-        (
-            "3. RAG 2 lớp & Cổng Agent M8",
-            [
-                ("Vấn đề", "LLM có thể bịa điều khoản hoặc bị tiêm chỉ thị thực thi ghi trái phép."),
-                ("Giải pháp (rag.py & agent.py)", "RAG cắt theo ## Điều, lọc ngưỡng + ép [Điều/Khoản] ở temperature=0. Agent phân tách đọc/ghi; tác vụ ghi dừng ở bảng de_xuat_ghi_ai chờ người bấm xác nhận."),
-                ("Kết quả", "Chặn 4/4 ca tiêm chỉ thị; 0 thao tác ghi trái phép; 6/6 từ chối ngoài phạm vi."),
-            ],
-        ),
+        ("1. Giữ chỗ GVHD nguyên tử (app/db.py)", "Dùng BEGIN IMMEDIATE + UPDATE giang_vien SET so_sv_hien_tai = so_sv_hien_tai + 1 WHERE so_sv_hien_tai < han_muc -> 50 luồng đồng thời đạt 0 vượt hạn mức (48 chặn 409)."),
+        ("2. Kiểm định & Xem PDF chỉ đọc (PyMuPDF + PDF.js)", "Bắt buộc tệp .pdf, kiểm tra 5 nhóm Điều 6 trong bộ nhớ giữ nguyên SHA-256 10/10 và hiển thị PDF.js Canvas cho cả 4 vai trò (SV/GV lạ bị chặn 403)."),
+        ("3. RAG 2 lớp & Agent cổng xác nhận (rag.py, agent.py)", "RAG cắt theo ## Điều, lọc ngưỡng + ép trích [Điều/Khoản]. Agent phân tách đọc/ghi; mọi lệnh ghi dừng tại bảng de_xuat_ghi_ai chờ người duyệt, chặn 4/4 ca tiêm chỉ thị."),
     ]
-    for i, (d_title, d_items) in enumerate(decisions):
-        dx = 0.55 + i * 4.18
-        add_card(s4, dx, 1.56, 3.88, 4.30, d_title)
-        add_bullets(s4, dx + 0.14, 2.16, 3.60, 3.55, d_items, size=12, space_after=10)
-
-    add_rect(s4, 0.55, 6.06, 12.23, 0.78, fill_color=INK_900, radius=True)
-    add_text(
-        s4,
-        0.75,
-        6.14,
-        11.83,
-        0.60,
-        "Nguyên tắc thiết kế xuyên suốt: AI chỉ hỗ trợ gợi ý, kiểm tra và tóm tắt có trích dẫn — Con người và ràng buộc SQLite nắm quyền quyết định cuối cùng.",
-        size=13,
-        bold=True,
-        color=WHITE,
-        align=PP_ALIGN.CENTER,
-        valign=MSO_ANCHOR.MIDDLE,
-    )
+    for idx, (dt, dd) in enumerate(decisions):
+        dy = 2.12 + idx * 1.50
+        add_rect(s5, 7.22, dy, 5.36, 1.36, fill_color=SURFACE, border_color=BORDER, radius=True)
+        add_text(s5, 7.36, dy + 0.08, 5.08, 0.28, dt, size=11.5, bold=True, color=ACCENT)
+        add_text(s5, 7.36, dy + 0.38, 5.08, 0.90, dd, size=11, color=INK_700)
 
     # =========================================================================
-    # SLIDE 5 — 3. DEMO LUỒNG CHÍNH (1/2)
+    # SLIDE 6 — PHẦN 3: DEMO (1/2)
     # =========================================================================
-    s5 = prs.slides.add_slide(blank)
-    add_header(s5, "PHẦN 3 · DEMO (1/2)", "Luồng chính: Duyệt đề tài trùng & Kiểm định nộp bài .pdf", "Ảnh chụp trực tiếp từ hệ thống đang chạy (localhost:8000) — kèm video dự phòng sẵn sàng.", 5)
+    s6 = prs.slides.add_slide(blank)
+    add_header(s6, "PHẦN 3 · DEMO (1/2)", "Luồng chính: Duyệt đề tài trùng & Kiểm định nộp bài .pdf", "Ảnh chụp trực tiếp từ hệ thống đang chạy (localhost:8000) — kèm video dự phòng sẵn sàng.", 6)
 
-    add_card(s5, 0.55, 1.56, 5.95, 5.28, "1. Thư ký/GVHD duyệt đề tài cảnh báo trùng")
-    add_picture_fit(s5, SHOT_DIR / "final_step_315.png", 0.72, 2.12, 5.61, 3.45)
-    add_bullets(s5, 0.72, 5.68, 5.61, 1.05, [
+    add_card(s6, 0.55, 1.56, 5.95, 5.28, "1. Thư ký/GVHD duyệt đề tài cảnh báo trùng")
+    add_picture_fit(s6, SHOT_DIR / "final_step_315.png", 0.72, 2.12, 5.61, 3.45)
+    add_bullets(s6, 0.72, 5.68, 5.61, 1.05, [
         ("Badge đồng bộ", "Số lượng chờ (2) hiển thị trên cả thanh bên lẫn sub-tab Hộp thư Duyệt Đề tài."),
         ("Phê duyệt minh bạch", "Hiển thị điểm tương đồng 0.55–0.72; từ chối tự hoàn trả chỉ tiêu GVHD."),
     ], size=11, space_after=4)
 
-    add_card(s5, 6.83, 1.56, 5.95, 5.28, "2. Nộp bài .pdf, Kiểm định Điều 6 & Phân trang")
-    add_picture_fit(s5, SHOT_DIR / "final_step_299.png", 7.00, 2.12, 5.61, 3.45)
-    add_bullets(s5, 7.00, 5.68, 5.61, 1.05, [
+    add_card(s6, 6.83, 1.56, 5.95, 5.28, "2. Nộp bài .pdf, Kiểm định Điều 6 & Phân trang")
+    add_picture_fit(s6, SHOT_DIR / "final_step_299.png", 7.00, 2.12, 5.61, 3.45)
+    add_bullets(s6, 7.00, 5.68, 5.61, 1.05, [
         ("Bắt buộc .pdf", "Báo cáo lỗi BC03.pdf bắt đúng 11 lỗi kèm vị trí trang/dòng và giữ SHA-256."),
         ("Phân trang & Nút gọn", "200 bài nộp phân trang (1/34), nút Xem PDF/Tải/Đạt/Sửa gọn 1 hàng."),
     ], size=11, space_after=4)
 
     # =========================================================================
-    # SLIDE 6 — 3. DEMO LUỒNG CHÍNH (2/2) & CA TỪ CHỐI
+    # SLIDE 7 — PHẦN 3: DEMO (2/2) & CA TỪ CHỐI
     # =========================================================================
-    s6 = prs.slides.add_slide(blank)
-    add_header(s6, "PHẦN 3 · DEMO (2/2)", "Xem trực tiếp PDF 4 vai trò & Xử lý ca lỗi / từ chối", "Đảm bảo cả luồng đạt chuẩn (Hội đồng xem PDF trước khi chấm) và các ca biên bị chặn đúng chuẩn.", 6)
+    s7 = prs.slides.add_slide(blank)
+    add_header(s7, "PHẦN 3 · DEMO (2/2)", "Xem trực tiếp PDF 4 vai trò & Xử lý ca lỗi / từ chối", "Đảm bảo cả luồng đạt chuẩn (Hội đồng xem PDF trước khi chấm) và các ca biên bị chặn đúng chuẩn.", 7)
 
-    add_card(s6, 0.55, 1.56, 7.15, 5.28, "Chủ tịch Hội đồng xem trực tiếp BC01.pdf (PDF.js Canvas)")
-    add_picture_fit(s6, SHOT_DIR / "final_step_277.png", 0.72, 2.12, 6.81, 3.85)
+    add_card(s7, 0.55, 1.56, 7.15, 5.28, "Chủ tịch Hội đồng xem trực tiếp BC01.pdf (PDF.js Canvas)")
+    add_picture_fit(s7, SHOT_DIR / "final_step_277.png", 0.72, 2.12, 6.81, 3.85)
     add_text(
-        s6,
+        s7,
         0.72,
         6.06,
         6.81,
@@ -425,7 +498,7 @@ def build_slides():
         color=INK_700,
     )
 
-    add_card(s6, 7.95, 1.56, 4.83, 5.28, "3 Ca lỗi / từ chối kiểm chứng khi Demo")
+    add_card(s7, 7.95, 1.56, 4.83, 5.28, "3 Ca lỗi / từ chối kiểm chứng khi Demo")
     cases = [
         ("Ca 1 · Nộp tệp không phải .pdf", "Thử tải tệp .docx hoặc tệp hỏng lên mốc M4 → Client cảnh báo và Backend trả 400 TEP_KHONG_HOP_LE."),
         ("Ca 2 · Đăng ký vượt chỉ tiêu / trùng >= 0.72", "50 luồng đồng thời vào GV02 (2 slot) → 48 luồng bị chặn 409 VUOT_HAN_MUC_GVHD, 0 vượt chỉ tiêu."),
@@ -433,17 +506,17 @@ def build_slides():
     ]
     for idx, (ct, cd) in enumerate(cases):
         cy = 2.14 + idx * 1.48
-        add_rect(s6, 8.15, cy, 4.43, 1.34, fill_color=SURFACE, border_color=BORDER, radius=True)
-        add_text(s6, 8.28, cy + 0.08, 4.17, 0.28, ct, size=11.5, bold=True, color=ACCENT if idx == 2 else INK_900)
-        add_text(s6, 8.28, cy + 0.38, 4.17, 0.88, cd, size=11, color=INK_700)
+        add_rect(s7, 8.15, cy, 4.43, 1.34, fill_color=SURFACE, border_color=BORDER, radius=True)
+        add_text(s7, 8.28, cy + 0.08, 4.17, 0.28, ct, size=11.5, bold=True, color=ACCENT if idx == 2 else INK_900)
+        add_text(s7, 8.28, cy + 0.38, 4.17, 0.88, cd, size=11, color=INK_700)
 
     # =========================================================================
-    # SLIDE 7 — 4. BẰNG CHỨNG KPI SO VỚI NGƯỠNG (1 PHÚT)
+    # SLIDE 8 — PHẦN 4: BẰNG CHỨNG KPI SO VỚI NGƯỠNG
     # =========================================================================
-    s7 = prs.slides.add_slide(blank)
-    add_header(s7, "PHẦN 4 · BẰNG CHỨNG (1/2)", "Bảng kết quả KPI thực nghiệm so với ngưỡng nghiệm thu", "Toàn bộ số liệu tái lập được trên máy sạch bằng scripts/danh_gia_kpi.py và pytest -q (nguồn: out/bao_cao_kpi.json).", 7)
+    s8 = prs.slides.add_slide(blank)
+    add_header(s8, "PHẦN 4 · BẰNG CHỨNG (1/2)", "Bảng kết quả KPI thực nghiệm so với ngưỡng nghiệm thu", "Toàn bộ số liệu tái lập được trên máy sạch bằng scripts/danh_gia_kpi.py và pytest -q (nguồn: out/bao_cao_kpi.json).", 8)
 
-    tbl_shape = s7.shapes.add_table(9, 4, Inches(0.55), Inches(1.56), Inches(12.23), Inches(4.54))
+    tbl_shape = s8.shapes.add_table(9, 4, Inches(0.55), Inches(1.56), Inches(12.23), Inches(4.54))
     headers = ["Hạng mục KPI / Kiểm thử", "Ngưỡng bắt buộc", "Số đo thực tế (out/bao_cao_kpi.json)", "Kết quả"]
     rows = [
         ["F01 · Phát hiện cặp đề tài trùng (200 ĐT, 10 cặp)", ">= 9 / 10", "10 / 10 (top-1 = 10/10, FP hard-neg = 0/10)", "Đạt (100%)"],
@@ -457,9 +530,9 @@ def build_slides():
     ]
     style_table(tbl_shape.table, [4.65, 1.95, 4.13, 1.50], headers, rows, font_size=11.5)
 
-    add_rect(s7, 0.55, 6.26, 12.23, 0.58, fill_color=SURFACE, border_color=BORDER_DARK, radius=True)
+    add_rect(s8, 0.55, 6.26, 12.23, 0.58, fill_color=SURFACE, border_color=BORDER_DARK, radius=True)
     add_text(
-        s7,
+        s8,
         0.72,
         6.31,
         11.9,
@@ -473,13 +546,13 @@ def build_slides():
     )
 
     # =========================================================================
-    # SLIDE 8 — 4. THÍ NGHIỆM THEN CHỐT (1 PHÚT)
+    # SLIDE 9 — PHẦN 4: THÍ NGHIỆM THEN CHỐT & PHÂN TÍCH LỖI
     # =========================================================================
-    s8 = prs.slides.add_slide(blank)
-    add_header(s8, "PHẦN 4 · BẰNG CHỨNG (2/2)", "Thí nghiệm hiệu chỉnh ngưỡng F01 theo chi phí & phân tích lỗi", "Chọn ngưỡng bằng hàm chi phí bất đối xứng (5×FN + 1×FP) trên 20 cặp chuẩn trước khi đóng băng hệ thống.", 8)
+    s9 = prs.slides.add_slide(blank)
+    add_header(s9, "PHẦN 4 · BẰNG CHỨNG (2/2)", "Thí nghiệm hiệu chỉnh ngưỡng F01 theo chi phí & phân tích lỗi", "Chọn ngưỡng bằng hàm chi phí bất đối xứng (5×FN + 1×FP) trên 20 cặp chuẩn trước khi đóng băng hệ thống.", 9)
 
-    add_card(s8, 0.55, 1.56, 7.25, 3.36, "Quét ngưỡng tương đồng F01 (Chi phí FN=5, FP=1)")
-    t_thresh = s8.shapes.add_table(4, 6, Inches(0.75), Inches(2.14), Inches(6.85), Inches(2.02))
+    add_card(s9, 0.55, 1.56, 7.25, 3.36, "Quét ngưỡng tương đồng F01 (Chi phí FN=5, FP=1)")
+    t_thresh = s9.shapes.add_table(4, 6, Inches(0.75), Inches(2.14), Inches(6.85), Inches(2.02))
     style_table(
         t_thresh.table,
         [1.35, 0.70, 0.70, 0.70, 1.05, 2.35],
@@ -492,7 +565,7 @@ def build_slides():
         font_size=11,
     )
     add_text(
-        s8,
+        s9,
         0.75,
         4.26,
         6.85,
@@ -502,76 +575,42 @@ def build_slides():
         color=INK_700,
     )
 
-    add_card(s8, 8.05, 1.56, 4.73, 3.36, "Thí nghiệm 50 luồng đồng thời (GV02)")
-    add_bullets(s8, 8.22, 2.16, 4.38, 2.62, [
+    add_card(s9, 8.05, 1.56, 4.73, 3.36, "Thí nghiệm 50 luồng đồng thời (GV02)")
+    add_bullets(s9, 8.22, 2.16, 4.38, 2.62, [
         ("Thiết lập", "ThreadPoolExecutor(50) gửi đồng thời POST /api/de-tai/dang-ky vào GV02 (còn đúng 2 chỗ trống)."),
         ("Trước khi sửa", "Không khóa nguyên tử gây vượt quá hạn mức GVHD."),
         ("Sau khi sửa", "2 yêu cầu đầu thành công; 48 yêu cầu còn lại bị chặn ngay mã 409 VUOT_HAN_MUC_GVHD; 0 vượt hạn mức."),
     ], size=11.5, space_after=8)
 
-    add_card(s8, 0.55, 5.10, 12.23, 1.74, "Phân tích lỗi điển hình & Cách khắc phục đã kiểm chứng")
-    add_bullets(s8, 0.75, 5.64, 11.83, 1.12, [
+    add_card(s9, 0.55, 5.10, 12.23, 1.74, "Phân tích lỗi điển hình & Cách khắc phục đã kiểm chứng")
+    add_bullets(s9, 0.75, 5.64, 11.83, 1.12, [
         ("Trôi điểm cosine tiếng Việt khi đổi trật tự từ", "Chuẩn hóa cụm thuật ngữ đồng nghĩa Việt–Anh kết hợp Dice khái niệm → nâng Recall trùng từ 0/10 lên 10/10."),
         ("Nhận diện font & lề trong PDF subset (ABCDEE+TimesNewRoman)", "Chuẩn hóa tiền tố tên font TrueType và đo khoảng cách dòng cùng đoạn trong PyMuPDF → bắt 17/17 lỗi."),
     ], size=11.5, space_after=6)
 
     # =========================================================================
-    # SLIDE 9 — 5. GIỚI HẠN, RỦI RO & ROI (1 PHÚT)
-    # =========================================================================
-    s9 = prs.slides.add_slide(blank)
-    add_header(s9, "PHẦN 5 · GIỚI HẠN & ROI (1 PHÚT)", "Giới hạn hiện tại, rủi ro còn lại & điều kiện triển khai thật", "Trình bày trung thực các giới hạn chưa làm được và phương án vận hành an toàn trước khi đưa vào sử dụng thật.", 9)
-
-    add_card(s9, 0.55, 1.56, 6.0, 3.04, "Điều chưa làm được & Điều kiện triển khai thật")
-    add_bullets(s9, 0.72, 2.12, 5.66, 2.40, [
-        ("Dữ liệu mô phỏng (SEED=2026)", "200 đề tài & 25 GVHD hiện là mô phỏng; triển khai thật cần nạp CSV thực tế và đo lại ngưỡng trong pha Shadow 2 tuần."),
-        ("Hạ tầng đăng nhập & gửi tin", "Chưa nối SSO (CAS/OAuth2) của Nhà trường và SMTP/Zalo OA thật; cần chuyển SQLite sang PostgreSQL khi >1.000 người dùng đồng thời."),
-        ("Hồ sơ nhóm & ấn phẩm bàn giao", "Cần hoàn tất hợp nhất vào main, gắn thẻ v1.0, điền biên bản họp/nhật ký đóng góp và quay video phụ đề."),
-    ], size=11.5, space_after=7)
-
-    add_card(s9, 6.78, 1.56, 6.0, 3.04, "Quản trị rủi ro cao & Tiêu chí dừng khẩn cấp")
-    add_bullets(s9, 6.95, 2.12, 5.66, 2.40, [
-        ("Ranh giới bất khả xâm phạm", "Hệ thống rủi ro CAO: AI tuyệt đối không chấm điểm, không kết luận đạo văn, mọi ngoại lệ do Thư ký/Chủ tịch HĐ ký duyệt."),
-        ("Chế độ suy giảm an toàn", "Khi Ollama lỗi/quá tải, tự động hạ về LLM_MODE=offline để hệ thống vận hành không lỗi 5xx."),
-        ("Tiêu chí dừng khẩn cấp (Rollback)", "Ngắt tự động ngay nếu: >=1 lần vượt hạn mức GVHD, >=1 ghi AI trái phép, tỷ lệ báo sai >10%/tuần hoặc rò rỉ dữ liệu."),
-    ], size=11.5, space_after=7)
-
-    add_card(s9, 0.55, 4.80, 12.23, 2.04, "Ước tính ROI đã trừ chi phí câu sai [MÔ PHỎNG — docs/roi.md]")
-    roi_boxes = [
-        ("Công tiết kiệm / tháng", "11.400.000 đ", "~95 giờ công × 120.000đ/h (rà trùng, PDF, nhắc mốc)"),
-        ("Chi phí vận hành / tháng", "3.500.000 đ", "Máy chủ cục bộ + công rà soát ngoại lệ & bảo trì"),
-        ("Chi phí sửa sai (2% lỗi)", "1.350.000 đ", "Giả định bảo thủ 3 ca sai/tháng × 450.000đ/ca"),
-        ("ROI ròng sau trừ sai", "+187,1% (1,87x)", "(11,4tr - 3,5tr - 1,35tr) / 3,5tr = +6,55tr/tháng"),
-    ]
-    for i, (r1, r2, r3) in enumerate(roi_boxes):
-        rx = 0.78 + i * 2.98
-        brd_c = ACCENT if i == 3 else BORDER
-        add_rect(s9, rx, 5.36, 2.80, 1.32, fill_color=SURFACE, border_color=brd_c, border_pt=1.0 if i == 3 else 0.75, radius=True)
-        add_text(s9, rx + 0.12, 5.44, 2.56, 0.24, r1, size=11, bold=True, color=INK_700)
-        add_text(s9, rx + 0.12, 5.70, 2.56, 0.34, r2, size=16.5, bold=True, color=ACCENT if i == 3 else INK_900)
-        add_text(s9, rx + 0.12, 6.08, 2.56, 0.52, r3, size=10, color=INK_500)
-
-    # =========================================================================
-    # SLIDE 10 — TỔNG KẾT & BẢNG MỞ BẰNG CHỨNG < 10 GIÂY
+    # SLIDE 10 — PHẦN 5: GIỚI HẠN, RỦI RO, ROI & DANH MỤC Q&A < 10 GIÂY
     # =========================================================================
     s10 = prs.slides.add_slide(blank)
-    add_header(s10, "TỔNG KẾT & Q&A", "Tóm tắt giá trị & Danh mục mở bằng chứng trong < 10 giây", "Sẵn sàng kiểm chứng trực tiếp mã nguồn, dữ liệu, nhật ký kiểm thử và trả lời 10 câu hỏi của Hội đồng.", 10)
+    add_header(s10, "PHẦN 5 · GIỚI HẠN, ROI & Q&A (1 PHÚT)", "Giới hạn triển khai thật, ROI [MÔ PHỎNG] & Bảng mở bằng chứng", "Trình bày trung thực giới hạn, tiêu chí dừng khẩn cấp và tệp mở kiểm chứng nhanh 10 câu hỏi của Hội đồng.", 10)
 
-    pillars = [
-        ("Chính xác & Nguyên tử", "0 vượt hạn mức GVHD · 100% truy vấn SQLite tham số hóa · Tách bạch RBAC 4 vai trò."),
-        ("Minh bạch & Không phá hủy", "Chỉ đọc tệp PDF giữ nguyên SHA-256 · PDF.js trực tiếp · Lưu nhật ký quyết định 5 năm."),
-        ("AI an toàn có kiểm soát", "RAG trích [Điều/Khoản] · Từ chối ngoài phạm vi · Agent cổng xác nhận · Tự fallback offline."),
-    ]
-    for i, (pt, pd) in enumerate(pillars):
-        px = 0.55 + i * 4.18
-        add_rect(s10, px, 1.56, 3.88, 1.32, fill_color=SURFACE, border_color=BORDER, radius=True)
-        add_text(s10, px + 0.16, 1.66, 3.56, 0.30, pt, size=13, bold=True, color=ACCENT)
-        add_text(s10, px + 0.16, 2.00, 3.56, 0.78, pd, size=11.5, color=INK_700)
+    add_card(s10, 0.55, 1.54, 6.0, 2.24, "Giới hạn & Điều kiện triển khai thật")
+    add_bullets(s10, 0.72, 2.04, 5.66, 1.66, [
+        ("Dữ liệu SEED=2026", "200 ĐT & 25 GVHD là mô phỏng; triển khai thật cần pha Shadow 2 tuần để đo lại ngưỡng."),
+        ("Hạ tầng trường", "Chưa nối SSO (CAS/OAuth2) & SMTP/Zalo OA; nâng lên PostgreSQL khi >1.000 người dùng."),
+    ], size=11, space_after=5)
 
-    t_ev = s10.shapes.add_table(7, 3, Inches(0.55), Inches(3.08), Inches(12.23), Inches(3.16))
+    add_card(s10, 6.78, 1.54, 6.0, 2.24, "Quản trị rủi ro & ROI (+187,1%/tháng) [MÔ PHỎNG]")
+    add_bullets(s10, 6.95, 2.04, 5.66, 1.66, [
+        ("Tiêu chí dừng", "Tắt tự động (LLM_MODE=offline) nếu >=1 vượt hạn mức/ghi lậu, hoặc >10% lỗi/tuần."),
+        ("ROI trừ giá sai", "Tiết kiệm 11,4tr - chi phí 3,5tr - 3 ca sai×450k (1,35tr) = +6,55tr (+187,1%)."),
+    ], size=11, space_after=5)
+
+    t_ev = s10.shapes.add_table(7, 3, Inches(0.55), Inches(3.92), Inches(12.23), Inches(2.96))
     style_table(
         t_ev.table,
         [3.70, 4.45, 4.08],
-        ["Câu hỏi Hội đồng thường gặp", "Tệp / Hàm bằng chứng mở ngay", "Lệnh chạy / Số đo đối chiếu"],
+        ["Câu hỏi Hội đồng thường gặp", "Tệp / Hàm bằng chứng mở < 10 giây", "Số đo / Lệnh đối chiếu"],
         [
             ["1. Chặn bịa đặt RAG ở đâu?", "app/rag.py (hoi_quy_dinh) · data/quy_dinh_do_an.md", "20/20 Recall@3 · 6/6 từ chối ngoài phạm vi"],
             ["2. Hai người bấm cùng lúc thì sao?", "app/db.py (dang_ky_de_tai_nguyen_tu)", "50 luồng vào GV02 → 2 nhận, 48 chặn 409"],
@@ -580,10 +619,8 @@ def build_slides():
             ["5. Lưu dữ liệu gì, ai xem?", "docs/ho_so_quan_tri.md · app/nhac_moc.py", "Lưu 5 năm · RBAC 4 vai trò + 403 chéo"],
             ["6–10. Tái lập, ROI, AI & triển khai?", "docs/bo_cau_hoi_bao_ve.md · docs/roi.md", "python scripts/danh_gia_kpi.py & pytest -q"],
         ],
-        font_size=11,
+        font_size=10.5,
     )
-
-    add_text(s10, 0.55, 6.42, 12.23, 0.42, "Cảm ơn Quý Thầy/Cô và Hội đồng! Kính mời Hội đồng đặt câu hỏi & kiểm chứng trực tiếp.", size=14.5, bold=True, color=ACCENT, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(OUT_PATH))
