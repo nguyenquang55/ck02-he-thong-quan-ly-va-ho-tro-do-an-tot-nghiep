@@ -1,8 +1,8 @@
 # Hướng dẫn triển khai
 
 ## 1. Yêu cầu máy chủ
-- **Chế độ chuẩn (không cần GPU, `LLM_MODE=offline` hoặc `auto` dự phòng):** 2 vCPU, 2 GB RAM, 5 GB ổ đĩa trống, Python 3.12+.
-- **Chế độ có mô hình ngôn ngữ cục bộ (`LLM_MODE=ollama`):** 4–8 vCPU, 8–16 GB RAM (khuyến nghị GPU VRAM ≥ 6 GB nếu phục vụ nhiều người dùng đồng thời), thêm ~5 GB dung lượng lưu trữ cho `qwen2.5:3b` và `bge-m3`.
+- **Chế độ chuẩn (không cần GPU, `LLM_MODE=offline` hoặc `auto` dự phòng):** 2 vCPU, 2 GB RAM, 5 GB ổ đĩa trống, Python 3.12+ (FE chạy Vanilla ES Modules + `web/vendor/pdfjs/` cục bộ, không cần Node.js hay bước build).
+- **Chế độ có mô hình ngôn ngữ cục bộ (`LLM_MODE=ollama`):** 4–8 vCPU, 8–16 GB RAM (khuyến nghị GPU VRAM ≥ 6 GB nếu phục vụ nhiều người dùng đồng thời), thêm ~5 GB dung lượng lưu trữ cho mô hình sinh (`academic-advisor:latest`, `qwen2.5:3b` hoặc `llama3.2:latest`) và nhúng (`bge-m3`).
 
 ## 2. Cài đặt môi trường & Biến môi trường
 ```bash
@@ -30,7 +30,7 @@ Sau khi nạp dữ liệu thật và bật Ollama, chạy lại `python scripts/
 
 ## 5. Xác thực, HTTPS, Sao lưu & Tác vụ định kỳ
 - Đặt Nginx / Caddy làm reverse proxy phía trước `uvicorn app.main:app --host 127.0.0.1 --port 8000` để cấp TLS/HTTPS và tích hợp SSO của Nhà trường (OIDC/OAuth2).
-- Sao lưu nóng SQLite WAL định kỳ hằng ngày bằng lệnh `sqlite3 out/app.db ".backup out/backup_$(date +%F).db"`.
+- Sao lưu nóng SQLite WAL định kỳ hằng ngày bằng lệnh `sqlite3 out/app.db ".backup out/backup_$(date +%F).db"`, đồng bộ sao lưu thư mục tệp báo cáo `.pdf` & minh chứng tại `out/uploads/`.
 - Cấu hình cron mỗi sáng lúc 07:30 gọi `POST /api/nhac-moc/chay` kèm header `X-Admin-Key` (do thiết kế idempotent nên chạy lại nhiều lần không gửi trùng).
 
 ## 6. Theo dõi & Giám sát

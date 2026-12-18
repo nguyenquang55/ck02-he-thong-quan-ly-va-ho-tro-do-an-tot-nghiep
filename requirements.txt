@@ -1,4 +1,4 @@
-# Phiên bản đã kiểm thử cùng bộ mã nguồn này (24/24 test xanh)
+# Phiên bản đã kiểm thử cùng bộ mã nguồn này (48/48 test xanh)
 fastapi==0.162.5
 uvicorn[standard]==0.54.0
 httpx==0.28.1

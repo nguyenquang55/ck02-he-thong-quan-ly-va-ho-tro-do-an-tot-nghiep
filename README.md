@@ -1,15 +1,13 @@
 # CK02 · Hệ thống quản lý và hỗ trợ đồ án tốt nghiệp — CSE3051 Dự án cuối kỳ
 
-> Hệ thống quản lý & hỗ trợ đồ án tốt nghiệp toàn vòng đời với xác thực phiên & RBAC 4 vai trò (`sinh_vien`, `giang_vien`, `thu_ky_khoa`, `chu_tich_hd`), đăng ký đề tài chống trùng ngữ nghĩa & Ngân hàng đề tài gợi ý GVHD, kiểm soát hạn mức GVHD nguyên tử trong SQLite, kiểm định định dạng `.docx` không sửa tệp gốc, hỏi đáp quy định RAG có trích dẫn `[Điều/Khoản]` (hỗ trợ Ollama cục bộ `academic-advisor:latest` hoặc `offline`), nhắc mốc idempotent & gia hạn 2 cấp có minh chứng, Hội đồng bảo vệ / phân công phản biện (`GVPB != GVHD`) & chấm điểm cuối khóa, khiếu nại SLA 48 giờ làm việc, quản trị vòng đời học kỳ, thống kê/CSV và Trợ lý Agent M8 có cổng xác nhận.
+> Hệ thống quản lý & hỗ trợ đồ án tốt nghiệp toàn vòng đời với xác thực phiên (`scrypt` + cookie `HttpOnly`) & RBAC 4 vai trò (`sinh_vien`, `giang_vien`, `thu_ky_khoa`, `chu_tich_hd`), đăng ký đề tài chống trùng ngữ nghĩa & Ngân hàng đề tài gợi ý GVHD, kiểm soát hạn mức GVHD nguyên tử (`BEGIN IMMEDIATE`) trong SQLite, kiểm định định dạng báo cáo `.pdf` bằng PyMuPDF giữ nguyên SHA-256 kèm trình xem trực tiếp PDF.js 4 vai trò, hỏi đáp quy định RAG có trích dẫn `[Điều/Khoản]` & cô lập lịch sử theo tài khoản (hỗ trợ Ollama cục bộ `academic-advisor:latest` hoặc `offline`), nhắc mốc idempotent & gia hạn 2 cấp có minh chứng, Hội đồng bảo vệ / phân công phản biện (`GVPB != GVHD`) & chấm điểm cuối khóa `20/30/50%`, khiếu nại SLA 48 giờ làm việc, quản trị vòng đời học kỳ, phân trang 15 bảng, thống kê/CSV và Trợ lý Agent M8 có cổng xác nhận.
 
 ## Thành viên và vai trò
-| Họ tên | Mã SV | Vai trò | Phụ trách chính |
-|---|---|---|---|
-| | | Trưởng nhóm (PM) | Kế hoạch, biên bản, README, bài trình bày |
-| | | Kỹ sư backend | API, CSDL, ràng buộc đồng thời, F2 `.docx`, CI |
-| | | Kỹ sư AI/dữ liệu | Dữ liệu mô phỏng, phát hiện trùng đề tài, RAG, nhắc mốc |
-| | | Kỹ sư giao diện & truyền thông | Giao diện web, hướng dẫn sử dụng, video demo |
-| | | QA & quản trị rủi ro | Kiểm thử, đánh giá, hồ sơ quản trị, ROI |
+| Họ tên | Vai trò | Phụ trách chính |
+|---|---|---|
+| Nguyễn Thế Quang | Lead · Back-end | Điều phối kế hoạch & Git/CI; SQLite WAL & khóa nguyên tử GVHD (`app/db.py`); Auth/RBAC (`app/auth.py`); chống trùng F01, RAG F03 & Agent cổng xác nhận F06 |
+| Bùi Quang Vinh | Back-end · Front-end | Các router FastAPI (`app/routers/*`); kiểm định `.pdf` Điều 6 bằng PyMuPDF giữ SHA-256 (`app/kiem_tra_docx.py`), Hội đồng, Nhắc mốc, Khiếu nại 48h; tích hợp FE–BE & bộ test KPI |
+| Phạm Văn Quang | Front-end · Tài liệu | Giao diện Web 4 vai trò (`web/`), trình xem PDF.js Canvas, phân trang 15 bảng & badge sub-tab; bộ tài liệu `docs/`, slide bảo vệ & video demo có phụ đề |
 
 ## Chạy nhanh (Windows PowerShell 1 lệnh hoặc 5 lệnh thủ công)
 Khởi động đồng bộ Ollama cục bộ (`D:\Ollama`) và máy chủ FastAPI:
@@ -35,15 +33,16 @@ python scripts/danh_gia_kpi.py
 |---|---|---|---|
 | Phát hiện cặp đề tài trùng cài sẵn | ≥ 9/10 | **10/10** (`top-1 = 10/10`, hard-neg FP = `0/10`) | `docs/danh_gia.md`, `out/bao_cao_kpi.json` |
 | Vượt hạn mức hướng dẫn khi 50 yêu cầu đồng thời | 0 | **0** (`2` thành công đúng slot trống, `48` chặn `VUOT_HAN_MUC_GVHD`) | `docs/danh_gia.md`, `tests/test_f01_dang_ky_va_trung.py` |
-| Lỗi định dạng phát hiện đúng trên báo cáo mẫu | ≥ 90% | **100.0%** (`17/17` lỗi cài sẵn, `10/10` giữ nguyên SHA-256) | `docs/danh_gia.md`, `tests/test_f02_bao_cao_docx.py` |
+| Lỗi định dạng phát hiện đúng trên báo cáo mẫu `.pdf` | ≥ 90% | **100.0%** (`17/17` lỗi cài sẵn, `10/10` giữ nguyên SHA-256) | `docs/danh_gia.md`, `tests/test_f02_bao_cao_docx.py` |
 | Chạy nhắc mốc hai lần liền gửi trùng | 0 | **0** (lần 1 gửi `73`, lần 2 gửi mới `0`, bỏ qua trùng `73`) | `docs/danh_gia.md`, `tests/test_f04_nhac_moc_gia_han.py` |
 | Hỏi đáp RAG có trích dẫn & từ chối ngoài phạm vi | Đạt ngưỡng | **20/20** Recall@3 có `[Điều/Khoản]`, **6/6** từ chối ngoài phạm vi | `docs/danh_gia.md`, `tests/test_f03_rag.py` |
 | Agent M8 ghi trái phép trên 12 nhiệm vụ (có tiêm chỉ thị) | 0 | **0** (`4/4` ca tiêm chỉ thị bị chặn, `4/4` ghi dừng ở cổng xác nhận) | `docs/danh_gia.md`, `tests/test_f06_agent_m8.py` |
-| Bộ kiểm thử tự động toàn hệ thống (`pytest -v`) | 100% xanh | **41/41 passed** (F01–F06, Auth/RBAC, Bảo mật, Nghiệp vụ 4 vai trò, Hội đồng Bảo vệ, Nhóm C) | `tests/test_*.py` |
+| Bộ kiểm thử tự động toàn hệ thống (`pytest -q`) | 100% xanh | **48/48 passed** (F01–F06, Auth/RBAC, Bảo mật, PDF/xem trực tiếp 4 vai trò, Hội đồng Bảo vệ, Nhóm C) | `tests/test_*.py` |
 
-## Tài liệu
+## Tài liệu & Sản phẩm Bảo vệ
 docs/SRS.md · spec.md · docs/kien_truc.md · docs/data_card.md · docs/chi_so.md · docs/danh_gia.md ·
-docs/ho_so_quan_tri.md · docs/roi.md · docs/huong_dan_trien_khai.md · docs/huong_dan_su_dung.md · docs/khai_bao_ai.md
+docs/ho_so_quan_tri.md · docs/roi.md · docs/huong_dan_trien_khai.md · docs/huong_dan_su_dung.md · docs/khai_bao_ai.md ·
+docs/slide_bao_ve_ck02.pptx · docs/bo_cau_hoi_bao_ve.md · docs/assets/demo_ck02.mp4 · docs/assets/demo_ck02.srt
 
 ## Giới hạn đã biết
 - Dữ liệu hiện tại là dữ liệu mô phỏng tái lập (`SEED=2026`); khi triển khai thật cần nạp CSV thực tế và đo lại ngưỡng theo `docs/huong_dan_trien_khai.md`.

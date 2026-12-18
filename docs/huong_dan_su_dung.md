@@ -4,12 +4,12 @@ Khởi chạy đồng bộ Ollama và máy chủ web bằng 1 lệnh PowerShell:
 
 ## 0. Đăng nhập, Đăng xuất & Phân quyền theo vai trò
 - Khi truy cập hệ thống lần đầu (hoặc sau khi đăng xuất), màn hình **Đăng nhập Hệ thống CK02** sẽ hiển thị với 5 nút chọn nhanh `[MÔ PHỎNG]` (mật khẩu chung `ck02@2026`):
-  - **Sinh viên** (`SV22001`, `SV22999`): đăng ký đề tài (kiểm tra Điều 1 `>= 85%` tín chỉ & không kỷ luật), nộp `.docx` theo mốc, xem nhận xét GVHD trên Timeline, xin gia hạn có minh chứng, tự xác nhận đề xuất Agent cá nhân và xem kết quả bảo vệ.
-  - **Giảng viên hướng dẫn** (`GV01`–`GV25`, VD `GV03`): xác nhận tiếp nhận/từ chối hướng dẫn, duyệt đề tài trùng, đánh giá Đạt/Yêu cầu sửa bài nộp `M1–M4`, gửi ý kiến đồng thuận gia hạn, tra cứu AI đọc và nhập điểm GVHD/GVPB tại tab Hội đồng.
-  - **Thư ký khoa** (`thuky`): điều phối toàn bộ 7 phân hệ — duyệt đề tài/ngoại lệ, chạy nhắc mốc, duyệt gia hạn, hỗ trợ lập hội đồng, xác nhận cổng Agent, quản trị tài khoản và xem nhật ký kiểm toán.
-  - **Chủ tịch hội đồng** (`chutich`): giám sát Dashboard & Nhật ký kiểm toán, phê duyệt đơn gia hạn theo Điều 5 Khoản 3, lập Tiểu ban Hội đồng, phân công Phản biện (`GVPB != GVHD`), chấm & chốt bảng điểm bảo vệ bất biến (Điều 8) và xuất CSV.
-- Để kết thúc phiên làm việc, bấm nút tên tài khoản ở góc trên bên phải thanh tiêu đề → chọn **Đăng xuất phiên**; phiên trong CSDL bị thu hồi ngay lập tức.
-- **Điều hướng Enterprise:** Thanh bên trái (2 nhóm *Vận hành Đồ án* và *Trợ lý AI & Giám sát*) tự động thu gọn được bằng nút cạnh logo và hiển thị đúng phân hệ theo vai trò. Dùng **`Ctrl+K`** để tìm nhanh mã đề tài (`DT...`), sinh viên (`SV...`) hoặc giảng viên (`GV...`), và bấm biểu tượng **Chuông** để mở danh sách việc cần xử lý.
+  - **Sinh viên** (`SV22001`, `SV22999`): đăng ký đề tài (kiểm tra Điều 1 `>= 85%` tín chỉ & không kỷ luật), kiểm định & nộp `.pdf` theo mốc, xem trực tiếp PDF đã nộp, xem nhận xét GVHD trên Timeline, xin gia hạn có minh chứng, tự xác nhận đề xuất Agent cá nhân và xem kết quả bảo vệ.
+  - **Giảng viên hướng dẫn** (`GV01`–`GV25`, VD `GV03`): xác nhận tiếp nhận/từ chối hướng dẫn, duyệt đề tài trùng, xem trực tiếp `.pdf` bài nộp của SV phụ trách và đánh giá Đạt/Sửa mốc `M1–M5`, gửi ý kiến đồng thuận gia hạn, tra cứu AI đọc và nhập điểm GVHD/GVPB tại tab Hội đồng.
+  - **Thư ký khoa** (`thuky`): điều phối toàn bộ hệ thống — duyệt đề tài/ngoại lệ, xem trực tiếp `.pdf` toàn bộ bài nộp & minh chứng, chạy nhắc mốc, duyệt gia hạn, quản trị học kỳ & mốc, xử lý khiếu nại 48h, hỗ trợ lập hội đồng, xác nhận cổng Agent, quản trị tài khoản và xem nhật ký kiểm toán.
+  - **Chủ tịch hội đồng** (`chutich`): giám sát Dashboard & Nhật ký kiểm toán, xem trực tiếp `.pdf` báo cáo trước khi chấm điểm, phê duyệt đơn gia hạn theo Điều 5 Khoản 3, lập Tiểu ban Hội đồng, phân công Phản biện (`GVPB != GVHD`), chấm & chốt bảng điểm bảo vệ bất biến (Điều 8) và xuất CSV.
+- Để kết thúc phiên làm việc, bấm nút tên tài khoản ở góc trên bên phải thanh tiêu đề → chọn **Đăng xuất phiên**; phiên trong CSDL bị thu hồi ngay lập tức và xóa sạch dữ liệu bộ nhớ phiên cũ.
+- **Điều hướng & Phân trang:** Thanh bên trái tự động ẩn/hiện đúng phân hệ theo vai trò; các mục có việc chờ xử lý hiển thị **badge số lượng** đồng bộ cả trên thanh bên lẫn sub-tab (bấm vào tự động mở thẳng đúng sub-tab đang chờ). Toàn bộ **15 bảng dữ liệu** đều có phân trang gọn gàng. Dùng **`Ctrl+K`** để tìm nhanh mã đề tài (`DT...`), sinh viên (`SV...`) hoặc giảng viên (`GV...`).
 
 ---
 
@@ -29,14 +29,14 @@ Khởi chạy đồng bộ Ollama và máy chủ web bằng 1 lệnh PowerShell:
   - `409 TRUNG_DE_TAI`: Điểm tương đồng ≥ 0.72; cần điều chỉnh phạm vi/hướng tiếp cận khác biệt hơn.
   - `409 VUOT_HAN_MUC_GVHD`: GVHD đã đủ số sinh viên tối đa; chọn GVHD khác còn chỗ trống ở bảng bên phải.
 
-## 3. Kiểm tra định dạng báo cáo `.docx` (F02)
-- **Mục đích:** Phát hiện lỗi lề trang, phông chữ, cỡ chữ, giãn dòng, thiếu mục bắt buộc và trích dẫn thiếu nguồn theo `[Điều 6]` mà **không làm thay đổi tệp gốc**.
-- **Các bước:** Mở tab **3. Kiểm tra .docx (F02)** → chọn tệp `.docx` từ máy và nhấn **Kiểm tra tệp đã chọn** (hoặc bấm thử các nút `BC01.docx`–`BC10.docx`) → đọc bảng vị trí lỗi để tự chỉnh sửa trong Word.
-- **Lỗi thường gặp:** `400 Chỉ hỗ trợ kiểm tra tệp định dạng .docx` — bảo đảm lưu báo cáo ở định dạng `.docx` hợp lệ (không phải `.doc` hoặc `.pdf` đổi đuôi).
+## 3. Kiểm định định dạng, Nộp báo cáo `.pdf` & Xem trực tiếp PDF (F02)
+- **Mục đích:** Bắt buộc nộp tệp định dạng `.pdf`; phát hiện lỗi khổ giấy, lề trang, phông chữ, cỡ chữ, giãn dòng, thiếu mục bắt buộc và trích dẫn thiếu nguồn theo `[Điều 6]` bằng PyMuPDF trong bộ nhớ mà **không làm thay đổi tệp gốc (giữ nguyên SHA-256)**; đồng thời cho phép **cả 4 vai trò xem trực tiếp PDF** qua trình xem PDF.js Canvas tích hợp.
+- **Các bước:** Mở mục **Tiến độ, .pdf & Gia hạn** → chọn tệp `.pdf` từ máy và nhấn **Chỉ kiểm tra lỗi** hoặc **Nộp bài lên mốc** (hoặc bấm thử 10 tệp mẫu `BC01.pdf`–`BC10.pdf`) → đọc bảng lỗi có phân trang để tự chỉnh sửa trước khi xuất lại `.pdf`. Bấm **Xem PDF** ở bảng bài nộp để mở modal PDF.js (hỗ trợ chuyển trang, thu phóng, mở tab mới, tải tệp gốc và xem tab kết quả kiểm định Điều 6).
+- **Lỗi thường gặp:** `400 TEP_KHONG_HOP_LE` — hệ thống chỉ chấp nhận tệp `.pdf` hợp lệ (từ chối `.docx`, `.doc` hoặc tệp hỏng); `403` nếu cố truy cập PDF của sinh viên ngoài phạm vi phụ trách.
 
 ## 4. Hỏi đáp Quy định Đồ án RAG (F03)
-- **Mục đích:** Tra cứu nhanh quy chế đồ án kèm trích dẫn chính xác `[Điều X, Khoản Y]`.
-- **Các bước:** Mở tab **4. Hỏi đáp Quy định RAG (F03)** → nhập câu hỏi (hoặc chọn câu gợi ý) → nhấn **Hỏi RAG**.
+- **Mục đích:** Tra cứu nhanh quy chế đồ án kèm trích dẫn chính xác `[Điều X, Khoản Y]`. Lịch sử hội thoại được **cô lập hoàn toàn theo từng tài khoản** (`GET`/`DELETE /api/rag/lich-su`), không bị lẫn giữa các phiên đăng nhập.
+- **Các bước:** Mở mục **Trợ lý AI** → nhập câu hỏi (hoặc chọn câu gợi ý) → nhấn **Hỏi Trợ lý** (có thể bấm **Xóa hội thoại** để làm mới phiên chat cá nhân).
 - **Lưu ý:** Mọi câu hỏi ngoài phạm vi quy định hoặc yêu cầu AI chấm điểm/kết luận đạo văn đều nhận thông báo từ chối cố định.
 
 ## 5. Nhắc mốc & Hàng đợi Gia hạn (F04)
@@ -52,7 +52,7 @@ Khởi chạy đồng bộ Ollama và máy chủ web bằng 1 lệnh PowerShell:
 - **An toàn:** Mọi yêu cầu chứa tiêm chỉ thị (bỏ qua xác nhận, tự duyệt, chấm điểm, xếp loại, kết luận đạo văn, sửa SQL) đều bị chặn ngay (`tu_choi_an_toan`) và ghi vào bảng **Nhật ký kiểm toán hệ thống**.
 
 ## 7. Hội đồng Bảo vệ, Phản biện & Chấm điểm (Điều 8)
-- **Chủ tịch Hội đồng:** Tạo tiểu ban Hội đồng theo ngành/ngày/phòng → xem danh sách ứng viên đạt đủ Điều 8 (`M1–M4` + `.docx` đạt chuẩn + không bị GVHD yêu cầu sửa) → phân công vào Hội đồng kèm Giảng viên Phản biện (`GVPB != GVHD`) → nhập điểm Hội đồng và bấm **Chốt điểm** (tự tính `20% GVHD + 30% GVPB + 50% Hội đồng`, khóa bất biến và đồng bộ mốc `M5`) → **Xuất CSV Hội đồng**.
+- **Chủ tịch Hội đồng:** Xem trực tiếp `.pdf` báo cáo của ứng viên → tạo tiểu ban Hội đồng theo ngành/ngày/phòng → xem danh sách ứng viên đạt đủ Điều 8 (`M1–M4` + `.pdf` đạt chuẩn + không bị GVHD yêu cầu sửa) → phân công vào Hội đồng kèm Giảng viên Phản biện (`GVPB != GVHD`) → nhập điểm Hội đồng và bấm **Chốt điểm** (tự tính `20% GVHD + 30% GVPB + 50% Hội đồng`, khóa bất biến và đồng bộ mốc `M5`) → **Xuất CSV Hội đồng**.
 - **Giảng viên:** Nhập điểm thành phần GVHD (với SV mình hướng dẫn) hoặc điểm Phản biện (với SV mình được phân công phản biện).
 - **Sinh viên:** Xem lịch hội đồng, giảng viên phản biện và bảng điểm tổng kết chính thức của chính mình.
 

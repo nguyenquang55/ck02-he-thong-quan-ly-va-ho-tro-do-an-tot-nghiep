@@ -3,19 +3,19 @@
 ## 1. Sơ đồ thành phần
 ```mermaid
 flowchart LR
-  ND([Sinh viên / GVHD / Thư ký khoa / Chủ tịch HĐ]) --> UI[Giao diện web Đăng nhập & 8 phân hệ · web/]
+  ND([Sinh viên / GVHD / Thư ký khoa / Chủ tịch HĐ]) --> UI[Giao diện web ES Modules + PDF.js Canvas · web/]
   UI -- Cookie HttpOnly / Bearer + JSON --> AUTH[Xác thực & RBAC · app/auth.py]
   AUTH --> API[FastAPI · app/main.py + 11 routers]
   API --> F01[app/trung_de_tai.py · ngan_hang_de_tai.py]
-  API --> F02[app/kiem_tra_docx.py · F02]
+  API --> F02[app/kiem_tra_docx.py · PyMuPDF F02]
   API --> F03[app/rag.py · F03]
   API --> F04[app/nhac_moc.py · quan_tri_dot.py · khieu_nai.py]
   API --> F05[app/thong_ke.py · F05]
   API --> F06[app/agent.py · F06 M8]
   API --> HD[app/hoi_dong.py · Hội đồng Điều 8]
-  F01 & F04 & F05 & F06 & HD --> DB[(SQLite WAL + CHECK + Trigger · app/db.py)]
+  F01 & F03 & F04 & F05 & F06 & HD --> DB[(SQLite WAL + 13 BEGIN IMMEDIATE + Trigger · app/db.py)]
   F01 & F03 -. khi LLM_MODE!=offline .-> OL[Ollama cục bộ · app/llm.py]
-  F02 -. chỉ đọc BytesIO .-> DOCX[Tệp báo cáo .docx]
+  F02 -. chỉ đọc stream bytes .-> PDF[Tệp báo cáo .pdf & out/uploads/]
 ```
 
 ## 2. Luồng chính (khớp 1-1 với mã nguồn)
@@ -82,13 +82,13 @@ sequenceDiagram
 | `POST` | `/api/de-tai/dang-ky` | Đăng ký đề tài (`sinh_vien` tự đăng ký hoặc `thu_ky_khoa` ngoại lệ) | `201`, `401`, `403`, `404`, `409`, `422` |
 | `POST` | `/api/de-tai/{ma_de_tai}/duyet`, `/xac-nhan-gv`, `/huy` | Duyệt đề tài trùng; GVHD xác nhận tiếp nhận/từ chối hướng dẫn; hủy đề tài trước mốc M2 | `200`, `401`, `403`, `404`, `409` |
 | `GET` | `/api/bao-cao/mau` | Liệt kê 10 tệp báo cáo mẫu và nhãn lỗi | `200`, `401` |
-| `POST` | `/api/bao-cao/kiem-tra` | Kiểm tra `.docx` (multipart, raw binary, JSON base64) | `200`, `400`, `401`, `403` |
-| `POST` | `/api/bao-cao/kiem-tra-mau/{ten_tep}` | Kiểm tra nhanh từng tệp mẫu `BC01.docx`–`BC10.docx` | `200`, `400`, `401`, `404` |
-| `POST` | `/api/rag/hoi` | Hỏi đáp quy định có trích dẫn `[Điều X, Khoản Y]` | `200`, `401`, `422` |
+| `POST` | `/api/bao-cao/kiem-tra` | Kiểm tra `.pdf` bằng PyMuPDF trong bộ nhớ (trả `400 TEP_KHONG_HOP_LE` nếu không phải `.pdf`) | `200`, `400`, `401`, `403` |
+| `POST` | `/api/bao-cao/kiem-tra-mau/{ten_tep}` | Kiểm tra nhanh từng tệp mẫu `BC01.pdf`–`BC10.pdf` | `200`, `400`, `401`, `404` |
+| `POST`/`GET`/`DELETE` | `/api/rag/hoi`, `/api/rag/lich-su` | Hỏi đáp quy định có trích dẫn `[Điều X, Khoản Y]` và quản lý lịch sử hội thoại cô lập theo từng tài khoản | `200`, `401`, `422` |
 | `GET` | `/api/moc-tien-do`, `/api/nhac-moc/lich-su` | Xem danh mục mốc `M1`–`M5` và lịch sử nhắc mốc | `200`, `401` |
-| `GET`/`POST` | `/api/bao-ve/dieu-kien`, `/api/nop-bai`, `/api/nop-bai/phu-trach`, `/api/nop-bai/{id}/danh-gia` | Timeline 5 mốc & Điều 8; nộp `.docx`; GVHD chấm Đạt/Yêu cầu sửa theo mốc | `200`, `400`, `401`, `403`, `409`, `422` |
+| `GET`/`POST` | `/api/bao-ve/dieu-kien`, `/api/nop-bai`, `/api/nop-bai/phu-trach`, `/api/nop-bai/{id}/danh-gia`, `/xem`, `/tai-ve` | Timeline 5 mốc & Điều 8; nộp `.pdf` lưu tệp vật lý + SHA-256; xem trực tiếp PDF.js 4 vai trò (chặn `403` tài khoản lạ); GVHD chấm Đạt/Sửa | `200`, `400`, `401`, `403`, `404`, `409`, `422` |
 | `POST` | `/api/nhac-moc/chay` | Chạy quét nhắc mốc idempotent (tôn trọng hạn hiệu lực gia hạn) | `200`, `401`, `403`, `422` |
-| `POST`/`GET` | `/api/gia-han`, `/api/gia-han/{id}/y-kien-gv` | Gửi đơn gia hạn (1–7 ngày, cửa sổ 24h, đính kèm minh chứng); GVHD gửi ý kiến đồng thuận | `201`, `200`, `400`, `401`, `403`, `404`, `409`, `422` |
+| `POST`/`GET` | `/api/gia-han`, `/api/gia-han/{id}/y-kien-gv`, `/api/gia-han/{id}/minh-chung` | Gửi đơn gia hạn (1–7 ngày, cửa sổ 24h, đính kèm minh chứng); GVHD gửi ý kiến đồng thuận; xem/tải tệp minh chứng có kiểm soát quyền | `201`, `200`, `400`, `401`, `403`, `404`, `409`, `422` |
 | `POST` | `/api/gia-han/{id}/duyet` | Thư ký khoa hoặc Chủ tịch HĐ duyệt/từ chối đơn gia hạn (Điều 5 Khoản 3) | `200`, `401`, `403`, `404`, `409` |
 | `GET`/`POST` | `/api/hoi-dong`, `/ung-vien`, `/{ma_hd}/phan-cong`, `/phan-cong/{id}/cham-diem`, `/xuat-csv` | Lập hội đồng bảo vệ, phân công GVPB (`!= GVHD`), chấm điểm theo vai trò, chốt điểm bất biến & xuất CSV (Điều 8) | `200`, `201`, `401`, `403`, `404`, `409`, `422` |
 | `GET`/`POST` | `/api/ngan-hang-de-tai`, `/{ma}/trang-thai`, `/{ma}/chon` | Ngân hàng đề tài gợi ý GVHD (`1–5` suất) và SV chọn đăng ký nguyên tử | `200`, `201`, `401`, `403`, `404`, `409`, `422` |
@@ -103,7 +103,8 @@ sequenceDiagram
 - **`giang_vien`**: `ma_gv` (`PK`), `han_muc > 0`, `CHECK (so_sv_hien_tai >= 0 AND so_sv_hien_tai <= han_muc)`.
 - **`de_tai`**: `id` (`PK`), `ma_de_tai` (`UNIQUE`), `ma_gv` (`FK -> giang_vien`), `CHECK (trang_thai IN ('da_duyet','cho_duyet','tu_choi','luu_tru'))`, chỉ mục duy nhất bán phần `uq_de_tai_sv_hoat_dong` bảo đảm mỗi sinh viên chỉ có tối đa 1 đề tài hoạt động, Trigger `trg_chan_vuot_han_muc_gv` chặn `INSERT` vượt `han_muc`.
 - **`moc_tien_do`**: `ma_moc` (`PK`).
-- **`nop_bai`**: `UNIQUE (ma_sv, ma_moc)`, `CHECK (trang_thai IN ('da_nop','nop_tre','chua_nop'))`.
+- **`nop_bai`**: `UNIQUE (ma_sv, ma_moc)`, `CHECK (trang_thai IN ('da_nop','nop_tre','chua_nop'))`, kèm `ten_tep`, `duong_dan_tep`, `sha256_tep`, `dat_chuan_docx`, `so_loi_docx`, `chi_tiet_loi_json` lưu vết tệp `.pdf` thực tế tại `out/uploads/`.
+- **`rag_lich_su`**: Lưu hội thoại hỏi đáp quy chế tách biệt theo `tai_khoan_id` (đảm bảo cô lập tuyệt đối giữa các phiên đăng nhập khác nhau).
 - **`nhac_moc_log`**: `khoa_chong_trung` (`UNIQUE`) bảo đảm nhắc mốc idempotent (`INSERT OR IGNORE`).
 - **`hang_doi_gia_han`**: `CHECK (so_ngay_xin BETWEEN 1 AND 7)`, `CHECK (trang_thai IN ('cho_duyet','da_duyet','tu_choi'))`.
 - **`de_xuat_ghi_ai`**: `ma_xac_nhan` (`PK`), `CHECK (trang_thai IN ('cho_xac_nhan','da_thuc_thi','da_huy'))`.
@@ -130,7 +131,7 @@ sequenceDiagram
    - *Bối cảnh:* Cần xác thực thật có thu hồi phiên khi đăng xuất, chống giả mạo mã sinh viên/giảng viên và sẵn sàng cho `AUTH_MODE=header` khi triển khai sau SSO.
    - *Lựa chọn:* Băm mật khẩu bằng `scrypt`, lưu băm token phiên trong bảng `phien_dang_nhap` (cấp qua cookie `HttpOnly` hoặc `Bearer`), và ép kiểm tra vai trò qua `yeu_cau_vai_tro(...)` ở tầng dependency FastAPI.
    - *Hệ quả:* Đăng xuất thu hồi phiên ngay lập tức; `X-Admin-Key` chỉ còn giữ làm khóa fallback cho script dịch vụ nội bộ.
-5. **ADR-05 — Tách router mô-đun (`app/routers/*`) & Matplotlib `Figure` không dùng global `pyplot`:**
-   - *Bối cảnh:* Giữ mã nguồn gọn nhẹ khi mở rộng tính năng nộp bài `.docx`, bảo vệ, phân trang và vẽ biểu đồ đồng thời dưới FastAPI threadpool.
-   - *Lựa chọn:* Nhóm endpoint theo miền nghiệp vụ (`auth_router`, `topics_router`, `docx_router`, `rag_router`, `milestones_router`, `stats_router`, `agent_router`) dùng chung `app/schemas.py`, và vẽ biểu đồ trực tiếp qua `Figure` + `FigureCanvasAgg`.
-   - *Hệ quả:* Bảo toàn 100% đường dẫn API và bảo đảm thread-safe tuyệt đối khi nhiều người dùng tải biểu đồ cùng lúc.
+5. **ADR-05 — Tách 11 router mô-đun (`app/routers/*`), FE không build step + PDF.js cục bộ & Matplotlib thread-safe:**
+   - *Bối cảnh:* Giữ mã nguồn gọn nhẹ khi mở rộng tính năng nộp & xem trực tiếp `.pdf`, hội đồng bảo vệ, phân trang 15 bảng và vẽ biểu đồ đồng thời dưới FastAPI threadpool.
+   - *Lựa chọn:* Tách 11 router (`auth_router`, `topics_router`, `topic_bank_router`, `docx_router`, `rag_router`, `milestones_router`, `defense_router`, `terms_router`, `appeals_router`, `stats_router`, `agent_router`) dùng chung `app/schemas.py`; FE chạy Vanilla ES Modules + `web/vendor/pdfjs/` phục vụ tĩnh cùng nguồn gốc từ FastAPI; vẽ biểu đồ trực tiếp qua `Figure` + `FigureCanvasAgg`.
+   - *Hệ quả:* Bảo toàn 100% đường dẫn API, không cần Node.js/build step, xem PDF mượt mà trên cả 4 vai trò và bảo đảm thread-safe tuyệt đối.
