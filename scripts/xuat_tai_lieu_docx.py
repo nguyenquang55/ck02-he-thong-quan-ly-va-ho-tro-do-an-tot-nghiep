@@ -1,5 +1,10 @@
 """Xuất toàn bộ hồ sơ quản lý nhóm & tài liệu kỹ thuật sang định dạng Word (.docx) chuẩn A4.
 
+Đặc tả trình bày:
+- Trang bìa Trường Đại học Việt Nhật (ĐHQGHN) kèm logo chính thức `docs/assets/vju_logo.png`.
+- Mục lục tự động (Word TOC field + Heading 1/2/3 chuẩn + tự động cập nhật số trang).
+- Bảng dữ liệu sử dụng nền header màu xanh nhạt (`#DBEAFE`) chữ xanh đậm (`#1E3A8A`).
+
 Chạy:
     python scripts/xuat_tai_lieu_docx.py
 Đầu ra:
@@ -20,14 +25,20 @@ from docx.shared import Cm, Pt, RGBColor
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 OUT_DIR = DOCS / "docx"
+LOGO_PATH = DOCS / "assets" / "vju_logo.png"
 
-ACCENT_HEX = "82141A"
-ACCENT_RGB = RGBColor(0x82, 0x14, 0x1A)
+# Bảng màu học thuật xanh nhạt — tối giản, rõ nét khi in
+TBL_HEADER_BG_HEX = "DBEAFE"     # Xanh dương nhạt cho header bảng
+TBL_HEADER_TXT_RGB = RGBColor(0x1E, 0x3A, 0x8A)  # Xanh navy đậm
+TBL_BORDER_HEX = "93C5FD"
+TBL_BOTTOM_HEX = "2563EB"
+ROW_ALT_HEX = "F8FAFC"
+
+NAVY_RGB = RGBColor(0x1E, 0x3A, 0x8A)
+BLUE_ACCENT_RGB = RGBColor(0x1D, 0x4E, 0xD8)
 INK_900 = RGBColor(0x0F, 0x17, 0x2A)
 INK_700 = RGBColor(0x33, 0x41, 0x55)
 INK_500 = RGBColor(0x64, 0x74, 0x8B)
-ROW_ALT_HEX = "F8FAFC"
-BORDER_HEX = "CBD5E1"
 
 
 def _set_cell_shading(cell, fill_hex: str) -> None:
@@ -36,7 +47,7 @@ def _set_cell_shading(cell, fill_hex: str) -> None:
     tc_pr.append(shd)
 
 
-def _set_cell_margins(cell, top=80, bottom=80, left=120, right=120) -> None:
+def _set_cell_margins(cell, top=80, bottom=80, left=110, right=110) -> None:
     tc_pr = cell._tc.get_or_add_tcPr()
     tc_mar = OxmlElement("w:tcMar")
     for side, val in (("top", top), ("bottom", bottom), ("left", left), ("right", right)):
@@ -51,18 +62,194 @@ def _set_table_borders(table) -> None:
     tbl_pr = table._tbl.tblPr
     borders = parse_xml(
         f'<w:tblBorders {nsdecls("w")}>'
-        f'<w:top w:val="single" w:sz="4" w:space="0" w:color="{BORDER_HEX}"/>'
-        f'<w:bottom w:val="single" w:sz="6" w:space="0" w:color="{ACCENT_HEX}"/>'
-        f'<w:left w:val="single" w:sz="4" w:space="0" w:color="{BORDER_HEX}"/>'
-        f'<w:right w:val="single" w:sz="4" w:space="0" w:color="{BORDER_HEX}"/>'
-        f'<w:insideH w:val="single" w:sz="4" w:space="0" w:color="{BORDER_HEX}"/>'
-        f'<w:insideV w:val="single" w:sz="4" w:space="0" w:color="{BORDER_HEX}"/>'
+        f'<w:top w:val="single" w:sz="6" w:space="0" w:color="{TBL_BOTTOM_HEX}"/>'
+        f'<w:bottom w:val="single" w:sz="6" w:space="0" w:color="{TBL_BOTTOM_HEX}"/>'
+        f'<w:left w:val="single" w:sz="4" w:space="0" w:color="{TBL_BORDER_HEX}"/>'
+        f'<w:right w:val="single" w:sz="4" w:space="0" w:color="{TBL_BORDER_HEX}"/>'
+        f'<w:insideH w:val="single" w:sz="4" w:space="0" w:color="{TBL_BORDER_HEX}"/>'
+        f'<w:insideV w:val="single" w:sz="4" w:space="0" w:color="{TBL_BORDER_HEX}"/>'
         "</w:tblBorders>"
     )
     tbl_pr.append(borders)
 
 
-def _init_doc(doc_title: str, subtitle: str = "") -> Document:
+def _set_cover_page_border(section) -> None:
+    """Thêm khung viền trang bìa gọn gàng chỉ hiển thị ở trang đầu tiên (firstPage)."""
+    sect_pr = section._sectPr
+    pg_borders = parse_xml(
+        f'<w:pgBorders {nsdecls("w")} w:offsetFrom="page" w:display="firstPage">'
+        f'<w:top w:val="double" w:sz="12" w:space="24" w:color="1E3A8A"/>'
+        f'<w:left w:val="double" w:sz="12" w:space="24" w:color="1E3A8A"/>'
+        f'<w:bottom w:val="double" w:sz="12" w:space="24" w:color="1E3A8A"/>'
+        f'<w:right w:val="double" w:sz="12" w:space="24" w:color="1E3A8A"/>'
+        "</w:pgBorders>"
+    )
+    sect_pr.append(pg_borders)
+
+
+def _enable_update_fields_on_open(doc: Document) -> None:
+    settings = doc.settings.element
+    update_fields = OxmlElement("w:updateFields")
+    update_fields.set(qn("w:val"), "true")
+    settings.append(update_fields)
+
+
+def _configure_styles(doc: Document) -> None:
+    normal = doc.styles["Normal"]
+    normal.font.name = "Times New Roman"
+    normal.font.size = Pt(12)
+    normal.font.color.rgb = INK_900
+    normal.paragraph_format.line_spacing = 1.25
+    normal.paragraph_format.space_after = Pt(4)
+
+    for level, size, color in (
+        ("Heading 1", 14.5, NAVY_RGB),
+        ("Heading 2", 13.0, BLUE_ACCENT_RGB),
+        ("Heading 3", 12.0, INK_900),
+    ):
+        st = doc.styles[level]
+        st.font.name = "Times New Roman"
+        st.font.size = Pt(size)
+        st.font.bold = True
+        st.font.color.rgb = color
+        st.paragraph_format.space_before = Pt(10 if level != "Heading 3" else 6)
+        st.paragraph_format.space_after = Pt(4)
+
+
+def _add_cover_page(doc: Document, doc_title: str, subtitle: str, extra_meta: list[tuple[str, str]] | None = None) -> None:
+    p_vnu = doc.add_paragraph()
+    p_vnu.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_vnu.paragraph_format.space_before = Pt(10)
+    p_vnu.paragraph_format.space_after = Pt(2)
+    r1 = p_vnu.add_run("ĐẠI HỌC QUỐC GIA HÀ NỘI")
+    r1.font.name = "Times New Roman"
+    r1.font.size = Pt(13)
+    r1.font.bold = True
+    r1.font.color.rgb = INK_700
+
+    p_vju = doc.add_paragraph()
+    p_vju.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_vju.paragraph_format.space_after = Pt(16)
+    r2 = p_vju.add_run("TRƯỜNG ĐẠI HỌC VIỆT NHẬT")
+    r2.font.name = "Times New Roman"
+    r2.font.size = Pt(15)
+    r2.font.bold = True
+    r2.font.color.rgb = NAVY_RGB
+
+    if LOGO_PATH.is_file():
+        p_logo = doc.add_paragraph()
+        p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_logo.paragraph_format.space_before = Pt(8)
+        p_logo.paragraph_format.space_after = Pt(22)
+        p_logo.add_run().add_picture(str(LOGO_PATH), width=Cm(7.5))
+
+    p_course = doc.add_paragraph()
+    p_course.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_course.paragraph_format.space_after = Pt(6)
+    rc = p_course.add_run("HỌC PHẦN: CSE3051 — CÁC CÔNG CỤ TRONG TRÍ TUỆ NHÂN TẠO")
+    rc.font.name = "Times New Roman"
+    rc.font.size = Pt(12)
+    rc.font.bold = True
+    rc.font.color.rgb = INK_700
+
+    p_proj = doc.add_paragraph()
+    p_proj.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_proj.paragraph_format.space_after = Pt(18)
+    rp = p_proj.add_run("ĐỀ TÀI: HỆ THỐNG QUẢN LÝ VÀ HỖ TRỢ ĐỒ ÁN TỐT NGHIỆP (CK02)")
+    rp.font.name = "Times New Roman"
+    rp.font.size = Pt(12.5)
+    rp.font.bold = True
+    rp.font.color.rgb = BLUE_ACCENT_RGB
+
+    p_title = doc.add_paragraph()
+    p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_title.paragraph_format.space_before = Pt(6)
+    p_title.paragraph_format.space_after = Pt(8)
+    rt = p_title.add_run(doc_title)
+    rt.font.name = "Times New Roman"
+    rt.font.size = Pt(19)
+    rt.font.bold = True
+    rt.font.color.rgb = NAVY_RGB
+
+    if subtitle:
+        p_sub = doc.add_paragraph()
+        p_sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_sub.paragraph_format.space_after = Pt(28)
+        rs = p_sub.add_run(subtitle)
+        rs.font.name = "Times New Roman"
+        rs.font.size = Pt(11.5)
+        rs.font.italic = True
+        rs.font.color.rgb = INK_500
+
+    meta_rows = extra_meta or [
+        ("Nhóm thực hiện", "Nguyễn Thế Quang (Trưởng nhóm · Back-end)\nBùi Quang Vinh (Back-end · Front-end)"),
+        ("Ghi chú thành viên", "Phạm Văn Quang: không liên lạc được trong suốt dự án (đánh giá 0 điểm)"),
+        ("Kho mã nguồn", "github.com/nguyenquang55/ck02-he-thong-quan-ly-va-ho-tro-do-an-tot-nghiep"),
+        ("Phiên bản phát hành", "Release v1.0 · Kiểm thử tự động 48/48 passed · 7/7 KPI đạt ngưỡng"),
+    ]
+    tbl = doc.add_table(rows=len(meta_rows), cols=2)
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    _set_table_borders(tbl)
+    for idx, (k, v) in enumerate(meta_rows):
+        c0, c1 = tbl.rows[idx].cells
+        _set_cell_shading(c0, TBL_HEADER_BG_HEX)
+        _set_cell_margins(c0, top=80, bottom=80, left=120, right=120)
+        _set_cell_margins(c1, top=80, bottom=80, left=120, right=120)
+        c0.width = Cm(4.6)
+        c1.width = Cm(11.2)
+        p0 = c0.paragraphs[0]
+        p0.paragraph_format.space_after = Pt(0)
+        _add_inline_runs(p0, k, font_size=11, color=TBL_HEADER_TXT_RGB, default_bold=True)
+        p1 = c1.paragraphs[0]
+        p1.paragraph_format.space_after = Pt(0)
+        _add_inline_runs(p1, v, font_size=11, color=INK_900)
+
+    p_footer = doc.add_paragraph()
+    p_footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_footer.paragraph_format.space_before = Pt(52)
+    p_footer.paragraph_format.space_after = Pt(0)
+    rf = p_footer.add_run("Hà Nội, tháng 12 năm 2026")
+    rf.font.name = "Times New Roman"
+    rf.font.size = Pt(12)
+    rf.font.bold = True
+    rf.font.color.rgb = INK_700
+
+    doc.add_page_break()
+
+
+def _add_toc_page(doc: Document) -> None:
+    """Thêm trang Mục lục tự động (Word TOC field)."""
+    p_head = doc.add_paragraph()
+    p_head.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_head.paragraph_format.space_before = Pt(4)
+    p_head.paragraph_format.space_after = Pt(12)
+    rh = p_head.add_run("MỤC LỤC")
+    rh.font.name = "Times New Roman"
+    rh.font.size = Pt(16)
+    rh.font.bold = True
+    rh.font.color.rgb = NAVY_RGB
+
+    p_toc = doc.add_paragraph()
+    p_toc.paragraph_format.space_after = Pt(6)
+    run = p_toc.add_run()
+    fld_begin = OxmlElement("w:fldChar")
+    fld_begin.set(qn("w:fldCharType"), "begin")
+    instr = OxmlElement("w:instrText")
+    instr.set(qn("xml:space"), "preserve")
+    instr.text = 'TOC \\o "1-3" \\h \\z \\u'
+    fld_sep = OxmlElement("w:fldChar")
+    fld_sep.set(qn("w:fldCharType"), "separate")
+    fld_end = OxmlElement("w:fldChar")
+    fld_end.set(qn("w:fldCharType"), "end")
+    run._r.append(fld_begin)
+    run._r.append(instr)
+    run._r.append(fld_sep)
+    run._r.append(fld_end)
+
+    doc.add_page_break()
+
+
+def _init_doc(doc_title: str, subtitle: str = "", extra_meta: list[tuple[str, str]] | None = None) -> Document:
     doc = Document()
     for sec in doc.sections:
         sec.page_width = Cm(21.0)
@@ -71,39 +258,12 @@ def _init_doc(doc_title: str, subtitle: str = "") -> Document:
         sec.bottom_margin = Cm(2.0)
         sec.left_margin = Cm(3.0)
         sec.right_margin = Cm(2.0)
+        _set_cover_page_border(sec)
 
-    normal = doc.styles["Normal"]
-    normal.font.name = "Times New Roman"
-    normal.font.size = Pt(12)
-    normal.font.color.rgb = INK_900
-    normal.paragraph_format.line_spacing = 1.25
-    normal.paragraph_format.space_after = Pt(4)
-
-    p_kicker = doc.add_paragraph()
-    p_kicker.paragraph_format.space_after = Pt(2)
-    r_k = p_kicker.add_run("CSE3051 · DỰ ÁN CUỐI KỲ CK02 · HỆ THỐNG QUẢN LÝ & HỖ TRỢ ĐỒ ÁN TỐT NGHIỆP")
-    r_k.font.name = "Times New Roman"
-    r_k.font.size = Pt(9.5)
-    r_k.font.bold = True
-    r_k.font.color.rgb = ACCENT_RGB
-
-    p_title = doc.add_paragraph()
-    p_title.paragraph_format.space_after = Pt(4)
-    r_t = p_title.add_run(doc_title)
-    r_t.font.name = "Times New Roman"
-    r_t.font.size = Pt(18)
-    r_t.font.bold = True
-    r_t.font.color.rgb = INK_900
-
-    if subtitle:
-        p_sub = doc.add_paragraph()
-        p_sub.paragraph_format.space_after = Pt(10)
-        r_s = p_sub.add_run(subtitle)
-        r_s.font.name = "Times New Roman"
-        r_s.font.size = Pt(10.5)
-        r_s.font.italic = True
-        r_s.font.color.rgb = INK_500
-
+    _configure_styles(doc)
+    _enable_update_fields_on_open(doc)
+    _add_cover_page(doc, doc_title, subtitle, extra_meta=extra_meta)
+    _add_toc_page(doc)
     return doc
 
 
@@ -141,15 +301,19 @@ def _add_table(doc: Document, headers: list[str], rows: list[list[str]]) -> None
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     _set_table_borders(table)
 
+    # Lặp lại dòng tiêu đề khi bảng sang trang mới
+    tr_pr = table.rows[0]._tr.get_or_add_trPr()
+    tr_pr.append(OxmlElement("w:tblHeader"))
+
     hdr_cells = table.rows[0].cells
     for c_idx, h_text in enumerate(headers):
         cell = hdr_cells[c_idx]
-        _set_cell_shading(cell, ACCENT_HEX)
+        _set_cell_shading(cell, TBL_HEADER_BG_HEX)
         _set_cell_margins(cell, top=90, bottom=90, left=100, right=100)
         p = cell.paragraphs[0]
         p.paragraph_format.space_after = Pt(0)
         p.paragraph_format.line_spacing = 1.15
-        _add_inline_runs(p, h_text.strip(), font_size=10.5, color=RGBColor(0xFF, 0xFF, 0xFF), default_bold=True)
+        _add_inline_runs(p, h_text.strip(), font_size=10.5, color=TBL_HEADER_TXT_RGB, default_bold=True)
 
     for r_idx, row in enumerate(rows):
         cells = table.rows[r_idx + 1].cells
@@ -168,7 +332,7 @@ def _add_table(doc: Document, headers: list[str], rows: list[list[str]]) -> None
     spacer.paragraph_format.space_after = Pt(4)
 
 
-def _append_markdown(doc: Document, md_text: str, skip_first_h1: bool = False) -> None:
+def _append_markdown(doc: Document, md_text: str, skip_first_h1: bool = False, heading_offset: int = 0) -> None:
     lines = md_text.splitlines()
     i = 0
     in_code = False
@@ -205,7 +369,6 @@ def _append_markdown(doc: Document, md_text: str, skip_first_h1: bool = False) -
             i += 1
             continue
 
-        # Markdown table
         if stripped.startswith("|") and i + 1 < len(lines) and re.match(r"^\|[\s:\-|]+\|$", lines[i + 1].strip()):
             headers = [c.strip() for c in stripped.strip("|").split("|")]
             i += 2
@@ -222,38 +385,20 @@ def _append_markdown(doc: Document, md_text: str, skip_first_h1: bool = False) -
                 skipped_h1 = True
                 i += 1
                 continue
-            p = doc.add_paragraph()
-            p.paragraph_format.space_before = Pt(10)
-            p.paragraph_format.space_after = Pt(4)
-            r = p.add_run(stripped[2:].strip())
-            r.font.name = "Times New Roman"
-            r.font.size = Pt(15)
-            r.font.bold = True
-            r.font.color.rgb = ACCENT_RGB
+            lvl = min(3, 1 + heading_offset)
+            doc.add_heading(stripped[2:].strip(), level=lvl)
             i += 1
             continue
 
         if stripped.startswith("## "):
-            p = doc.add_paragraph()
-            p.paragraph_format.space_before = Pt(10)
-            p.paragraph_format.space_after = Pt(4)
-            r = p.add_run(stripped[3:].strip())
-            r.font.name = "Times New Roman"
-            r.font.size = Pt(13.5)
-            r.font.bold = True
-            r.font.color.rgb = ACCENT_RGB
+            lvl = min(3, (1 if heading_offset == 0 else 2))
+            doc.add_heading(stripped[3:].strip(), level=lvl)
             i += 1
             continue
 
         if stripped.startswith("### "):
-            p = doc.add_paragraph()
-            p.paragraph_format.space_before = Pt(6)
-            p.paragraph_format.space_after = Pt(3)
-            r = p.add_run(stripped[4:].strip())
-            r.font.name = "Times New Roman"
-            r.font.size = Pt(12)
-            r.font.bold = True
-            r.font.color.rgb = INK_900
+            lvl = min(3, (2 if heading_offset == 0 else 3))
+            doc.add_heading(stripped[4:].strip(), level=lvl)
             i += 1
             continue
 
@@ -292,7 +437,8 @@ def _append_markdown(doc: Document, md_text: str, skip_first_h1: bool = False) -
 
 def _build_single_md(out_name: str, title: str, subtitle: str, md_path: Path) -> Path:
     doc = _init_doc(title, subtitle)
-    _append_markdown(doc, md_path.read_text(encoding="utf-8"), skip_first_h1=True)
+    doc.add_heading(title, level=1)
+    _append_markdown(doc, md_path.read_text(encoding="utf-8"), skip_first_h1=True, heading_offset=1)
     target = OUT_DIR / out_name
     doc.save(str(target))
     return target
@@ -303,15 +449,8 @@ def _build_combined_md(out_name: str, title: str, subtitle: str, sections: list[
     for idx, (sec_title, md_path) in enumerate(sections):
         if idx > 0:
             doc.add_page_break()
-        p = doc.add_paragraph()
-        p.paragraph_format.space_before = Pt(4)
-        p.paragraph_format.space_after = Pt(6)
-        r = p.add_run(sec_title)
-        r.font.name = "Times New Roman"
-        r.font.size = Pt(15)
-        r.font.bold = True
-        r.font.color.rgb = ACCENT_RGB
-        _append_markdown(doc, md_path.read_text(encoding="utf-8"), skip_first_h1=True)
+        doc.add_heading(sec_title, level=1)
+        _append_markdown(doc, md_path.read_text(encoding="utf-8"), skip_first_h1=True, heading_offset=1)
     target = OUT_DIR / out_name
     doc.save(str(target))
     return target
@@ -319,9 +458,16 @@ def _build_combined_md(out_name: str, title: str, subtitle: str, sections: list[
 
 def _build_peer_review_docx(out_name: str, reviewer_name: str, reviewer_role: str, rows: list[list[str]]) -> Path:
     doc = _init_doc(
-        f"PHIẾU ĐÁNH GIÁ CHÉO THÀNH VIÊN NHÓM (NỘP RIÊNG)",
-        f"Người đánh giá: {reviewer_name} ({reviewer_role}) · Ngày lập: 18/12/2026 · Bảo mật gửi trực tiếp Giảng viên",
+        "PHIẾU ĐÁNH GIÁ CHÉO THÀNH VIÊN NHÓM",
+        f"Nộp riêng, bảo mật với nhóm · Người đánh giá: {reviewer_name} ({reviewer_role})",
+        extra_meta=[
+            ("Người lập phiếu", f"{reviewer_name} ({reviewer_role})"),
+            ("Ngày lập phiếu", "18/12/2026"),
+            ("Hình thức nộp", "Nộp riêng cho Giảng viên phụ trách học phần CSE3051"),
+            ("Ghi chú trọng yếu", "Phạm Văn Quang không liên lạc được để làm dự án — Đánh giá 0 điểm"),
+        ],
     )
+    doc.add_heading("1. Nguyên tắc và thang điểm đánh giá", level=1)
     p_note = doc.add_paragraph()
     _add_inline_runs(
         p_note,
@@ -330,14 +476,16 @@ def _build_peer_review_docx(out_name: str, reviewer_name: str, reviewer_role: st
         font_size=11.5,
         color=INK_700,
     )
+    doc.add_heading("2. Bảng đánh giá chi tiết từng thành viên", level=1)
     _add_table(
         doc,
         ["Thành viên được đánh giá", "Chất lượng", "Đúng hạn", "Hợp tác", "Chủ động", "Tổng điểm", "Nhận xét có dẫn chứng"],
         rows,
     )
+    doc.add_heading("3. Xác nhận của người đánh giá", level=1)
     p_sign = doc.add_paragraph()
     p_sign.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    p_sign.paragraph_format.space_before = Pt(16)
+    p_sign.paragraph_format.space_before = Pt(12)
     _add_inline_runs(
         p_sign,
         f"Hà Nội, ngày 18 tháng 12 năm 2026\n**Người lập phiếu (ký và ghi rõ họ tên)**\n\n\n**{reviewer_name}**",
