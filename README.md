@@ -3,11 +3,11 @@
 > Hệ thống quản lý & hỗ trợ đồ án tốt nghiệp toàn vòng đời với xác thực phiên (`scrypt` + cookie `HttpOnly`) & RBAC 4 vai trò (`sinh_vien`, `giang_vien`, `thu_ky_khoa`, `chu_tich_hd`), đăng ký đề tài chống trùng ngữ nghĩa & Ngân hàng đề tài gợi ý GVHD, kiểm soát hạn mức GVHD nguyên tử (`BEGIN IMMEDIATE`) trong SQLite, kiểm định định dạng báo cáo `.pdf` bằng PyMuPDF giữ nguyên SHA-256 kèm trình xem trực tiếp PDF.js 4 vai trò, hỏi đáp quy định RAG có trích dẫn `[Điều/Khoản]` & cô lập lịch sử theo tài khoản (hỗ trợ Ollama cục bộ `academic-advisor:latest` hoặc `offline`), nhắc mốc idempotent & gia hạn 2 cấp có minh chứng, Hội đồng bảo vệ / phân công phản biện (`GVPB != GVHD`) & chấm điểm cuối khóa `20/30/50%`, khiếu nại SLA 48 giờ làm việc, quản trị vòng đời học kỳ, phân trang 15 bảng, thống kê/CSV và Trợ lý Agent M8 có cổng xác nhận.
 
 ## Thành viên và vai trò
-| Họ tên | Vai trò | Phụ trách chính |
-|---|---|---|
-| Nguyễn Thế Quang | Lead · Back-end | Điều phối kế hoạch & Git/CI; SQLite WAL & khóa nguyên tử GVHD (`app/db.py`); Auth/RBAC (`app/auth.py`); chống trùng F01, RAG F03 & Agent cổng xác nhận F06 |
-| Bùi Quang Vinh | Back-end · Front-end | Các router FastAPI (`app/routers/*`); kiểm định `.pdf` Điều 6 bằng PyMuPDF giữ SHA-256 (`app/kiem_tra_docx.py`), Hội đồng, Nhắc mốc, Khiếu nại 48h; tích hợp FE–BE & bộ test KPI |
-| Phạm Văn Quang | Front-end · Tài liệu | Giao diện Web 4 vai trò (`web/`), trình xem PDF.js Canvas, phân trang 15 bảng & badge sub-tab; bộ tài liệu `docs/`, slide bảo vệ & video demo có phụ đề |
+| Họ tên | Vai trò | Phụ trách chính | Tình trạng đóng góp |
+|---|---|---|---|
+| Nguyễn Thế Quang | Lead · Back-end · Tiếp nhận FE & Tài liệu | Điều phối kế hoạch & Git/CI; SQLite WAL & khóa nguyên tử GVHD (`app/db.py`); Auth/RBAC (`app/auth.py`); chống trùng F01, RAG F03, Agent F06; đồng hoàn thiện giao diện Web, slide & video demo | Tham gia đầy đủ (100%) |
+| Bùi Quang Vinh | Back-end · Front-end · Tiếp nhận Tài liệu | Các router FastAPI (`app/routers/*`); kiểm định `.pdf` Điều 6 bằng PyMuPDF giữ SHA-256 (`app/kiem_tra_docx.py`), Hội đồng, Nhắc mốc, Khiếu nại 48h; tích hợp FE–BE, PDF.js, phân trang, bộ test KPI & hồ sơ tài liệu | Tham gia đầy đủ (100%) |
+| Phạm Văn Quang | Front-end · Tài liệu *(phân công ban đầu)* | Phân công ban đầu: giao diện Web & tài liệu | **Không liên lạc được trong suốt dự án — Đánh giá 0 điểm** (xem `docs/quan_ly_nhom/`) |
 
 ## Chạy nhanh (Windows PowerShell 1 lệnh hoặc 5 lệnh thủ công)
 Khởi động đồng bộ Ollama cục bộ (`D:\Ollama`) và máy chủ FastAPI:
