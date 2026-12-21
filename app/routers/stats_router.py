@@ -9,7 +9,7 @@ router = APIRouter()
 @router.get("/api/thong-ke/tong-quan")
 def api_thong_ke_tong_quan(
     dot: str | None = None,
-    _user: dict = Depends(auth.yeu_cau_vai_tro("giang_vien", "thu_ky_khoa", "chu_tich_hd")),
+    _user: dict = Depends(auth.yeu_cau_vai_tro("admin", "giang_vien", "thu_ky_khoa", "chu_tich_hd")),
 ):
     db.nap_du_lieu_mau_neu_trong()
     return thong_ke.thong_ke_tong_quan(dot=dot)
@@ -19,7 +19,7 @@ def api_thong_ke_tong_quan(
 def api_bieu_do(
     loai: str,
     dot: str | None = None,
-    _user: dict = Depends(auth.yeu_cau_vai_tro("giang_vien", "thu_ky_khoa", "chu_tich_hd")),
+    _user: dict = Depends(auth.yeu_cau_vai_tro("admin", "giang_vien", "thu_ky_khoa", "chu_tich_hd")),
 ):
     db.nap_du_lieu_mau_neu_trong()
     png_bytes = thong_ke.ve_bieu_do(loai, dot=dot)
@@ -30,7 +30,7 @@ def api_bieu_do(
 def api_xuat_csv(
     loai: str = "giang_vien",
     dot: str | None = None,
-    _user: dict = Depends(auth.yeu_cau_vai_tro("thu_ky_khoa", "chu_tich_hd")),
+    _user: dict = Depends(auth.yeu_cau_vai_tro("admin", "thu_ky_khoa", "chu_tich_hd")),
 ):
     db.nap_du_lieu_mau_neu_trong()
     ten_tep, csv_bytes = thong_ke.xuat_bao_cao_csv(loai, dot=dot)

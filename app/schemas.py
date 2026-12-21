@@ -16,6 +16,47 @@ class CapNhatTrangThaiTkIn(BaseModel):
     trang_thai: str = Field(..., pattern="^(hoat_dong|khoa)$")
 
 
+class TaoTaiKhoanIn(BaseModel):
+    ten_dang_nhap: str = Field(..., min_length=2, max_length=60)
+    mat_khau: str = Field(..., min_length=8, max_length=120)
+    ho_ten: str = Field(..., min_length=2, max_length=120)
+    vai_tro: str = Field(..., pattern="^(sinh_vien|giang_vien|thu_ky_khoa|chu_tich_hd|admin)$")
+    ma_lien_ket: str = Field(default="", max_length=60)
+    ty_le_tin_chi: float = Field(default=90.0, ge=0.0, le=100.0)
+    bi_ky_luat: bool = False
+
+
+class CapNhatTaiKhoanIn(BaseModel):
+    ho_ten: str | None = Field(default=None, min_length=2, max_length=120)
+    vai_tro: str | None = Field(default=None, pattern="^(sinh_vien|giang_vien|thu_ky_khoa|chu_tich_hd|admin)$")
+    ma_lien_ket: str | None = Field(default=None, max_length=60)
+    ty_le_tin_chi: float | None = Field(default=None, ge=0.0, le=100.0)
+    bi_ky_luat: bool | None = None
+
+
+class DatLaiMatKhauIn(BaseModel):
+    mat_khau_moi: str = Field(..., min_length=8, max_length=120)
+
+
+class TaoGiangVienIn(BaseModel):
+    ma_gv: str = Field(..., min_length=2, max_length=20)
+    ho_ten: str = Field(..., min_length=2, max_length=120)
+    hoc_vi: str = Field(..., min_length=2, max_length=30)
+    nganh: str = Field(..., min_length=2, max_length=20)
+    chuyen_mon: str = Field(default="", max_length=300)
+    han_muc: int = Field(default=6, ge=1, le=20)
+    email: str = Field(default="", max_length=120)
+
+
+class CapNhatGiangVienIn(BaseModel):
+    ho_ten: str | None = Field(default=None, min_length=2, max_length=120)
+    hoc_vi: str | None = Field(default=None, min_length=2, max_length=30)
+    nganh: str | None = Field(default=None, min_length=2, max_length=20)
+    chuyen_mon: str | None = Field(default=None, max_length=300)
+    han_muc: int | None = Field(default=None, ge=1, le=20)
+    email: str | None = Field(default=None, max_length=120)
+
+
 class KiemTraTrungIn(BaseModel):
     ten_de_tai: str = Field(..., min_length=5, max_length=300)
     tom_tat: str = Field(default="", max_length=2000)

@@ -17,6 +17,7 @@ import { ICONS } from "./js/icons.js";
 import { initLoginCanvas } from "./js/loginCanvas.js";
 import { apDungPhanQuyen, chonSubTab, chonTab } from "./js/rbac.js";
 import { closeAllFormDrawers, openFormDrawer, showToast } from "./js/ui.js";
+import { bindAdminEvents, resetAdminView, taiTrangAdmin } from "./js/views/admin.js";
 import { bindDashboardEvents, resetDashboardView, taiThongKe } from "./js/views/dashboard.js";
 import { bindDefenseEvents, taiHoiDong } from "./js/views/defense.js";
 import { bindDocViewerEvents, closeDocPreviewModal } from "./js/views/docViewer.js";
@@ -55,6 +56,7 @@ function resetClientSessionState() {
   resetDocxRagView();
   resetExtensionAgentView();
   resetDashboardView();
+  resetAdminView();
   resetTopicFilters();
   resetOperationFilters();
   resetOverlayFilters();
@@ -143,14 +145,19 @@ async function taiSucKhoe() {
 async function taiDuLieuSauDangNhap() {
   if (!store.user) return;
   const r = store.user.vai_tro;
-  const jobs = [
-    taiGiangVien(),
+  const jobs = [taiGiangVien()];
+  if (r === "admin") {
+    jobs.push(taiTrangAdmin(taiDuLieuSauDangNhap), taiThongKe(), taiNhatKy(), taiVanHanhVaNganHang(taiDuLieuSauDangNhap));
+    await Promise.all(jobs);
+    return;
+  }
+  jobs.push(
     taiDeTai(taiDuLieuSauDangNhap),
     taiNhacMocVaGiaHan(taiDuLieuSauDangNhap),
     taiHoiDong(taiDuLieuSauDangNhap),
     taiVanHanhVaNganHang(taiDuLieuSauDangNhap),
-    taiLichSuRag(),
-  ];
+    taiLichSuRag()
+  );
   if (r === "thu_ky_khoa" || r === "chu_tich_hd") jobs.push(taiThongKe(), taiNhatKy());
   if (r === "thu_ky_khoa") jobs.push(taiDanhSachTaiKhoan());
   if (r !== "chu_tich_hd") jobs.push(taiBaoCaoMau());
@@ -238,6 +245,7 @@ $("#btn-logout").addEventListener("click", async () => {
 ganIconShell();
 const redrawCanvas = initLoginCanvas();
 bindDashboardEvents();
+bindAdminEvents(taiDuLieuSauDangNhap);
 bindTopicEvents(taiDuLieuSauDangNhap);
 bindDocxRagEvents(taiDuLieuSauDangNhap);
 bindExtensionAgentEvents(taiDuLieuSauDangNhap);

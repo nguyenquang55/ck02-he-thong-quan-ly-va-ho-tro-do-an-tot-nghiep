@@ -10,7 +10,7 @@ from fastapi import Cookie, Depends, Header, HTTPException
 
 from . import config, db
 
-VAI_TRO_HOP_LE = {"sinh_vien", "giang_vien", "thu_ky_khoa", "chu_tich_hd"}
+VAI_TRO_HOP_LE = {"sinh_vien", "giang_vien", "thu_ky_khoa", "chu_tich_hd", "admin"}
 _login_fails: dict[tuple[str, str], list[float]] = {}
 _login_lock = threading.Lock()
 
@@ -275,18 +275,27 @@ def lay_danh_sach_tai_khoan(
 ) -> list[dict]:
     conds, params = [], []
     if vai_tro:
-        conds.append("vai_tro = ?")
+        conds.append("t.vai_tro = ?")
         params.append(vai_tro)
     if q and q.strip():
         like = f"%{q.strip()}%"
-        conds.append("(ten_dang_nhap LIKE ? OR ho_ten LIKE ? OR ma_lien_ket LIKE ?)")
+        conds.append("(t.ten_dang_nhap LIKE ? OR t.ho_ten LIKE ? OR t.ma_lien_ket LIKE ?)")
         params.extend([like, like, like])
     where = f"WHERE {' AND '.join(conds)}" if conds else ""
+    now_iso = _now_utc().strftime("%Y-%m-%dT%H:%M:%SZ")
+    params.insert(0, now_iso)
     params.append(max(1, min(limit, 500)))
     with db.ket_noi(db_path) as conn:
         rows = conn.execute(
-            f"SELECT ten_dang_nhap, ho_ten, vai_tro, ma_lien_ket, trang_thai, ngay_tao "
-            f"FROM tai_khoan {where} ORDER BY id ASC LIMIT ?",
+            f"""
+            SELECT t.ten_dang_nhap, t.ho_ten, t.vai_tro, t.ma_lien_ket, t.trang_thai,
+                   t.ty_le_tin_chi, t.bi_ky_luat, t.ngay_tao,
+                   (SELECT COUNT(*) FROM phien_dang_nhap p
+                     WHERE p.tai_khoan_id = t.id AND p.da_thu_hoi = 0 AND p.het_han_luc > ?) AS so_phien_hoat_dong
+              FROM tai_khoan t
+              {where}
+             ORDER BY t.id ASC LIMIT ?
+            """,
             tuple(params),
         ).fetchall()
     return [dict(r) for r in rows]
@@ -296,6 +305,7 @@ def cap_nhat_trang_thai_tai_khoan(
     ten_dang_nhap: str,
     trang_thai: str,
     nguoi_thuc_hien: str,
+    vai_tro_nguoi_thuc_hien: str = "admin",
     db_path: str | None = None,
 ) -> dict:
     if trang_thai not in ("hoat_dong", "khoa"):
@@ -308,6 +318,8 @@ def cap_nhat_trang_thai_tai_khoan(
         ).fetchone()
         if tk is None:
             raise db.LoiNghiepVu(404, "KHONG_TIM_THAY_TAI_KHOAN", f"Không tìm thấy tài khoản {ten_dang_nhap}.")
+        if tk["vai_tro"] == "admin" and vai_tro_nguoi_thuc_hien != "admin":
+            raise db.LoiNghiepVu(403, "KHONG_CO_QUYEN", "Chỉ Quản trị viên hệ thống mới được thay đổi trạng thái tài khoản admin.")
         if trang_thai == "khoa" and tk["ten_dang_nhap"].lower() == nguoi_thuc_hien.lower():
             raise db.LoiNghiepVu(400, "KHONG_THE_TU_KHOA", "Không thể tự khóa tài khoản đang sử dụng.")
         conn.execute("UPDATE tai_khoan SET trang_thai = ? WHERE id = ?", (trang_thai, tk["id"]))
@@ -322,12 +334,189 @@ def cap_nhat_trang_thai_tai_khoan(
         )
         sau = dict(
             conn.execute(
-                "SELECT ten_dang_nhap, ho_ten, vai_tro, ma_lien_ket, trang_thai, ngay_tao "
+                "SELECT ten_dang_nhap, ho_ten, vai_tro, ma_lien_ket, trang_thai, ty_le_tin_chi, bi_ky_luat, ngay_tao "
                 "FROM tai_khoan WHERE id = ?",
                 (tk["id"],),
             ).fetchone()
         )
     return sau
+
+
+def tao_tai_khoan(
+    ten_dang_nhap: str,
+    mat_khau: str,
+    ho_ten: str,
+    vai_tro: str,
+    ma_lien_ket: str = "",
+    ty_le_tin_chi: float = 90.0,
+    bi_ky_luat: int = 0,
+    nguoi_thuc_hien: str = "admin",
+    db_path: str | None = None,
+) -> dict:
+    ten = ten_dang_nhap.strip()
+    if vai_tro not in VAI_TRO_HOP_LE:
+        raise db.LoiNghiepVu(422, "VAI_TRO_KHONG_HOP_LE", f"Vai trò không hợp lệ: {vai_tro}.")
+    if len(mat_khau or "") < 8:
+        raise db.LoiNghiepVu(422, "MAT_KHAU_YEU", "Mật khẩu phải có tối thiểu 8 ký tự.")
+    ma_lk = ma_lien_ket.strip() or (ten if vai_tro in ("sinh_vien", "giang_vien") else vai_tro)
+    ngay_tao = _now_utc().strftime("%Y-%m-%dT%H:%M:%SZ")
+    pw_hash = bam_mat_khau(mat_khau)
+    with db.ket_noi(db_path) as conn:
+        exists = conn.execute(
+            "SELECT 1 FROM tai_khoan WHERE LOWER(ten_dang_nhap) = LOWER(?)",
+            (ten,),
+        ).fetchone()
+        if exists:
+            raise db.LoiNghiepVu(409, "TAI_KHOAN_DA_TON_TAI", f"Tài khoản '{ten}' đã tồn tại.")
+        cur = conn.execute(
+            "INSERT INTO tai_khoan "
+            "(ten_dang_nhap, mat_khau_hash, ho_ten, vai_tro, ma_lien_ket, trang_thai, ty_le_tin_chi, bi_ky_luat, ngay_tao) "
+            "VALUES (?, ?, ?, ?, ?, 'hoat_dong', ?, ?, ?)",
+            (ten, pw_hash, ho_ten.strip(), vai_tro, ma_lk, float(ty_le_tin_chi), 1 if bi_ky_luat else 0, ngay_tao),
+        )
+        db.ghi_nhat_ky(
+            nguoi_thuc_hien,
+            "tao_tai_khoan",
+            ten,
+            {"vai_tro": vai_tro, "ma_lien_ket": ma_lk},
+            conn=conn,
+        )
+        row = conn.execute(
+            "SELECT ten_dang_nhap, ho_ten, vai_tro, ma_lien_ket, trang_thai, ty_le_tin_chi, bi_ky_luat, ngay_tao "
+            "FROM tai_khoan WHERE id = ?",
+            (cur.lastrowid,),
+        ).fetchone()
+    return dict(row)
+
+
+def cap_nhat_tai_khoan(
+    ten_dang_nhap: str,
+    ho_ten: str | None = None,
+    vai_tro: str | None = None,
+    ma_lien_ket: str | None = None,
+    ty_le_tin_chi: float | None = None,
+    bi_ky_luat: int | None = None,
+    nguoi_thuc_hien: str = "admin",
+    db_path: str | None = None,
+) -> dict:
+    with db.ket_noi(db_path) as conn:
+        tk = conn.execute(
+            "SELECT id, ten_dang_nhap, ho_ten, vai_tro, ma_lien_ket, ty_le_tin_chi, bi_ky_luat "
+            "FROM tai_khoan WHERE LOWER(ten_dang_nhap) = LOWER(?)",
+            (ten_dang_nhap.strip(),),
+        ).fetchone()
+        if tk is None:
+            raise db.LoiNghiepVu(404, "KHONG_TIM_THAY_TAI_KHOAN", f"Không tìm thấy tài khoản {ten_dang_nhap}.")
+        new_ho_ten = ho_ten.strip() if ho_ten is not None and ho_ten.strip() else tk["ho_ten"]
+        new_vai_tro = vai_tro if vai_tro is not None else tk["vai_tro"]
+        if new_vai_tro not in VAI_TRO_HOP_LE:
+            raise db.LoiNghiepVu(422, "VAI_TRO_KHONG_HOP_LE", f"Vai trò không hợp lệ: {new_vai_tro}.")
+        if tk["ten_dang_nhap"].lower() == nguoi_thuc_hien.lower() and new_vai_tro != "admin":
+            raise db.LoiNghiepVu(400, "KHONG_THE_HA_QUYEN", "Không thể tự đổi vai trò của tài khoản admin đang đăng nhập.")
+        new_ma_lk = ma_lien_ket.strip() if ma_lien_ket is not None else tk["ma_lien_ket"]
+        new_tc = float(ty_le_tin_chi) if ty_le_tin_chi is not None else float(tk["ty_le_tin_chi"])
+        new_kl = (1 if bi_ky_luat else 0) if bi_ky_luat is not None else int(tk["bi_ky_luat"])
+
+        conn.execute(
+            "UPDATE tai_khoan SET ho_ten = ?, vai_tro = ?, ma_lien_ket = ?, ty_le_tin_chi = ?, bi_ky_luat = ? WHERE id = ?",
+            (new_ho_ten, new_vai_tro, new_ma_lk, new_tc, new_kl, tk["id"]),
+        )
+        if new_vai_tro != tk["vai_tro"]:
+            conn.execute("UPDATE phien_dang_nhap SET da_thu_hoi = 1 WHERE tai_khoan_id = ?", (tk["id"],))
+        db.ghi_nhat_ky(
+            nguoi_thuc_hien,
+            "cap_nhat_tai_khoan",
+            tk["ten_dang_nhap"],
+            {
+                "ho_ten": new_ho_ten,
+                "vai_tro": new_vai_tro,
+                "ma_lien_ket": new_ma_lk,
+                "ty_le_tin_chi": new_tc,
+                "bi_ky_luat": new_kl,
+            },
+            conn=conn,
+        )
+        sau = conn.execute(
+            "SELECT ten_dang_nhap, ho_ten, vai_tro, ma_lien_ket, trang_thai, ty_le_tin_chi, bi_ky_luat, ngay_tao "
+            "FROM tai_khoan WHERE id = ?",
+            (tk["id"],),
+        ).fetchone()
+    return dict(sau)
+
+
+def dat_lai_mat_khau_admin(
+    ten_dang_nhap: str,
+    mat_khau_moi: str,
+    nguoi_thuc_hien: str = "admin",
+    db_path: str | None = None,
+) -> dict:
+    if len(mat_khau_moi or "") < 8:
+        raise db.LoiNghiepVu(422, "MAT_KHAU_YEU", "Mật khẩu mới phải có tối thiểu 8 ký tự.")
+    with db.ket_noi(db_path) as conn:
+        tk = conn.execute(
+            "SELECT id, ten_dang_nhap FROM tai_khoan WHERE LOWER(ten_dang_nhap) = LOWER(?)",
+            (ten_dang_nhap.strip(),),
+        ).fetchone()
+        if tk is None:
+            raise db.LoiNghiepVu(404, "KHONG_TIM_THAY_TAI_KHOAN", f"Không tìm thấy tài khoản {ten_dang_nhap}.")
+        conn.execute("UPDATE tai_khoan SET mat_khau_hash = ? WHERE id = ?", (bam_mat_khau(mat_khau_moi), tk["id"]))
+        conn.execute("UPDATE phien_dang_nhap SET da_thu_hoi = 1 WHERE tai_khoan_id = ?", (tk["id"],))
+        db.ghi_nhat_ky(nguoi_thuc_hien, "dat_lai_mat_khau_admin", tk["ten_dang_nhap"], {}, conn=conn)
+    return {"ok": True, "ten_dang_nhap": tk["ten_dang_nhap"], "thong_bao": f"Đã đặt lại mật khẩu và thu hồi toàn bộ phiên cũ của {tk['ten_dang_nhap']}."}
+
+
+def lay_danh_sach_phien(
+    chi_hoat_dong: bool = False,
+    limit: int = 200,
+    db_path: str | None = None,
+) -> list[dict]:
+    now_iso = _now_utc().strftime("%Y-%m-%dT%H:%M:%SZ")
+    where = "WHERE p.da_thu_hoi = 0 AND p.het_han_luc > ?" if chi_hoat_dong else ""
+    params = (now_iso, max(1, min(limit, 500))) if chi_hoat_dong else (max(1, min(limit, 500)),)
+    with db.ket_noi(db_path) as conn:
+        rows = conn.execute(
+            f"""
+            SELECT p.token_hash, t.ten_dang_nhap, t.ho_ten, t.vai_tro,
+                   p.tao_luc, p.het_han_luc, p.da_thu_hoi
+              FROM phien_dang_nhap p
+              JOIN tai_khoan t ON t.id = p.tai_khoan_id
+              {where}
+             ORDER BY p.tao_luc DESC LIMIT ?
+            """,
+            params,
+        ).fetchall()
+    ket_qua = []
+    for r in rows:
+        item = dict(r)
+        item["con_hieu_luc"] = item["da_thu_hoi"] == 0 and item["het_han_luc"] > now_iso
+        item["token_rut_gon"] = f"{item['token_hash'][:10]}…"
+        ket_qua.append(item)
+    return ket_qua
+
+
+def thu_hoi_phien_admin(
+    token_hash: str,
+    nguoi_thuc_hien: str = "admin",
+    token_hash_hien_tai: str | None = None,
+    db_path: str | None = None,
+) -> dict:
+    if token_hash_hien_tai and hmac.compare_digest(token_hash, token_hash_hien_tai):
+        raise db.LoiNghiepVu(400, "KHONG_THE_TU_THU_HOI", "Không thể tự thu hồi phiên đang sử dụng; hãy dùng nút Đăng xuất.")
+    with db.ket_noi(db_path) as conn:
+        row = conn.execute(
+            """
+            SELECT p.token_hash, t.ten_dang_nhap
+              FROM phien_dang_nhap p
+              JOIN tai_khoan t ON t.id = p.tai_khoan_id
+             WHERE p.token_hash = ?
+            """,
+            (token_hash,),
+        ).fetchone()
+        if row is None:
+            raise db.LoiNghiepVu(404, "KHONG_TIM_THAY_PHIEN", "Không tìm thấy phiên đăng nhập.")
+        conn.execute("UPDATE phien_dang_nhap SET da_thu_hoi = 1 WHERE token_hash = ?", (token_hash,))
+        db.ghi_nhat_ky(nguoi_thuc_hien, "thu_hoi_phien_admin", row["ten_dang_nhap"], {"token_prefix": token_hash[:10]}, conn=conn)
+    return {"ok": True, "token_hash": token_hash, "ten_dang_nhap": row["ten_dang_nhap"]}
 
 
 def don_phien_het_han(db_path: str | None = None) -> int:

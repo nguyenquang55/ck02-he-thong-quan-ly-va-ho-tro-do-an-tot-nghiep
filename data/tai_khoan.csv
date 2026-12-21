@@ -1,4 +1,5 @@
 ten_dang_nhap,mat_khau_hash,ho_ten,vai_tro,ma_lien_ket,trang_thai,ngay_tao
+admin,scrypt$3bf13e8c879d41f47a1de353746af43d$505e862c600c36fce33205e8671aaf1e580232142f65a7d7ac7bf2ed941d76cf,Quản trị viên hệ thống,admin,admin,hoat_dong,2026-03-01T08:00:00Z
 thuky,scrypt$5da1cf36f096ad50ff907c0aa447b481$6efbf51b228daced80759aba2cd2cbd04dbc83c85e54b12ccb667e6458b4a927,ThS. Nguyễn Minh Hạnh (Thư ký khoa),thu_ky_khoa,thu_ky_khoa,hoat_dong,2026-03-01T08:00:00Z
 chutich,scrypt$80a4f9a0911b1cc99c38d6cf692871de$8886b6fface7f99e904c85b1849f42009f0dd8b5a2cd60b68d25a15f4c88fbae,PGS.TS. Lê Hoàng Nam (Chủ tịch HĐ),chu_tich_hd,chu_tich_hd,hoat_dong,2026-03-01T08:00:00Z
 GV01,scrypt$1b573bbfba7471f5bd9049e3eec29650$c37967a2810dda01e01ce7471f644252760e90f103131d93e121d551daf0699e,ThS. Trần Thị Phong,giang_vien,GV01,hoat_dong,2026-03-01T08:00:00Z

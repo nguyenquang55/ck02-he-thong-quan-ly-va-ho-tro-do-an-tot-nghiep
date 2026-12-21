@@ -43,6 +43,9 @@ export const store = {
   dotHienTai: "",
   khieuNai: [],
   nganHangDeTai: [],
+  adminStats: null,
+  adminAccounts: [],
+  adminSessions: [],
   selectedDeTaiMa: null,
   selectedGiaHanId: null,
   selectedDeXuatMa: null,
@@ -66,6 +69,9 @@ export function resetStore() {
   store.dotHienTai = "";
   store.khieuNai = [];
   store.nganHangDeTai = [];
+  store.adminStats = null;
+  store.adminAccounts = [];
+  store.adminSessions = [];
   store.selectedDeTaiMa = null;
   store.selectedGiaHanId = null;
   store.selectedDeXuatMa = null;
@@ -190,17 +196,27 @@ const ACTION_LABELS = {
   kich_hoat_dot: "Kích hoạt đợt đồ án",
   cap_nhat_moc_tien_do: "Cập nhật hạn mốc tiến độ",
   dong_hoc_ky: "Đóng học kỳ & Lưu trữ",
+  tao_tai_khoan: "Tạo tài khoản mới",
+  cap_nhat_tai_khoan: "Cập nhật thông tin tài khoản",
+  dat_lai_mat_khau_admin: "Admin đặt lại mật khẩu",
+  thu_hoi_phien_admin: "Admin thu hồi phiên",
+  don_dep_phien: "Dọn dẹp phiên hết hạn",
+  tao_giang_vien: "Thêm giảng viên mới",
+  cap_nhat_giang_vien: "Cập nhật giảng viên / hạn mức",
+  sao_luu_csdl: "Sao lưu cơ sở dữ liệu",
 };
 
 const TARGET_LABELS = {
   csdl: "Cơ sở dữ liệu",
   tai_khoan: "Tài khoản",
+  phien_dang_nhap: "Phiên đăng nhập",
   agent_m8: "Trợ lý AI",
   he_thong: "Hệ thống",
   sinh_vien: "Sinh viên",
   giang_vien: "Giảng viên",
   thu_ky_khoa: "Thư ký khoa",
   chu_tich_hd: "Chủ tịch HĐ",
+  admin: "Quản trị viên",
 };
 
 const DUP_LEVEL_LABELS = {

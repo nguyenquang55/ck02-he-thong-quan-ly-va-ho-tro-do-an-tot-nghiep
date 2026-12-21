@@ -81,7 +81,7 @@ def api_nhat_ky(
     page: int = 1,
     page_size: int | None = None,
     limit: int = 50,
-    _user: dict = Depends(auth.yeu_cau_vai_tro("thu_ky_khoa", "chu_tich_hd")),
+    _user: dict = Depends(auth.yeu_cau_vai_tro("admin", "thu_ky_khoa", "chu_tich_hd")),
 ):
     db.nap_du_lieu_mau_neu_trong()
     dieu_kien, tham_so = [], []

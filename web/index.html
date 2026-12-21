@@ -27,7 +27,7 @@
         <div class="bpmn-task-node__content"><div class="bpmn-task-node__title">Rà soát trùng</div><div class="bpmn-task-node__sub">0.55 / 0.72</div></div>
       </div>
 
-      <div class="bpmn-event-circle" data-node="start-mid"><span>PQ</span><span class="bpmn-floating-label">4 Vai trò</span></div>
+      <div class="bpmn-event-circle" data-node="start-mid"><span>PQ</span><span class="bpmn-floating-label">5 Vai trò</span></div>
       <div class="bpmn-task-node bpmn-task-node--focus" data-node="node-auth">
         <div class="bpmn-task-node__icon">XT</div>
         <div class="bpmn-task-node__content"><div class="bpmn-task-node__title">Xác thực phiên</div><div class="bpmn-task-node__sub">Mã hóa · Bảo mật</div></div>
@@ -53,7 +53,7 @@
 
       <div class="login-node-meta">
         <span>Phiên đăng nhập bảo mật</span>
-        <span class="login-node-meta__badge">4 vai trò</span>
+        <span class="login-node-meta__badge">5 vai trò</span>
       </div>
 
       <div class="login-brand">
@@ -65,7 +65,7 @@
       <form id="form-login">
         <div class="login-field">
           <label for="login-user">Tên đăng nhập / Mã SV / Mã GV</label>
-          <input id="login-user" type="text" required placeholder="VD: SV22999, GV03, thuky, chutich" autocomplete="username" />
+          <input id="login-user" type="text" required placeholder="VD: SV22999, GV03, thuky, chutich, admin" autocomplete="username" />
         </div>
         <div class="login-field">
           <label for="login-pass">Mật khẩu</label>
@@ -82,7 +82,8 @@
           <button type="button" class="demo-login-btn" data-user="SV22001" data-pass="ck02@2026">SV22001 <span>Sinh viên đã có đề tài</span></button>
           <button type="button" class="demo-login-btn" data-user="GV03" data-pass="ck02@2026">GV03 <span>Giảng viên hướng dẫn</span></button>
           <button type="button" class="demo-login-btn" data-user="thuky" data-pass="ck02@2026">thuky <span>Thư ký khoa (Quản trị)</span></button>
-          <button type="button" class="demo-login-btn" data-user="chutich" data-pass="ck02@2026" style="grid-column:span 2">chutich <span>Chủ tịch Hội đồng (Hội đồng &amp; Phê duyệt)</span></button>
+          <button type="button" class="demo-login-btn" data-user="chutich" data-pass="ck02@2026">chutich <span>Chủ tịch Hội đồng</span></button>
+          <button type="button" class="demo-login-btn" data-user="admin" data-pass="ck02@2026">admin <span>Quản trị viên hệ thống</span></button>
         </div>
       </div>
     </div>
@@ -164,7 +165,7 @@
             <button id="btn-open-pw" type="button" class="ck-user-dropdown__btn" style="color:var(--ck-text-strong)">
               <span>Đổi mật khẩu</span>
             </button>
-            <button id="btn-open-accounts" type="button" class="ck-user-dropdown__btn" data-roles="thu_ky_khoa" style="color:var(--ck-primary)">
+            <button id="btn-open-accounts" type="button" class="ck-user-dropdown__btn" data-roles="admin,thu_ky_khoa" style="color:var(--ck-primary)">
               <span>Quản lý tài khoản</span>
             </button>
             <button id="btn-logout" type="button" class="ck-user-dropdown__btn">
@@ -181,7 +182,11 @@
         <div class="ck-sider__scroll">
           <div class="ck-sider-group">
             <div class="ck-sider-group__title">KHÔNG GIAN LÀM VIỆC</div>
-            <button class="ck-nav-item is-active" data-tab="tong-quan" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd">
+            <button class="ck-nav-item" data-tab="admin" data-roles="admin">
+              <span class="ck-nav-item__icon" data-icon="shield"></span>
+              <span class="ck-nav-item__label">Trang Quản trị Admin</span>
+            </button>
+            <button class="ck-nav-item is-active" data-tab="tong-quan" data-roles="sinh_vien,giang_vien,thu_ky_khoa,chu_tich_hd,admin">
               <span class="ck-nav-item__icon" data-icon="grid"></span>
               <span class="ck-nav-item__label">Trang chủ</span>
             </button>
@@ -217,7 +222,7 @@
               <span class="ck-nav-item__label">Khiếu nại (Hạn 48h)</span>
               <span id="nav-count-kn" class="ck-nav-count hidden">0</span>
             </button>
-            <button class="ck-nav-item" data-tab="quan-tri" data-roles="thu_ky_khoa,chu_tich_hd">
+            <button class="ck-nav-item" data-tab="quan-tri" data-roles="admin,thu_ky_khoa,chu_tich_hd">
               <span class="ck-nav-item__icon" data-icon="shield"></span>
               <span class="ck-nav-item__label">Quản trị &amp; Kiểm toán</span>
             </button>
@@ -288,8 +293,8 @@
               </div>
             </div>
 
-            <!-- 1C. EXECUTIVE HOME (Dashboard Thư ký khoa & Chủ tịch HĐ) -->
-            <div id="home-executive" data-roles="thu_ky_khoa,chu_tich_hd">
+            <!-- 1C. EXECUTIVE HOME (Dashboard Thư ký khoa, Chủ tịch HĐ & Admin) -->
+            <div id="home-executive" data-roles="admin,thu_ky_khoa,chu_tich_hd">
               <div class="ck-page-header">
                 <div>
                   <div class="ck-page-title-row">
@@ -848,7 +853,7 @@
                 </div>
                 <p class="ck-page-sub">Quản trị chu kỳ học kỳ &amp; 5 mốc M1–M5, hậu kiểm nhật ký hệ thống và quản lý khóa/mở khóa tài khoản.</p>
               </div>
-              <div class="ck-btn-row" data-roles="thu_ky_khoa">
+              <div class="ck-btn-row" data-roles="admin,thu_ky_khoa">
                 <button type="button" class="ck-btn ck-btn--primary" data-open-drawer="drawer-tao-dot">+ Tạo đợt đồ án mới</button>
               </div>
             </div>
@@ -861,7 +866,7 @@
 
             <!-- Sub-tab 7.1: Term Lifecycle & Milestones -->
             <div class="ck-subpanel is-active" data-subpanel="hoc-ky">
-              <div id="card-term-mgmt" class="ck-card" data-roles="thu_ky_khoa,chu_tich_hd">
+              <div id="card-term-mgmt" class="ck-card" data-roles="admin,thu_ky_khoa,chu_tich_hd">
                 <div class="ck-card__head">
                   <div>
                     <h2 class="ck-card__title">Danh sách Đợt Đồ án &amp; Đóng học kỳ lưu trữ</h2>
@@ -889,7 +894,7 @@
 
             <!-- Sub-tab 7.2: Audit Log -->
             <div class="ck-subpanel" data-subpanel="nhat-ky">
-              <div class="ck-card" data-roles="thu_ky_khoa,chu_tich_hd">
+              <div class="ck-card" data-roles="admin,thu_ky_khoa,chu_tich_hd">
                 <div class="ck-card__head">
                   <h2 class="ck-card__title">Nhật ký kiểm toán hệ thống</h2>
                   <div class="ck-btn-row">
@@ -897,6 +902,13 @@
                     <select id="log-action" class="ck-inline-input">
                       <option value="">Mọi hành động</option>
                       <option value="dang_nhap_thanh_cong">Đăng nhập</option>
+                      <option value="tao_tai_khoan">Tạo tài khoản</option>
+                      <option value="cap_nhat_tai_khoan">Cập nhật tài khoản</option>
+                      <option value="dat_lai_mat_khau_admin">Đặt lại mật khẩu</option>
+                      <option value="thu_hoi_phien_admin">Thu hồi phiên</option>
+                      <option value="sao_luu_csdl">Sao lưu CSDL</option>
+                      <option value="tao_giang_vien">Thêm giảng viên</option>
+                      <option value="cap_nhat_giang_vien">Sửa GVHD / Hạn mức</option>
                       <option value="dang_ky_de_tai">Đăng ký đề tài</option>
                       <option value="chon_de_tai_goi_y">Chọn đề tài gợi ý</option>
                       <option value="duyet_de_tai">Duyệt đề tài</option>
@@ -936,6 +948,7 @@
                       <option value="giang_vien">Giảng viên</option>
                       <option value="thu_ky_khoa">Thư ký khoa</option>
                       <option value="chu_tich_hd">Chủ tịch HĐ</option>
+                      <option value="admin">Quản trị viên</option>
                     </select>
                     <button id="btn-acc-refresh" type="button" class="ck-btn ck-btn--sm">Tìm kiếm</button>
                   </div>
@@ -947,6 +960,131 @@
                   </table>
                 </div>
                 <div id="acc-pager" class="ck-pager"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- =============================================================== TAB 8: DEDICATED SYSTEM ADMIN CONSOLE -->
+          <section id="tab-admin" class="ck-panel-view" data-roles="admin">
+            <div class="ck-page-header">
+              <div>
+                <div class="ck-page-title-row">
+                  <h1 class="ck-page-title">Trang Quản trị Hệ thống (Admin)</h1>
+                  <span class="ck-rule-tag">RBAC 5 vai trò · Giám sát &amp; Sao lưu</span>
+                </div>
+                <p class="ck-page-sub">Quản lý tài khoản, phân quyền, GVHD &amp; hạn mức, phiên trực tuyến và sao lưu SQLite.</p>
+              </div>
+              <div class="ck-btn-row" style="flex-shrink:0">
+                <button id="btn-adm-clean-sessions" type="button" class="ck-btn ck-btn--sm">Dọn phiên</button>
+                <button id="btn-adm-backup-db" type="button" class="ck-btn ck-btn--sm">Sao lưu .db</button>
+                <button id="btn-adm-refresh" type="button" class="ck-btn ck-btn--primary ck-btn--sm">Làm mới</button>
+              </div>
+            </div>
+
+            <div class="ck-subtabs" role="tablist">
+              <button type="button" class="ck-subtab is-active" data-sub="tong-quan-admin">Tổng quan &amp; Hạ tầng</button>
+              <button type="button" class="ck-subtab" data-sub="tai-khoan-admin">Tài khoản &amp; Phân quyền</button>
+              <button type="button" class="ck-subtab" data-sub="gv-admin">GVHD &amp; Hạn mức</button>
+              <button type="button" class="ck-subtab" data-sub="phien-admin">Phiên đăng nhập</button>
+            </div>
+
+            <!-- Sub-tab 8.1: Overview & Infra -->
+            <div class="ck-subpanel is-active" data-subpanel="tong-quan-admin">
+              <div id="adm-kpi-grid" class="ck-kpi-grid"></div>
+              <div class="ck-grid-2">
+                <div class="ck-card">
+                  <div class="ck-card__head"><h2 class="ck-card__title">Phân bổ tài khoản theo 5 vai trò</h2></div>
+                  <div class="ck-table-wrap--flow">
+                    <table class="ck-table">
+                      <thead><tr><th>Vai trò</th><th>Mã vai trò</th><th>Số lượng</th><th>Tỷ trọng</th></tr></thead>
+                      <tbody id="adm-role-breakdown"></tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="ck-card">
+                  <div class="ck-card__head"><h2 class="ck-card__title">Thông số hạ tầng, CSDL &amp; Mô hình AI</h2></div>
+                  <div id="adm-sys-info"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-tab 8.2: Full Accounts CRUD -->
+            <div class="ck-subpanel" data-subpanel="tai-khoan-admin">
+              <div class="ck-card">
+                <div class="ck-card__head">
+                  <h2 class="ck-card__title">Quản lý tài khoản &amp; phân quyền (CRUD)</h2>
+                  <div class="ck-btn-row">
+                    <input id="adm-acc-q" type="text" class="ck-inline-input" placeholder="Tìm tài khoản, họ tên, mã LK..." />
+                    <select id="adm-acc-role" class="ck-inline-input" aria-label="Lọc vai trò Admin">
+                      <option value="">Tất cả vai trò</option>
+                      <option value="admin">Quản trị viên</option>
+                      <option value="thu_ky_khoa">Thư ký khoa</option>
+                      <option value="chu_tich_hd">Chủ tịch HĐ</option>
+                      <option value="giang_vien">Giảng viên</option>
+                      <option value="sinh_vien">Sinh viên</option>
+                    </select>
+                    <button id="btn-adm-acc-search" type="button" class="ck-btn ck-btn--sm">Lọc</button>
+                    <button id="btn-adm-open-create-tk" type="button" class="ck-btn ck-btn--primary ck-btn--sm">+ Tạo tài khoản</button>
+                  </div>
+                </div>
+                <div class="ck-table-scroll ck-table-scroll--lg">
+                  <table id="tbl-adm-accounts" class="ck-table">
+                    <thead><tr><th>Tài khoản</th><th>Họ tên &amp; Mã LK</th><th>Vai trò</th><th>Điều kiện Đ1</th><th>Phiên</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+                <div id="adm-acc-pager" class="ck-pager"></div>
+              </div>
+            </div>
+
+            <!-- Sub-tab 8.3: Lecturers & Quota CRUD -->
+            <div class="ck-subpanel" data-subpanel="gv-admin">
+              <div class="ck-card">
+                <div class="ck-card__head">
+                  <h2 class="ck-card__title">Danh mục Giảng viên hướng dẫn &amp; Hạn mức</h2>
+                  <div class="ck-btn-row">
+                    <input id="adm-gv-q" type="text" class="ck-inline-input" placeholder="Tìm mã GV, họ tên, email..." />
+                    <select id="adm-gv-nganh" class="ck-inline-input" aria-label="Lọc ngành GVHD">
+                      <option value="">Tất cả ngành</option>
+                      <option value="CNTT">CNTT</option>
+                      <option value="KHMT">KHMT</option>
+                      <option value="HTTT">HTTT</option>
+                      <option value="KTPM">KTPM</option>
+                      <option value="ATTT">ATTT</option>
+                    </select>
+                    <button id="btn-adm-open-create-gv" type="button" class="ck-btn ck-btn--primary ck-btn--sm">+ Thêm GVHD</button>
+                  </div>
+                </div>
+                <div class="ck-table-scroll ck-table-scroll--lg">
+                  <table id="tbl-adm-gv" class="ck-table">
+                    <thead><tr><th>Mã GV</th><th>Họ tên &amp; Email</th><th>Học vị</th><th>Ngành</th><th>Đang HD / Hạn mức</th><th>Thao tác</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+                <div id="adm-gv-pager" class="ck-pager"></div>
+              </div>
+            </div>
+
+            <!-- Sub-tab 8.4: Active Sessions Monitor -->
+            <div class="ck-subpanel" data-subpanel="phien-admin">
+              <div class="ck-card">
+                <div class="ck-card__head">
+                  <h2 class="ck-card__title">Giám sát &amp; Thu hồi Phiên đăng nhập</h2>
+                  <div class="ck-btn-row">
+                    <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ck-text-strong);cursor:pointer">
+                      <input id="adm-phien-active-only" type="checkbox" /> Chỉ hiện còn hiệu lực
+                    </label>
+                    <button id="btn-adm-phien-clean" type="button" class="ck-btn ck-btn--sm">Dọn phiên hết hạn</button>
+                    <button id="btn-adm-phien-refresh" type="button" class="ck-btn ck-btn--primary ck-btn--sm">Tải lại</button>
+                  </div>
+                </div>
+                <div class="ck-table-scroll ck-table-scroll--lg">
+                  <table id="tbl-adm-phien" class="ck-table">
+                    <thead><tr><th>Mã phiên</th><th>Tài khoản</th><th>Vai trò</th><th>Tạo lúc</th><th>Hết hạn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+                <div id="adm-phien-pager" class="ck-pager"></div>
               </div>
             </div>
           </section>
@@ -1140,6 +1278,97 @@
           <label>Ngày kết thúc <input id="dot-end" type="date" value="2026-12-25" required /></label>
         </div>
         <div><button id="btn-tao-dot" type="submit" class="ck-btn ck-btn--primary">Tạo đợt mới &amp; Đặt làm hiện tại</button></div>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Form Drawer 8: Admin Create / Edit Account -->
+  <aside id="drawer-admin-tk" class="ck-drawer ck-drawer--form hidden" aria-label="Quản lý tài khoản Admin">
+    <div class="ck-drawer__head">
+      <strong id="adm-tk-drawer-title" style="font-size:15px">Tạo tài khoản mới</strong>
+      <button type="button" class="ck-btn ck-btn--sm" data-close-drawer>Đóng</button>
+    </div>
+    <div class="ck-drawer__body ck-drawer__body--form">
+      <form id="form-admin-tk" class="ck-form">
+        <label>Tên đăng nhập <input id="adm-tk-user" type="text" required placeholder="VD: SV23001 hoặc GV26" /></label>
+        <div id="adm-tk-pw-wrap">
+          <label>Mật khẩu khởi tạo (tối thiểu 8 ký tự) <input id="adm-tk-pw" type="password" minlength="8" required placeholder="Nhập mật khẩu..." /></label>
+        </div>
+        <label>Họ và tên <input id="adm-tk-name" type="text" required placeholder="VD: Nguyễn Minh Anh" /></label>
+        <div class="ck-grid-tight">
+          <label>Vai trò
+            <select id="adm-tk-role">
+              <option value="sinh_vien">Sinh viên</option>
+              <option value="giang_vien">Giảng viên</option>
+              <option value="thu_ky_khoa">Thư ký khoa</option>
+              <option value="chu_tich_hd">Chủ tịch HĐ</option>
+              <option value="admin">Quản trị viên</option>
+            </select>
+          </label>
+          <label>Mã liên kết (SV/GV) <input id="adm-tk-link" type="text" placeholder="Tự gán nếu để trống" /></label>
+        </div>
+        <div class="ck-grid-tight">
+          <label>Tỷ lệ tín chỉ Đ1 (%) <input id="adm-tk-tc" type="number" step="0.5" min="0" max="100" value="90" /></label>
+          <label style="display:flex;flex-direction:row;align-items:center;gap:8px;padding-top:20px;cursor:pointer">
+            <input id="adm-tk-kl" type="checkbox" style="width:auto;margin:0" /> Đang bị kỷ luật (Đ1)
+          </label>
+        </div>
+        <p class="ck-hint" style="margin:0">Đổi vai trò sẽ tự động thu hồi toàn bộ phiên đang đăng nhập cũ của tài khoản để bảo đảm phân quyền mới có hiệu lực ngay.</p>
+        <div><button id="btn-adm-tk-save" type="submit" class="ck-btn ck-btn--primary">Tạo tài khoản</button></div>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Form Drawer 9: Admin Reset Password -->
+  <aside id="drawer-admin-reset-pw" class="ck-drawer ck-drawer--form hidden" aria-label="Đặt lại mật khẩu">
+    <div class="ck-drawer__head">
+      <strong id="adm-pw-drawer-title" style="font-size:15px">Đặt lại mật khẩu</strong>
+      <button type="button" class="ck-btn ck-btn--sm" data-close-drawer>Đóng</button>
+    </div>
+    <div class="ck-drawer__body ck-drawer__body--form">
+      <form id="form-admin-reset-pw" class="ck-form">
+        <label>Mật khẩu mới (tối thiểu 8 ký tự) <input id="adm-pw-new" type="password" minlength="8" required placeholder="Nhập mật khẩu mới..." /></label>
+        <p class="ck-hint" style="margin:0">Sau khi đặt lại mật khẩu, toàn bộ phiên đang hoạt động của người dùng sẽ bị thu hồi ngay lập tức.</p>
+        <div><button id="btn-adm-pw-save" type="submit" class="ck-btn ck-btn--primary">Xác nhận đặt lại</button></div>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Form Drawer 10: Admin Create / Edit Lecturer & Quota -->
+  <aside id="drawer-admin-gv" class="ck-drawer ck-drawer--form hidden" aria-label="Quản lý Giảng viên hướng dẫn">
+    <div class="ck-drawer__head">
+      <strong id="adm-gv-drawer-title" style="font-size:15px">Thêm giảng viên hướng dẫn</strong>
+      <button type="button" class="ck-btn ck-btn--sm" data-close-drawer>Đóng</button>
+    </div>
+    <div class="ck-drawer__body ck-drawer__body--form">
+      <form id="form-admin-gv" class="ck-form">
+        <div class="ck-grid-tight">
+          <label>Mã GVHD <input id="adm-gv-ma" type="text" required placeholder="VD: GV26" /></label>
+          <label>Học vị
+            <select id="adm-gv-hocvi">
+              <option value="ThS">ThS</option>
+              <option value="TS">TS</option>
+              <option value="PGS.TS">PGS.TS</option>
+              <option value="GS.TS">GS.TS</option>
+            </select>
+          </label>
+        </div>
+        <label>Họ và tên <input id="adm-gv-name" type="text" required placeholder="VD: TS. Trần Minh Khoa" /></label>
+        <div class="ck-grid-tight">
+          <label>Ngành
+            <select id="adm-gv-nganh-inp">
+              <option value="CNTT">CNTT</option>
+              <option value="KHMT">KHMT</option>
+              <option value="HTTT">HTTT</option>
+              <option value="KTPM">KTPM</option>
+              <option value="ATTT">ATTT</option>
+            </select>
+          </label>
+          <label>Hạn mức SV tối đa <input id="adm-gv-hanmuc" type="number" min="1" max="20" value="6" required /></label>
+        </div>
+        <label>Chuyên môn <input id="adm-gv-cm" type="text" placeholder="VD: Trí tuệ nhân tạo, Hệ thống phân tán" /></label>
+        <label>Email <input id="adm-gv-email" type="email" placeholder="khoa.tm@mophong.edu.vn" /></label>
+        <div><button id="btn-adm-gv-save" type="submit" class="ck-btn ck-btn--primary">Thêm giảng viên</button></div>
       </form>
     </div>
   </aside>

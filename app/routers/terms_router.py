@@ -19,7 +19,7 @@ def api_danh_sach_dot(_user: dict = Depends(auth.nguoi_dung_hien_tai)):
 @router.post("/api/dot-do-an", status_code=201)
 def api_tao_dot_moi(
     body: TaoDotMoiIn,
-    user: dict = Depends(auth.yeu_cau_vai_tro("thu_ky_khoa")),
+    user: dict = Depends(auth.yeu_cau_vai_tro("admin", "thu_ky_khoa")),
 ):
     db.nap_du_lieu_mau_neu_trong()
     return quan_tri_dot.tao_dot_moi(
@@ -35,7 +35,7 @@ def api_tao_dot_moi(
 @router.post("/api/dot-do-an/{ma_dot}/kich-hoat")
 def api_kich_hoat_dot(
     ma_dot: str,
-    user: dict = Depends(auth.yeu_cau_vai_tro("thu_ky_khoa")),
+    user: dict = Depends(auth.yeu_cau_vai_tro("admin", "thu_ky_khoa")),
 ):
     db.nap_du_lieu_mau_neu_trong()
     return quan_tri_dot.dat_dot_hien_tai(ma_dot=ma_dot, nguoi_thuc_hien=user["ten_dang_nhap"])
@@ -45,7 +45,7 @@ def api_kich_hoat_dot(
 def api_dong_hoc_ky(
     ma_dot: str,
     body: DongHocKyIn,
-    user: dict = Depends(auth.yeu_cau_vai_tro("thu_ky_khoa")),
+    user: dict = Depends(auth.yeu_cau_vai_tro("admin", "thu_ky_khoa")),
 ):
     db.nap_du_lieu_mau_neu_trong()
     return quan_tri_dot.dong_hoc_ky_luu_tru(
@@ -59,7 +59,7 @@ def api_dong_hoc_ky(
 def api_cap_nhat_moc(
     ma_moc: str,
     body: CapNhatMocIn,
-    user: dict = Depends(auth.yeu_cau_vai_tro("thu_ky_khoa")),
+    user: dict = Depends(auth.yeu_cau_vai_tro("admin", "thu_ky_khoa")),
 ):
     db.nap_du_lieu_mau_neu_trong()
     return quan_tri_dot.cap_nhat_moc_tien_do(

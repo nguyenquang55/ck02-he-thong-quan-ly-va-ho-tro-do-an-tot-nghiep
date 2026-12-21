@@ -7,6 +7,7 @@ Nguyên tắc:
   2) Trigger `trg_chan_vuot_han_muc_gv` và ràng buộc `CHECK (so_sv_hien_tai <= han_muc)`
 """
 import csv
+import hashlib
 import json
 import random
 import sqlite3
@@ -150,7 +151,7 @@ CREATE TABLE IF NOT EXISTS tai_khoan (
     ten_dang_nhap TEXT UNIQUE NOT NULL,
     mat_khau_hash TEXT NOT NULL,
     ho_ten TEXT NOT NULL,
-    vai_tro TEXT NOT NULL CHECK (vai_tro IN ('sinh_vien', 'giang_vien', 'thu_ky_khoa', 'chu_tich_hd')),
+    vai_tro TEXT NOT NULL CHECK (vai_tro IN ('sinh_vien', 'giang_vien', 'thu_ky_khoa', 'chu_tich_hd', 'admin')),
     ma_lien_ket TEXT NOT NULL DEFAULT '',
     trang_thai TEXT NOT NULL DEFAULT 'hoat_dong' CHECK (trang_thai IN ('hoat_dong', 'khoa')),
     ty_le_tin_chi REAL NOT NULL DEFAULT 90.0,
@@ -345,6 +346,53 @@ def _dam_bao_cot_mo_rong(conn: sqlite3.Connection) -> None:
         for ten_cot, kieu in cac_cot:
             if ten_cot not in cot_hien_co:
                 conn.execute(f"ALTER TABLE {bang} ADD COLUMN {ten_cot} {kieu}")
+
+    # Nâng cấp ràng buộc CHECK cho tai_khoan để bổ sung vai trò 'admin' trên CSDL cũ (giữ nguyên ID & dữ liệu)
+    tk_sql_row = conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='tai_khoan'").fetchone()
+    if tk_sql_row and tk_sql_row[0] and "'admin'" not in tk_sql_row[0]:
+        conn.execute("PRAGMA foreign_keys=OFF")
+        try:
+            conn.execute(
+                """
+                CREATE TABLE tai_khoan_new (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    ten_dang_nhap TEXT UNIQUE NOT NULL,
+                    mat_khau_hash TEXT NOT NULL,
+                    ho_ten TEXT NOT NULL,
+                    vai_tro TEXT NOT NULL CHECK (vai_tro IN ('sinh_vien', 'giang_vien', 'thu_ky_khoa', 'chu_tich_hd', 'admin')),
+                    ma_lien_ket TEXT NOT NULL DEFAULT '',
+                    trang_thai TEXT NOT NULL DEFAULT 'hoat_dong' CHECK (trang_thai IN ('hoat_dong', 'khoa')),
+                    ty_le_tin_chi REAL NOT NULL DEFAULT 90.0,
+                    bi_ky_luat INTEGER NOT NULL DEFAULT 0 CHECK (bi_ky_luat IN (0, 1)),
+                    ngay_tao TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                INSERT INTO tai_khoan_new
+                    (id, ten_dang_nhap, mat_khau_hash, ho_ten, vai_tro, ma_lien_ket, trang_thai, ty_le_tin_chi, bi_ky_luat, ngay_tao)
+                SELECT id, ten_dang_nhap, mat_khau_hash, ho_ten, vai_tro, ma_lien_ket, trang_thai, ty_le_tin_chi, bi_ky_luat, ngay_tao
+                  FROM tai_khoan
+                """
+            )
+            conn.execute("DROP TABLE tai_khoan")
+            conn.execute("ALTER TABLE tai_khoan_new RENAME TO tai_khoan")
+        finally:
+            conn.execute("PRAGMA foreign_keys=ON")
+
+    # Đảm bảo luôn tồn tại tài khoản quản trị hệ thống mặc định ('admin' / 'ck02@2026')
+    co_tai_khoan = conn.execute("SELECT COUNT(*) FROM tai_khoan").fetchone()[0]
+    if co_tai_khoan > 0:
+        salt = hashlib.sha256(b"2026:admin").digest()[:16]
+        dk = hashlib.scrypt(b"ck02@2026", salt=salt, n=8192, r=8, p=1, dklen=32)
+        admin_hash = f"scrypt${salt.hex()}${dk.hex()}"
+        conn.execute(
+            "INSERT OR IGNORE INTO tai_khoan "
+            "(ten_dang_nhap, mat_khau_hash, ho_ten, vai_tro, ma_lien_ket, trang_thai, ty_le_tin_chi, bi_ky_luat, ngay_tao) "
+            "VALUES ('admin', ?, 'Quản trị viên hệ thống', 'admin', 'admin', 'hoat_dong', 100.0, 0, '2026-03-01T08:00:00Z')",
+            (admin_hash,),
+        )
 
     # Bảo đảm luôn có ít nhất 1 đợt đồ án mặc định trên CSDL cũ/mới
     da_co_dot = conn.execute("SELECT COUNT(*) FROM dot_do_an").fetchone()[0]

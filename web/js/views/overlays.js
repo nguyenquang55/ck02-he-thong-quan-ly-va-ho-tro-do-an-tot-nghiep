@@ -226,7 +226,8 @@ function renderAccountsTable() {
           const btnCls = active ? "ck-btn--danger" : "ck-btn--success";
           const tag = active ? `<span class="ck-tag ck-tag--ok">Hoạt động</span>` : `<span class="ck-tag ck-tag--err">Đã khóa</span>`;
           const isMe = u.ten_dang_nhap === store.user?.ten_dang_nhap;
-          return `<tr><td class="mono">${esc(u.ten_dang_nhap)}</td><td>${esc(u.ho_ten)}</td><td>${esc(ROLE_LABELS[u.vai_tro] || u.vai_tro)}</td><td>${tag}</td><td>${isMe ? "-" : `<button type="button" class="ck-btn ck-btn--xs ${btnCls} acc-toggle" data-user="${esc(u.ten_dang_nhap)}" data-next="${next}">${btnText}</button>`}</td></tr>`;
+          const isAdminProtected = u.vai_tro === "admin" && store.user?.vai_tro !== "admin";
+          return `<tr><td class="mono">${esc(u.ten_dang_nhap)}</td><td>${esc(u.ho_ten)}</td><td>${esc(ROLE_LABELS[u.vai_tro] || u.vai_tro)}</td><td>${tag}</td><td>${isMe || isAdminProtected ? "-" : `<button type="button" class="ck-btn ck-btn--xs ${btnCls} acc-toggle" data-user="${esc(u.ten_dang_nhap)}" data-next="${next}">${btnText}</button>`}</td></tr>`;
         })
         .join("")
     : `<tr><td colspan="5" class="ck-empty-state">Không có tài khoản phù hợp bộ lọc.</td></tr>`;
@@ -325,8 +326,12 @@ export function bindOverlayEvents() {
 
   $("#btn-open-accounts")?.addEventListener("click", async () => {
     closeAllOverlays();
-    chonTab("quan-tri", "tai-khoan");
-    await taiDanhSachTaiKhoan();
+    if (store.user?.vai_tro === "admin") {
+      chonTab("admin", "tai-khoan-admin");
+    } else {
+      chonTab("quan-tri", "tai-khoan");
+      await taiDanhSachTaiKhoan();
+    }
   });
   $("#btn-acc-refresh")?.addEventListener("click", () => { accPage = 1; taiDanhSachTaiKhoan(); });
   $("#acc-role")?.addEventListener("change", () => { accPage = 1; taiDanhSachTaiKhoan(); });

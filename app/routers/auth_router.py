@@ -68,8 +68,8 @@ def api_change_password(
 def api_danh_sach_tai_khoan(
     q: str | None = None,
     vai_tro: str | None = None,
-    limit: int = 100,
-    _user: dict = Depends(auth.yeu_cau_vai_tro("thu_ky_khoa")),
+    limit: int = 300,
+    _user: dict = Depends(auth.yeu_cau_vai_tro("admin", "thu_ky_khoa")),
 ):
     db.nap_du_lieu_mau_neu_trong()
     return {"danh_sach": auth.lay_danh_sach_tai_khoan(q=q, vai_tro=vai_tro, limit=limit)}
@@ -79,11 +79,12 @@ def api_danh_sach_tai_khoan(
 def api_cap_nhat_tai_khoan(
     ten_dang_nhap: str,
     body: CapNhatTrangThaiTkIn,
-    user: dict = Depends(auth.yeu_cau_vai_tro("thu_ky_khoa")),
+    user: dict = Depends(auth.yeu_cau_vai_tro("admin", "thu_ky_khoa")),
 ):
     db.nap_du_lieu_mau_neu_trong()
     return auth.cap_nhat_trang_thai_tai_khoan(
         ten_dang_nhap=ten_dang_nhap,
         trang_thai=body.trang_thai,
         nguoi_thuc_hien=user["ten_dang_nhap"],
+        vai_tro_nguoi_thuc_hien=user["vai_tro"],
     )

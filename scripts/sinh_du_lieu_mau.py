@@ -748,6 +748,15 @@ def _sinh_tai_khoan(ds_gv: list[dict], de_tai_list: list[dict]) -> list[dict]:
     ngay_tao = "2026-03-01T08:00:00Z"
     ds = [
         {
+            "ten_dang_nhap": "admin",
+            "mat_khau_hash": _bam_mat_khau_co_dinh("admin"),
+            "ho_ten": "Quản trị viên hệ thống",
+            "vai_tro": "admin",
+            "ma_lien_ket": "admin",
+            "trang_thai": "hoat_dong",
+            "ngay_tao": ngay_tao,
+        },
+        {
             "ten_dang_nhap": "thuky",
             "mat_khau_hash": _bam_mat_khau_co_dinh("thuky"),
             "ho_ten": "ThS. Nguyễn Minh Hạnh (Thư ký khoa)",

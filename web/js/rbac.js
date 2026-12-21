@@ -8,6 +8,7 @@ export const ROLE_LABELS = {
   giang_vien: "Giảng viên",
   thu_ky_khoa: "Thư ký khoa",
   chu_tich_hd: "Chủ tịch HĐ",
+  admin: "Quản trị viên",
 };
 
 const ROLE_TAB_TITLES = {
@@ -43,6 +44,11 @@ const ROLE_TAB_TITLES = {
     "hoi-dong": "Hội đồng & Chấm điểm",
     "tro-ly-ai": "Hỏi đáp Quy chế AI",
     "khieu-nai": "Khiếu nại (Hạn 48h)",
+    "quan-tri": "Học kỳ & Nhật ký",
+  },
+  admin: {
+    admin: "Trang Quản trị Admin",
+    "tong-quan": "Thống kê & Biểu đồ",
     "quan-tri": "Học kỳ & Nhật ký",
   },
 };
@@ -162,8 +168,12 @@ export function apDungPhanQuyen(user) {
     }
   }
 
-  // Tất cả 4 vai trò đều mở vào Trang chủ thích ứng riêng của mình
-  chonTab("tong-quan");
+  // Admin mở thẳng Trang Quản trị Hệ thống; các vai trò còn lại mở Trang chủ thích ứng riêng
+  if (user.vai_tro === "admin") {
+    chonTab("admin", "tong-quan-admin");
+  } else {
+    chonTab("tong-quan");
+  }
 }
 
 export function capNhatSoDemThongBao() {
